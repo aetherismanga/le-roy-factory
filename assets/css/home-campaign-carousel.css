@@ -1,25 +1,6 @@
-/* Editorial campaign rotation: full-width reading, soft fade, restrained gold. */
-.home-promos-shell {position:relative;max-width:1440px;margin-inline:auto}
-.home-promos-viewport {position:relative;isolation:isolate;overflow:hidden;border-radius:14px;height:96px;background:#153e3b;box-shadow:0 4px 16px #173c3514}
-.home-promo-slide {position:absolute;inset:0;z-index:0;width:100%;margin:0;opacity:0;transform:none;visibility:hidden;pointer-events:none}
-.home-promo-slide.is-current {z-index:1;opacity:1;transform:none;visibility:visible;pointer-events:auto}
-.home-promo-slide.is-entering {z-index:2;visibility:visible;pointer-events:auto;animation:home-promo-enter 1.4s cubic-bezier(.22,.61,.36,1) both}
-.home-promo-slide.is-leaving {z-index:1;visibility:visible;pointer-events:none;animation:home-promo-leave 1.4s cubic-bezier(.22,.61,.36,1) both}
-@keyframes home-promo-enter {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-@keyframes home-promo-leave {from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-6px)}}
-html body.lrf-page-index.lrf-premium-v2 .home-promos .revi-home-banner {padding-right:120px;grid-template-columns:var(--revi-photo-width) minmax(0,1fr) 218px;box-shadow:none}
-.home-promos .revi-banner-controls {display:none!important}
-.home-promos .revi-banner-visual-caption {right:10px}
-.home-promos-controls {position:absolute;z-index:4;right:12px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:2px;padding:4px;border:1px solid #e4d6a033;border-radius:30px;background:#0f151338;color:#fff}
-.home-promos-controls[hidden] {display:none}
-.home-promos-controls button {appearance:none;display:grid;place-items:center;width:24px;height:32px;padding:0;border:0;border-radius:50%;color:inherit;background:transparent;cursor:pointer;font:16px/1 Arial,sans-serif}
-.home-promos-controls button:hover {background:#ffffff20}
-.home-promos-controls button:focus-visible {outline:2px solid #f4d27a;outline-offset:1px}
-.home-promos-controls button[aria-pressed="true"] {color:#f7d170}
-.home-promos-controls .home-promo-dot {width:20px;font-size:0}
-.home-promos-controls .home-promo-dot::before {content:"";display:block;width:4px;height:4px;border-radius:3px;background:currentColor;opacity:.5;transition:width .35s ease,opacity .35s ease}
-.home-promos-controls .home-promo-dot[aria-pressed="true"]::before {width:13px;opacity:1}
-.elios-bf-banner {box-sizing:border-box;display:grid;grid-template-columns:138px 216px 170px minmax(200px,1fr) 108px 150px;align-items:center;gap:16px;height:96px;padding:0 116px 0 20px;border:1px solid #a89364;border-radius:14px;overflow:hidden;text-decoration:none!important;color:#fff!important;background:radial-gradient(ellipse at 24% 0,#b5935026,transparent 62%),linear-gradient(105deg,#25211b,#171715 62%,#322a20);box-shadow:inset 0 1px 0 #f5dfac22}
+.home-promos {margin:0;padding:9px clamp(16px,3vw,48px) 11px;background:#f5f3ec}
+.home-promos-shell {max-width:1440px;margin-inline:auto}
+.elios-bf-banner {box-sizing:border-box;display:grid;grid-template-columns:138px 216px 170px minmax(200px,1fr) 108px 150px;align-items:center;gap:16px;height:96px;padding:0 20px;border:1px solid #a89364;border-radius:14px;overflow:hidden;text-decoration:none!important;color:#fff!important;background:radial-gradient(ellipse at 24% 0,#b5935026,transparent 62%),linear-gradient(105deg,#25211b,#171715 62%,#322a20);box-shadow:inset 0 1px 0 #f5dfac22}
 .elios-bf-brand {display:block;padding:7px 9px;overflow:hidden;background:#fbf6ec;border:1px solid #d8cbae;border-radius:7px;box-shadow:none}
 .elios-bf-brand img {display:block;width:100%;height:54px;object-fit:contain;transform:scale(1.6)}
 .elios-bf-title {display:block;color:#ead5a4;font:700 42px/.88 Georgia,serif;letter-spacing:-.025em;text-transform:uppercase}
@@ -46,7 +27,6 @@ html body.lrf-page-index.lrf-premium-v2 .home-promos .revi-home-banner {padding-
 @media (min-width:901px) and (max-width:1390px) {
   .elios-bf-banner {grid-template-columns:110px 174px 145px minmax(180px,1fr) 90px 142px;gap:14px;padding-left:18px}
   .elios-bf-title {font-size:35px}.elios-bf-amount {font-size:64px}.elios-bf-copy strong {font-size:16px}.elios-bf-copy span {font-size:13px}.elios-bf-action {display:block}
-  html body.lrf-page-index.lrf-premium-v2 .home-promos .revi-home-banner {grid-template-columns:180px minmax(0,1fr) 180px;gap:18px}
 }
 @media (min-width:901px) and (max-width:1150px) {
   .elios-bf-banner {grid-template-columns:110px 170px 145px minmax(150px,1fr) 90px}
@@ -54,24 +34,11 @@ html body.lrf-page-index.lrf-premium-v2 .home-promos .revi-home-banner {padding-
   .elios-bf-copy strong {font-size:13px}.elios-bf-copy span,.elios-bf-copy time {font-size:11px}
 }
 @media (min-width:901px) and (max-width:1050px) {
-  .elios-bf-banner {grid-template-columns:92px 146px 120px minmax(130px,1fr) 72px;gap:10px;padding-right:110px}
+  .elios-bf-banner {grid-template-columns:92px 146px 120px minmax(130px,1fr) 72px;gap:10px;padding-right:18px}
   .elios-bf-title {font-size:30px}.elios-bf-amount {font-size:60px}.elios-bf-brand img {height:44px}.elios-bf-copy strong {font-size:11px}.elios-bf-copy span,.elios-bf-copy time {font-size:10px}
 }
 @media (max-width:900px) {
-  html body.lrf-page-index.lrf-premium-v2 .revi-home-invitation.home-promos {display:block!important;margin-top:49px;padding:8px 12px 10px}
-  .home-promos-viewport {height:150px;border-radius:12px}
-  .home-promos .revi-invitation-shell {--revi-photo-width:86px}
-  html body.lrf-page-index.lrf-premium-v2 .home-promos .revi-home-banner {grid-template-columns:86px minmax(0,1fr);height:150px;min-height:150px;gap:12px;padding:0 12px 18px 0;border-radius:12px}
-  .home-promos .revi-banner-visual {margin-bottom:-18px}
-  .home-promos .revi-banner-visual-caption {left:6px;right:5px;bottom:10px;font-size:7px}
-  .home-promos .revi-banner-heading {display:block;margin-bottom:4px}
-  .home-promos .revi-banner-brand {width:78px;height:20px}
-  .home-promos .revi-banner-kicker {display:block;margin-top:3px;padding:0;border:0;font-size:7px;letter-spacing:.01em}
-  .home-promos .revi-banner-title {font-size:18px;line-height:1.1}
-  .home-promos .revi-banner-facts {font-size:8px;margin-top:4px;gap:1px 6px}
-  .home-promos .revi-banner-action {display:none}
-  .home-promos-controls {top:auto;bottom:5px;right:8px;transform:none;gap:0;padding:0 4px}
-  .home-promos-controls button {height:24px;width:25px;font-size:13px}.home-promos-controls .home-promo-dot {width:19px;font-size:0}
+  .home-promos {margin-top:49px;padding:8px 12px 10px}
   .elios-bf-banner {display:block;position:relative;height:150px;padding:10px 86px 10px 14px;border-radius:12px}
   .elios-bf-brand {display:none}
   .elios-bf-title {font-size:clamp(22px,6vw,28px);line-height:1.1;letter-spacing:-.025em}
@@ -81,7 +48,4 @@ html body.lrf-page-index.lrf-premium-v2 .home-promos .revi-home-banner {padding-
   .elios-bf-mascot {position:absolute;right:1px;top:4px;width:86px;height:116px;background-size:auto 116px;background-position:right center}
   .elios-bf-action {display:none}
   .home-promos-dialog-footer {padding:13px 16px}.home-promos-dialog-footer p {font-size:12px}
-}
-@media (prefers-reduced-motion:reduce) {
-  .home-promo-slide.is-entering,.home-promo-slide.is-leaving {animation:none!important}
 }

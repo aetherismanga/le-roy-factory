@@ -411,3 +411,32 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
     @media(prefers-reduced-motion:reduce){
       .lrf-desktop-promo-stack>.elios-rentree-desktop{animation:none!important;translate:0 0!important}
     }
+
+/* Logo, promotions et menu de l’accueil mobile. */
+@media (max-width:900px) {
+  html body.lrf-page-index.lrf-premium-v2 header .home-header-promos {
+    display:grid!important;
+    grid-template-columns:60px repeat(2,minmax(0,1fr)) 46px;
+    gap:6px!important;
+    width:100%!important;
+    padding:0 10px!important;
+    box-sizing:border-box;
+  }
+  html body.lrf-page-index.lrf-premium-v2 header .home-header-promos>nav {position:absolute!important;width:0;height:0;left:0;top:0}
+  .home-header-promos>.viewlots26-header {grid-area:1 / 2}
+  .home-header-promos>.aq-lisboa-mobile {grid-area:1 / 3}
+  html body.lrf-page-index header .home-header-promos>.logo {grid-area:1 / 1;width:60px!important;min-width:0!important;margin:0!important}
+  html body.lrf-page-index header .home-header-promos>.burger-btn {grid-area:1 / 4;width:46px!important;min-width:0!important;height:54px!important;padding:10px!important;margin:0!important}
+  html body.lrf-page-index header .home-header-promos>:is(.viewlots26-header,.aq-lisboa-mobile) {
+    display:flex!important;flex-direction:column;align-items:center;justify-content:center;
+    position:relative;overflow:hidden;isolation:isolate;width:100%!important;
+    min-width:0!important;max-width:none!important;height:60px!important;min-height:60px!important;
+    padding:6px 3px!important;margin:0!important;box-sizing:border-box!important;
+    border:1px solid #e2c167!important;border-radius:15px!important;text-align:center;
+  }
+}
+@media (max-width:365px) {
+  html body.lrf-page-index.lrf-premium-v2 header .home-header-promos {grid-template-columns:50px repeat(2,minmax(0,1fr)) 42px;gap:4px!important;padding:0 6px!important}
+  html body.lrf-page-index header .home-header-promos>.logo {width:50px!important}
+  html body.lrf-page-index header .home-header-promos>.burger-btn {width:42px!important;height:50px!important}
+}
