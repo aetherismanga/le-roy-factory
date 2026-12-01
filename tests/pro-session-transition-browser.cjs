@@ -94,6 +94,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
       group=true;await page.evaluate(()=>dispatchEvent(new CustomEvent('lrf-pro-session-changed',{detail:window.testSession})));
       await page.locator('#fenice-access-status').waitFor({state:'visible'});assert.equal(await page.locator('#fenice-private-frame').isVisible(),false);assert.equal(await page.locator('#fenice-private-frame').getAttribute('srcdoc'),null);group=false;
       await page.goto(origin+'/la-fenice-black-week.html',{waitUntil:'domcontentloaded'});
+      await page.locator('#fenice-private-frame').waitFor({state:'visible'});
       await page.evaluate(()=>{window.testSession=null;dispatchEvent(new CustomEvent('lrf-pro-session-changed',{detail:null}));});
       await page.locator('#fenice-access-status').waitFor({state:'visible'});assert.equal(await page.locator('#fenice-private-frame').isVisible(),false);
       await page.goto(origin+'/echantillons-elios.html',{waitUntil:'domcontentloaded'});
