@@ -83,7 +83,12 @@ async function load({preserveFilters=true}={}){
   try{
     const json=await fetchAnalytics(); if(!json)return;
     if(reloadPending)return;
-    data=json; $('#lrf-analysis-error')?.remove(); data.clients=(data.clients||[]).filter(c=>c.codeClient!=='LRF-00001'); fillFilters(preserveFilters); renderAll();
+    const clients = (json.clients || []).filter(c => c.codeClient !== 'LRF-00001');
+    const activeClients = clients.filter(c => c.lastSeenAt > 0).length;
+    data = {...json, clients, general: {...json.general, activeClients}};
+    $('#lrf-analysis-error')?.remove();
+    fillFilters(preserveFilters);
+    renderAll();
     refreshEliosReport();
   }catch(err){
     console.error(err);
@@ -185,10 +190,18 @@ function clientCard(c){
   return `<article class="lrf-client-card" data-client-id="${esc(c.id)}" data-client-company="${esc(c.societe)}"><div class="lrf-client-card-head"><div><h3>${esc(c.societe)}</h3><p class="lrf-report-muted">${esc(c.codeClient)} · ${esc(c.ville||'Ville non renseignée')}${c.departement?` (${esc(c.departement)})`:''}</p></div><span class="lrf-site-status ${c.isOnline?'is-online':''}">${esc(presence)}</span></div><p class="lrf-client-facts">${esc(summaryFor(c))}</p><p class="lrf-client-interest"><span>Consultation principale</span>${esc(interest || 'Intérêt produit non identifié')}</p><div data-client-revenue>${clientTurnoverMarkup(c,eliosReport)}</div><button class="lrf-report-open" type="button" data-detail-client="${esc(c.id)}" aria-label="Compte rendu de ${esc(c.societe)}">Compte rendu <span aria-hidden="true">→</span></button></article>`;
 }
 function renderClients(){
-  const host=$('#lrf-client-cards'); if(!host)return;
-  const rows=selectClients(data.clients||[], {query:$('#lrf-client-search')?.value,status:$('#lrf-client-status')?.value,sort:$('#lrf-client-sort')?.value});
+  const host=$('#lrf-client-cards'); if(!host || !data)return;
+  const query = $('#lrf-client-search').value.trim();
+  const status = $('#lrf-client-status').value;
+  const rows=selectClients(data.clients, {query, status, sort:$('#lrf-client-sort')?.value});
   host.innerHTML=rows.length?rows.map(clientCard).join(''):'<div class="lrf-empty">Aucun client pour ces filtres. Essayez « Tous les clients » ou modifiez la recherche.</div>';
-  $('#lrf-client-count').textContent=`${rows.length} client${rows.length>1?'s':''}`;
+  const total = data.general.activeClients;
+  const connected = total > 1 ? 'clients connectés' : 'client connecté';
+  const caption = [`${total} ${connected} sur la période`];
+  if (status !== 'active' || query) {
+    caption.push(`${rows.length} ${rows.length > 1 ? 'fiches affichées' : 'fiche affichée'}`);
+  }
+  $('#lrf-client-count').textContent = caption.join(' · ');
   document.dispatchEvent(new CustomEvent('lrf:clients-rendered'));
 }
 function eventDetail(e){
