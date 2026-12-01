@@ -1,7 +1,7 @@
 name: PRO transitions - Chrome and Safari
 on:
   push:
-    branches: [main, fix/fenice-session-polish]
+    branches: [main, fix/fenice-navigation-repair]
     paths:
       - la-fenice-black-week.html
       - echantillons-elios.html
@@ -9,6 +9,7 @@ on:
       - assets/js/elios-samples.js
       - assets/css/elios-samples.css
       - tests/pro-session-transition-browser.cjs
+      - tests/fixtures/fenice-black-week.html
       - .github/workflows/pro-session-transitions.yml
 permissions:
   contents: read

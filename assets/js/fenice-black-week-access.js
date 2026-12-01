@@ -6,6 +6,7 @@
   const status = document.getElementById('fenice-access-status');
   const message = document.getElementById('fenice-access-message');
   const loading = document.getElementById('fenice-access-loading');
+  const FIREBASE_CONFIG = {apiKey:'AIzaSyA3iuK5Ua8kFccURSqLihLshHnhA4rm2is',authDomain:'le-roy-factory.firebaseapp.com',projectId:'le-roy-factory',storageBucket:'le-roy-factory.firebasestorage.app',messagingSenderId:'249878619253',appId:'1:249878619253:web:05f051710b6251dbfa843c'};
   let generation = 0, controller, loadedIdentity = '', authorizedIdentity = '', frameReady = false, timer;
   const blobs = new Set();
 
@@ -48,8 +49,8 @@
           import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js'),
           import('https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js')
         ]);
-        if (app.getApps().length) {
-          const instance = auth.getAuth(app.getApp());
+        {
+          const instance = auth.getAuth(app.getApps().length ? app.getApp() : app.initializeApp(FIREBASE_CONFIG));
           await instance.authStateReady();
           if (instance.currentUser) {
             idToken = await instance.currentUser.getIdToken();
@@ -95,15 +96,21 @@
       }
     } catch (error) {
       if (current !== generation || error.name === 'AbortError') return;
+      // A temporary network error is not a logout. Keep only the presentation
+      // already authorized for this same in-memory identity; no new data is granted.
+      if (authorizedIdentity && (!error.status || error.status >= 500)) return;
       locked(error.status === 403 ? 'Cette offre n’est pas accessible à ce compte LRF.' : error.status === 401 ? 'Connectez-vous avec vos codes LRF pour accéder à votre espace professionnel.' : 'La vérification de votre accès est indisponible. Réessayez dans un instant.');
     }
   }
   frame?.addEventListener('load', () => {
     if (!frame.hasAttribute('srcdoc') || !loadedIdentity || loadedIdentity !== authorizedIdentity) return;
-    frameReady = true; ready();
+    // A shell loaded by an accidental in-frame navigation must never appear
+    // as the private presentation. The approved document sends a ready message.
+    if (frameReady) ready();
   });
   addEventListener('message', async event => {
     if (!frame || event.source !== frame.contentWindow || !authorizedIdentity) return;
+    if (event.data?.type === 'lrf-fenice-ready') { frameReady = true; ready(); return; }
     if (event.data?.type === 'lrf-fenice-home') { location.assign('index.html'); return; }
     if (event.data?.type !== 'lrf-fenice-document') return;
     const current = generation;
@@ -127,6 +134,8 @@
   });
   addEventListener('storage', event => {
     if (event.key !== null && !['lrfProRememberToken','lrfProSessionToken','lrfProSession','lrfProSession1h'].includes(event.key)) return;
+    // Legacy profile metadata is not a credential and can change in other LRF tabs.
+    if (event.key === 'lrfProSession' || event.key === 'lrfProSession1h') { schedule(); return; }
     ++generation; controller?.abort(); close(); checking(); schedule();
   });
   addEventListener('pageshow', schedule);

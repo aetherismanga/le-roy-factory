@@ -1,5 +1,15 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="theme-color" content="#111110"><title>Accès professionnel · Le Roy Factory</title>
 <style>html,body{margin:0;min-height:100%;background:#f6f4ee;color:#20241f;font:16px/1.6 Arial,sans-serif}[hidden]{display:none!important}main{max-width:620px;margin:12vh auto;padding:32px}img{width:80px;height:80px;object-fit:contain}h1{font:400 2.4rem Georgia,serif}nav{display:flex;flex-wrap:wrap;gap:12px}a,button{font:inherit;padding:12px 18px;border:1px solid #a4774f;text-decoration:none;color:#20241f;background:transparent;cursor:pointer}a.primary{background:#20241f;color:#fff;border-color:#20241f}iframe{display:block;width:100%;height:100vh;height:100dvh;border:0}.access-loading{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;gap:12px;color:#625b50;font-size:14px}.access-spinner{width:20px;height:20px;border:2px solid #ded7cb;border-top-color:#a4774f;border-radius:50%;animation:access-spin .8s linear infinite}@keyframes access-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.access-spinner{animation:none}}</style>
-<script defer src="assets/js/pro-session-bridge.js?v=20260918-promo4"></script><script defer src="assets/js/fenice-black-week-access.js?v=20261201-smooth2"></script></head>
+<script type="module">
+// The authentication shell is top-level only. Recover stale nested navigation
+// through the already authenticated parent, without initializing Firebase here.
+if (window.parent !== window) {
+  window.parent.postMessage({type:'lrf-fenice-home'}, '*');
+} else {
+  for (const src of ['assets/js/pro-session-bridge.js?v=20260918-promo4','assets/js/fenice-black-week-access.js?v=20261201-navigation3']) {
+    const script = document.createElement('script'); script.src = src; script.async = false; document.head.appendChild(script);
+  }
+}
+</script></head>
 <body><div id="fenice-access-loading" class="access-loading" role="status" aria-live="polite"><span class="access-spinner" aria-hidden="true"></span><span>Chargement…</span></div><main id="fenice-access-status" hidden><a href="index.html" aria-label="Accueil Le Roy Factory" style="padding:0;border:0"><img src="assets/img/logo03lrf.png" alt="Logo officiel Le Roy Factory"></a><h1>Votre espace professionnel.</h1><p id="fenice-access-message" role="status">Vérification de votre accès LRF…</p><nav><a class="primary" href="tarifs-pro.html">Me connecter avec mes codes LRF</a><button type="button" id="fenice-access-retry">Vérifier mon accès</button><a href="index.html">Retour à l’accueil</a></nav></main><iframe id="fenice-private-frame" title="Sélection professionnelle La Fenice" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads" referrerpolicy="no-referrer" hidden></iframe><noscript>Activez JavaScript puis connectez-vous à votre compte LRF.</noscript></body></html>

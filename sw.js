@@ -1,4 +1,4 @@
-const CACHE='lrf-pwa-v18-pro-smooth-20261201';
+const CACHE='lrf-pwa-v19-fenice-navigation-20261201';
 const CORE=['/','/index.html','/assets/img/logo03lrf.png'];
 
 self.addEventListener('install',event=>{
