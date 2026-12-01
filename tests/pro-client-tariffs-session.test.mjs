@@ -62,12 +62,12 @@ test('invalid credentials, unknown tokens, anonymous visitors and client documen
 });
 
 test('existing protected PDF path enforces ELIOS, VIEW and LA FENICE rights with local accounts',async()=>{
-  const definitions=[['ELIOS CERAMICA','elios-2026','private-tariffs/elios/elios2026.pdf'],['VIEW CERAMICA','view-2026','private-tariffs/view/view2026.pdf'],['LA FENICE','lafenice-2026','private-tariffs/lafenice/lafenice2026.pdf']];
+  const definitions=[['ELIOS CERAMICA','elios-2026',null],['VIEW CERAMICA','view-2026','private-tariffs/view/view2026.pdf'],['LA FENICE','lafenice-2026','private-tariffs/lafenice/prix-nets-france-2027-20261201.pdf'],['LA FENICE','lafenice-2027','private-tariffs/lafenice/prix-nets-france-2027-20261201.pdf']];
   for(const [partner,tariffId,path] of definitions){
     const h=localServices([partner]);
     const result=await h.call(h.tariffs.getTariffPdf,{codeClient:'LRF-99998',departement:'34',tariffId});
-    assert.equal(result.statusCode,200,partner);assert.equal(result.headers['Content-Type'],'application/pdf');assert.equal(result.body.subarray(0,5).toString(),'%PDF-');assert.deepEqual(h.streamed,[path]);
-    for(const other of definitions.filter(row=>row[1]!==tariffId))assert.equal((await h.call(h.tariffs.getTariffPdf,{codeClient:'LRF-99998',departement:'34',tariffId:other[1]})).statusCode,403,partner+' must not read '+other[0]);
+    assert.equal(result.statusCode,200,partner);assert.equal(result.headers['Content-Type'],'application/pdf');assert.equal(result.body.subarray(0,5).toString(),'%PDF-');assert.deepEqual(h.streamed,path?[path]:[]);
+    for(const other of definitions.filter(row=>row[0]!==partner))assert.equal((await h.call(h.tariffs.getTariffPdf,{codeClient:'LRF-99998',departement:'34',tariffId:other[1]})).statusCode,403,partner+' must not read '+other[0]);
     assert.equal((await h.call(h.tariffs.getTariffPdf,{tariffId})).statusCode,403);
     assert.equal((await h.call(h.tariffs.getTariffPdf,{codeClient:'LRF-99998',departement:'13',tariffId})).statusCode,403);
   }

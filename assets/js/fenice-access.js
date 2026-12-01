@@ -93,7 +93,7 @@
   }
   async function openTariff(trigger) {
     await ensureAuth();
-    const s = session(), headers = {'Content-Type':'application/json'}, body = {tariffId:'lafenice-2026'},who = identity();
+    const s = session(), headers = {'Content-Type':'application/json'}, body = {tariffId:'lafenice-2027'},who = identity();
     const stamp = JSON.stringify(s), documentEpoch = ++readerEpoch;
     if (who.user) headers.Authorization = 'Bearer ' + await who.user.getIdToken(true);
     else {
@@ -107,7 +107,7 @@
     if (identity().key !== who.key || JSON.stringify(session()) !== stamp) throw Error('Votre session a changé. Reconnectez-vous avant de consulter le document.');
     const {showSecurePdf} = await import('./secure-pdf-viewer.mjs?v=20261101-compact1');
     if (identity().key !== who.key || JSON.stringify(session()) !== stamp) throw Error('Votre session a changé.');
-    const opened = await showSecurePdf(blob,{title:'La Fenice · Tarif professionnel',filename:'LA-FENICE-Tarifs-2026.pdf',trigger});
+    const opened = await showSecurePdf(blob,{title:'La Fenice · Tarif professionnel',filename:'La-Fenice-Prix-nets-France-2027.pdf',trigger});
     if (readerEpoch !== documentEpoch || identity().key !== who.key || JSON.stringify(session()) !== stamp) { opened.close(); throw Error('Votre session a changé.'); }
     reader = opened; readerPrincipal = who.key;
   }

@@ -16,6 +16,7 @@
     ['assets/pdf/life-ceramica-2026-tarif-pro.pdf','life-2026'],
     ['assets/pdf/view2026.pdf','view-2026'],
     ['assets/pdf/lafenice2026.pdf','lafenice-2026'],
+    ['assets/pdf/lafenice2027.pdf','lafenice-2027'],
     ['assets/pdf/reviglass2026.pdf','reviglass-2026'],
     ['assets/pdf/biopietra2026.pdf','biopietra-2026'],
     ['assets/pdf/biopietracodeprix.pdf','biopietra-code-prix'],

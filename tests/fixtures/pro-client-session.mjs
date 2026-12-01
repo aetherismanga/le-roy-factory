@@ -32,7 +32,15 @@ export function localServices(partners=['ELIOS CERAMICA','VIEW CERAMICA'],tariff
   const storage={bucket:()=>({file:path=>({exists:async()=>[true],createReadStream:()=>{streamed.push(path);const stream=Readable.from(Buffer.from('%PDF-1.4\nSynthetic protected tariff'));stream.pipe=res=>{res.body=Buffer.from('%PDF-1.4\nSynthetic protected tariff');return res;};return stream;}})})};
   function load(path){
     const module={exports:{}};
-    const stubRequire=name=>name==='./pro-client-access.cjs'?require('../../functions/pro-client-access.cjs'):name==='firebase-functions/v2/https'?{onRequest:(options,handler)=>handler}:name==='firebase-admin'?{firestore,storage:()=>storage}:name==='./lrf-analytics-core'?{writeClientActivity:async()=>{}}:name==='./auth'?{getAgentFromRequest:async()=>null}:name==='google-auth-library'?{GoogleAuth:class{}}:require(name);
+    const stubRequire=name=>{
+      if(name==='./pro-session') return sessions;
+      if(name==='./elios-tariff-release.cjs') return {
+        PDF_NAME:'ELIOS-Tarifs-nets-2026-10-20.pdf',
+        REVISION:'2026-10-20',
+        readEliosPdf:async()=>Buffer.from('%PDF-1.4\nSynthetic protected tariff')
+      };
+      return name==='./pro-client-access.cjs'?require('../../functions/pro-client-access.cjs'):name==='firebase-functions/v2/https'?{onRequest:(options,handler)=>handler}:name==='firebase-admin'?{firestore,storage:()=>storage}:name==='./lrf-analytics-core'?{writeClientActivity:async()=>{}}:name==='./auth'?{getAgentFromRequest:async()=>null}:name==='google-auth-library'?{GoogleAuth:class{}}:require(name);
+    };
     vm.runInNewContext(readFileSync(new URL('../../functions/'+path,import.meta.url),'utf8'),{require:stubRequire,module,exports:module.exports,Buffer,Date,Set,console},{filename:path});
     return module.exports;
   }
@@ -46,7 +54,7 @@ export function localServices(partners=['ELIOS CERAMICA','VIEW CERAMICA'],tariff
     return {ok:res.statusCode>=200&&res.statusCode<300,status:res.statusCode,json:async()=>res.body};
   };
   let reads=0;
-  const handler=createAgentTariffsHandler({verify:async()=>null,verifyClient:token=>verifyClientToken(token,{request}),read:async()=>{reads++;return tariffData;}});
+  const handler=createAgentTariffsHandler({verify:async()=>null,verifyClient:token=>verifyClientToken(token,{request}),readElios:async()=>({elios:tariffData.elios,eliosExact:{}}),read:async()=>{reads++;return tariffData;}});
   return {records,streamed,sessions,tariffs,call,request,get reads(){return reads;},setPartners(value){records.get('clients').get('local-client').partenaires=value;},async login(body={codeClient:'LRF-99998',departement:'34'}){return call(sessions.createProSession,body);},async bootstrap(token,extra={}){const res=response();await handler({method:'POST',headers:{host:'randal-catalogue-general-3d.vercel.app',origin:'https://leroyfactory.fr'},body:{action:'bootstrap',sessionToken:token,...extra}},res);return res;},async document(token){const res=response();await handler({method:'POST',headers:{origin:'https://leroyfactory.fr'},body:{action:'document',id:'randal-studio-one-basins',sessionToken:token}},res);return res;}};
 }
 

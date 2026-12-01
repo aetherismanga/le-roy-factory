@@ -17,7 +17,7 @@ const realClientVerifier=(getData=()=>valid(),status=200)=>(value,options)=>veri
 function response(){return {statusCode:200,headers:{},setHeader(key,value){this.headers[key]=value;},status(status){this.statusCode=status;return this;},json(body){this.body=body;return this;},send(body){this.body=body;return this;}};}
 function request(body={action:'fenice',sessionToken:token},headers={}){return {method:'POST',headers:{host:'randal-catalogue-general-3d.vercel.app',origin:'https://leroyfactory.fr',...headers},body};}
 const invoke=async(handler,body,headers)=>{const result=response();await handler(request(body,headers),result);return result;};
-function service({verify=async()=>null,verifyClient=realClientVerifier(),read=async()=>otherData,readFenice=async()=>feniceData}={}){return createAgentTariffsHandler({verify,verifyClient,read,readFenice});}
+function service({verify=async()=>null,verifyClient=realClientVerifier(),read=async()=>otherData,readFenice=async()=>feniceData}={}){return createAgentTariffsHandler({verify,verifyClient,read,readFenice,readElios:async()=>({elios:otherData.elios,eliosExact:{}})});}
 
 test('Fenice permission is enabled only for the dedicated scope and exact canonical aliases',async()=>{
  for(const alias of ['La Fenice','LA-FENICE','la-fenice']){
