@@ -1,4 +1,4 @@
-const CACHE='lrf-pwa-v16-logo-rond-20261107';
+const CACHE='lrf-pwa-v17-fenice-private-20261201';
 const CORE=['/','/index.html','/assets/img/logo03lrf.png'];
 
 self.addEventListener('install',event=>{
