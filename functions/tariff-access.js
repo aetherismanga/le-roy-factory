@@ -13,11 +13,20 @@ const db = admin.firestore();
 const bucket = admin.storage().bucket();
 const SITE = 'https://leroyfactory.fr/';
 
+const FENICE_PDF = {
+  partner:'la-fenice',
+  storagePath:'private-tariffs/lafenice/prix-nets-france-2027-20261201.pdf',
+  filename:'La-Fenice-Prix-nets-France-2027.pdf',
+  driveId:'1rbfpcyHDmEKl3bhh_FaQjkoEmTx1Ii0j',
+  pdfSha256:'175728e72a3fadcbf00fc6d939756698fbe3a48f8d5db79793d840bdf464c9f6'
+};
+
 const TARIFFS = {
   'life-2026': { partner:'life-ceramica', storagePath:'private-tariffs/life/life2026.pdf', filename:'LIFE-CERAMICA-Tarifs-2026.pdf' },
   'elios-2026': { partner:'elios-ceramica', source:'assets/pdf/elios2026.pdf', storagePath:'private-tariffs/elios/elios2026.pdf', filename:'ELIOS-Tarifs-2026.pdf' },
   'view-2026': { partner:'view-ceramica', source:'assets/pdf/view2026.pdf', storagePath:'private-tariffs/view/view2026.pdf', filename:'VIEW-Tarifs-2026.pdf' },
-  'lafenice-2026': { partner:'la-fenice', source:'assets/pdf/lafenice2026.pdf', storagePath:'private-tariffs/lafenice/lafenice2026.pdf', filename:'LA-FENICE-Tarifs-2026.pdf' },
+  'lafenice-2027': FENICE_PDF,
+  'lafenice-2026': FENICE_PDF, // Older site versions also open the current tariff.
   'reviglass-2026': { partner:'reviglass', source:'assets/pdf/reviglass2026.pdf', storagePath:'private-tariffs/reviglass/reviglass2026.pdf', filename:'REVIGLASS-Tarifs-2026.pdf' },
   'biopietra-2026': { partner:'biopietra', source:'assets/pdf/biopietra2026.pdf', storagePath:'private-tariffs/biopietra/biopietra2026.pdf', filename:'BIOPIETRA-Tarifs-2026.pdf' },
   'biopietra-code-prix': { partner:'biopietra', source:'assets/pdf/biopietracodeprix.pdf', storagePath:'private-tariffs/biopietra/biopietracodeprix.pdf', filename:'BIOPIETRA-Code-Prix.pdf' },
