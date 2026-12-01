@@ -37,3 +37,6 @@
 
 #es-restoration-warning{margin:0 0 12px;padding:12px;text-align:left;overflow-wrap:anywhere}
 #es-restoration-warning .es-add{margin-top:7px}
+
+/* Keep the sign-in panel out of the initial authenticated transition. */
+body[data-es-access="checking"] #es-access{display:none!important}.es-loading{min-height:46vh;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--muted)}.es-loading>span{width:20px;height:20px;border:2px solid var(--line);border-top-color:var(--sage);border-radius:50%;animation:es-loading-spin .8s linear infinite}.es-loading>small{font-size:14px}@keyframes es-loading-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.es-loading>span{animation:none}}

@@ -1,0 +1,31 @@
+name: PRO transitions - Chrome and Safari
+on:
+  push:
+    branches: [main, fix/fenice-session-polish]
+    paths:
+      - la-fenice-black-week.html
+      - echantillons-elios.html
+      - assets/js/fenice-black-week-access.js
+      - assets/js/elios-samples.js
+      - assets/css/elios-samples.css
+      - tests/pro-session-transition-browser.cjs
+      - .github/workflows/pro-session-transitions.yml
+permissions:
+  contents: read
+jobs:
+  transitions:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser test dependencies
+        run: npm install --prefix "$RUNNER_TEMP/lrf-pro-qa" --ignore-scripts --no-audit --no-fund @playwright/test@1.55.0
+      - name: Install Chromium and WebKit
+        run: '"$RUNNER_TEMP/lrf-pro-qa/node_modules/.bin/playwright" install --with-deps chromium webkit'
+      - name: Verify PC, Mac engine and iPhone engine with synthetic accounts
+        env:
+          NODE_PATH: ${{ runner.temp }}/lrf-pro-qa/node_modules
+        run: node tests/pro-session-transition-browser.cjs

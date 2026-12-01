@@ -5,24 +5,43 @@
   const frame = document.getElementById('fenice-private-frame');
   const status = document.getElementById('fenice-access-status');
   const message = document.getElementById('fenice-access-message');
-  let generation = 0, controller, loadedIdentity = '', timer;
+  const loading = document.getElementById('fenice-access-loading');
+  let generation = 0, controller, loadedIdentity = '', authorizedIdentity = '', frameReady = false, timer;
   const blobs = new Set();
 
-  function close(wipe = false) {
+  function close() {
     document.querySelectorAll('[data-fenice-bw-generated]').forEach(node => node.remove());
     if (frame) frame.hidden = true;
-    if (status) status.hidden = false;
-    if (wipe && frame) { frame.removeAttribute('srcdoc'); loadedIdentity = ''; }
+    if (frame) frame.removeAttribute('srcdoc');
+    loadedIdentity = ''; authorizedIdentity = ''; frameReady = false;
     for (const url of blobs) URL.revokeObjectURL(url);
     blobs.clear();
   }
   function state(text) { if (message) message.textContent = text; }
+  function checking() {
+    if (authorizedIdentity) return;
+    if (status) status.hidden = true;
+    if (loading) loading.hidden = false;
+  }
+  function locked(text) {
+    close(); state(text);
+    if (loading) loading.hidden = true;
+    if (status) status.hidden = false;
+  }
+  function ready() {
+    if (status) status.hidden = true;
+    if (loading) loading.hidden = true;
+    if (frame && frameReady) frame.hidden = false;
+  }
+  const sessionIdentity = session => !session ? '' : session.isAdmin || session.admin
+    ? 'agent:' + String(session.email || session.adminEmail || '').trim().toLowerCase()
+    : 'client:' + (session.clientId || session.id || session.sessionToken || '');
   async function credentials() {
     await window.LRF_PRO_SESSION?.restore();
     const session = window.LRF_PRO_SESSION?.read();
     let token = '';
     try { token = session?.sessionToken || sessionStorage.getItem('lrfProSessionToken') || localStorage.getItem('lrfProRememberToken') || ''; } catch {}
-    let idToken = '';
+    let idToken = '', identity = token ? 'client:' + (session?.clientId || session?.id || token) : '';
     if (!token || session?.isAdmin || session?.admin) {
       try {
         const [app, auth] = await Promise.all([
@@ -32,11 +51,14 @@
         if (app.getApps().length) {
           const instance = auth.getAuth(app.getApp());
           await instance.authStateReady();
-          if (instance.currentUser) idToken = await instance.currentUser.getIdToken();
+          if (instance.currentUser) {
+            idToken = await instance.currentUser.getIdToken();
+            identity = 'agent:' + String(instance.currentUser.email || '').trim().toLowerCase();
+          }
         }
       } catch {}
     }
-    return {token, idToken, identity: idToken || token};
+    return {token, idToken, identity};
   }
   async function request(action, auth, signal) {
     const response = await fetch(ENDPOINT, {method: 'POST', cache: 'no-store', credentials: 'omit', signal,
@@ -51,18 +73,21 @@
     controller?.abort();
     controller = new AbortController();
     const signal = controller.signal;
-    close(); state('Vérification de votre accès LRF…');
+    checking();
     try {
       const auth = await credentials();
       if (current !== generation) return;
-      if (!auth.identity) { close(true); state('Connectez-vous avec vos codes LRF pour accéder à votre espace professionnel.'); return; }
+      if (!auth.identity) { locked('Connectez-vous avec vos codes LRF pour accéder à votre espace professionnel.'); return; }
+      if (authorizedIdentity && authorizedIdentity !== auth.identity) { close(); checking(); }
       const reuse = !!(frame?.hasAttribute('srcdoc') && loadedIdentity === auth.identity);
       const data = await request(frame && !reuse ? 'application' : 'authorize', auth, signal);
       if (current !== generation) return;
+      const alreadyAuthorized = authorizedIdentity === auth.identity;
+      authorizedIdentity = auth.identity;
       if (frame) {
-        if (!reuse) { frame.srcdoc = data.html; loadedIdentity = auth.identity; }
-        frame.hidden = false; if (status) status.hidden = true;
-      } else {
+        if (!reuse) { frameReady = false; loadedIdentity = auth.identity; frame.srcdoc = data.html; }
+        if (frameReady) ready();
+      } else if (!alreadyAuthorized) {
         for (const slot of document.querySelectorAll('template[data-fenice-banner]')) {
           const html = data.banners?.[slot.dataset.feniceBanner];
           if (html) slot.insertAdjacentHTML('afterend', html);
@@ -70,12 +95,17 @@
       }
     } catch (error) {
       if (current !== generation || error.name === 'AbortError') return;
-      close(true);
-      state(error.status === 403 ? 'Cette offre n’est pas accessible à ce compte LRF.' : error.status === 401 ? 'Connectez-vous avec vos codes LRF pour accéder à votre espace professionnel.' : 'La vérification de votre accès est indisponible. Réessayez dans un instant.');
+      locked(error.status === 403 ? 'Cette offre n’est pas accessible à ce compte LRF.' : error.status === 401 ? 'Connectez-vous avec vos codes LRF pour accéder à votre espace professionnel.' : 'La vérification de votre accès est indisponible. Réessayez dans un instant.');
     }
   }
+  frame?.addEventListener('load', () => {
+    if (!frame.hasAttribute('srcdoc') || !loadedIdentity || loadedIdentity !== authorizedIdentity) return;
+    frameReady = true; ready();
+  });
   addEventListener('message', async event => {
-    if (!frame || event.source !== frame.contentWindow || event.data?.type !== 'lrf-fenice-document') return;
+    if (!frame || event.source !== frame.contentWindow || !authorizedIdentity) return;
+    if (event.data?.type === 'lrf-fenice-home') { location.assign('index.html'); return; }
+    if (event.data?.type !== 'lrf-fenice-document') return;
     const current = generation;
     try {
       const auth = await credentials();
@@ -87,16 +117,23 @@
       blobs.add(url);
       const link = document.createElement('a'); link.href = url; link.download = data.filename;
       document.body.appendChild(link); link.click(); link.remove();
-    } catch { close(true); state('Le document nécessite une session LRF autorisée.'); }
+    } catch { locked('Le document nécessite une session LRF autorisée.'); }
   });
   function schedule() { clearTimeout(timer); timer = setTimeout(sync, 30); }
-  addEventListener('lrf-pro-session-changed', event => { ++generation; controller?.abort(); close(!event.detail); schedule(); });
-  addEventListener('storage', () => { ++generation; controller?.abort(); close(true); schedule(); });
+  addEventListener('lrf-pro-session-changed', event => {
+    ++generation; controller?.abort();
+    if (!event.detail || sessionIdentity(event.detail) !== authorizedIdentity) { close(); checking(); }
+    schedule();
+  });
+  addEventListener('storage', event => {
+    if (event.key !== null && !['lrfProRememberToken','lrfProSessionToken','lrfProSession','lrfProSession1h'].includes(event.key)) return;
+    ++generation; controller?.abort(); close(); checking(); schedule();
+  });
   addEventListener('pageshow', schedule);
   addEventListener('focus', schedule);
-  addEventListener('pagehide', () => { ++generation; controller?.abort(); close(true); });
+  addEventListener('pagehide', event => { ++generation; controller?.abort(); if (!event.persisted) close(); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
   document.getElementById('fenice-access-retry')?.addEventListener('click', schedule);
   setInterval(() => { if (!document.hidden) schedule(); }, 60000);
-  close(); schedule();
+  checking(); schedule();
 })();
