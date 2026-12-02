@@ -132,11 +132,11 @@ window.ELIOS_POSE_V1 = (() => {
     p(32,'sedimenti',[['7.5x30',40,'A'],['7.5x30',60,'B']])
   ];
   // A–C repris des tracés Elios Cersaie 2026 p. 73. Les coordonnées sont en multiples de 30 cm.
-  // D et E sont des dessins LRF ; chaque cellule du bloc rectangulaire est couverte une seule fois.
+  // D et E sont des dessins LRF ; les translations décalées couvrent chaque cellule du plan une seule fois.
   const stoneFormatOrder=['60x90','60x60','30x60','30x30'];
   const stoneScheme=(letter,parts,tiles,origin='official')=>({
     ...p('stone-'+letter,'modular',stoneFormatOrder.map((format,index)=>[format,parts[index]]),
-      'Module '+letter+' · '+(origin==='official'?'Elios':'Création LRF')),stone:true,origin,tiles});
+      'Module '+letter+' · '+(origin==='official'?'Elios':'Création LRF')),stone:true,origin,tiles,rowShift:({A:8,B:14,C:7,D:6,E:8})[letter]});
   const lrfStone=(letter,tiles)=>{
     const area=tiles.reduce((n,[x,y,w,h])=>n+w*h,0);
     return stoneScheme(letter,[6,4,2,1].map(size=>tiles.filter(t=>t[2]*t[3]===size).length*size*100/area),tiles,'lrf');
@@ -145,8 +145,8 @@ window.ELIOS_POSE_V1 = (() => {
     stoneScheme('A',[46,31,15,8],[[0,0,2,3],[2,0,1,1],[2,1,2,2],[4,1,1,2]]),
     stoneScheme('B',[63,21,11,5],[[0,0,2,3],[4,1,1,1],[0,3,2,1],[2,0,2,2],[2,2,3,2]]),
     stoneScheme('C',[63,21,11,5],[[0,0,2,3],[4,0,1,1],[2,0,2,1],[5,0,2,2],[2,1,3,2]]),
-    lrfStone('D',[[0,0,2,3],[2,0,2,2],[4,0,1,2],[2,2,2,1],[4,2,1,1]]),
-    lrfStone('E',[[0,0,2,3],[2,0,2,2],[4,0,2,3],[2,2,1,1],[3,2,1,1],[6,0,1,2],[6,2,1,1]])
+    lrfStone('D',[[0,0,2,3],[2,0,2,2],[4,0,2,1],[4,1,2,1],[2,2,1,1]]),
+    lrfStone('E',[[0,0,2,3],[2,0,2,3],[4,0,2,2],[3,3,2,1],[4,2,1,1],[3,4,1,1],[4,4,1,1]])
   );
   for(let i=1;i<=12;i++) patterns.push(p(`S${String(i).padStart(2,'0')}`,'segmento',[['15x15',100]],`Segmento Pattern ${String(i).padStart(2,'0')}`));
 
