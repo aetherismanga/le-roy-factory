@@ -6,9 +6,9 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 function pure(){const window={};vm.runInNewContext(read('assets/js/elios-pose-small-designs.js'),{window});return window.LRF_ELIOS_SMALL_DESIGNS;}
 const formats=['6x25','4.8x45','4.8x20'];
 
-test('24 rectangular studies close a real periodic module without holes, overlapping tiles or invented cut shapes',()=>{
- const api=pure();assert.equal(api.layouts.length,8);
- for(const format of formats)for(const layout of api.layouts){
+test('Orthogonal poses close a real periodic module without holes, overlapping tiles or invented cut shapes',()=>{
+ const api=pure();assert.equal(api.layouts.length,9);
+ for(const format of formats)for(const layout of api.layouts.filter(layout=>!layout.chevron)){
   const geometry=api.generateGeometry(format,layout.id),area=geometry.width*geometry.height;
   assert(geometry.tiles.length>=12);assert.equal(geometry.rows%6,0);assert(geometry.offsetCm<=15+1e-9,'Every offset follows the manufacturer 10–15 cm limit');assert(Math.abs(geometry.rows*geometry.offsetFraction-Math.round(geometry.rows*geometry.offsetFraction))<1e-9,'Offsets close exactly at the repeat boundary');
   assert(Math.abs(geometry.tiles.reduce((sum,tile)=>sum+tile.width*tile.height,0)-area)<area*1e-9);
@@ -26,10 +26,10 @@ test('24 rectangular studies close a real periodic module without holes, overlap
 
 test('all small-format combinations use only the chosen family references and their exact boxes',()=>{
  const window={};vm.runInNewContext(read('assets/js/elios-pose-data-v1.js'),{window});const data=window.ELIOS_POSE_V1,api=pure();
- for(const family of [data.tropical,data.domus,data.glow,data.golden])for(const layout of api.layouts)for(const primary of family.colors)for(const secondary of family.colors){
+ for(const family of [data.tropical,data.domus,data.glow,data.golden,...data.azuliMood])for(const layout of api.layouts.filter(layout=>family.format!=='10x10'||layout.squareLabel))for(const primary of family.colors)for(const secondary of family.colors){
   const rows=api.rowsFor(family,{mode:'duo',primary:primary.color,secondary:secondary.color},layout.id);
   assert.equal(rows.length,primary.ref===secondary.ref?1:2);assert(Math.abs(rows.reduce((sum,row)=>sum+row.share,0)-100)<1e-8);
-  for(const row of rows){assert(family.colors.some(color=>color.ref===row.ref&&color.color===row.color));assert.equal(row.series,family.series);assert.equal(row.key,family.format);assert.equal(row.pcs,family.pcs);assert.equal(row.boxM2,family.boxM2);assert.equal(row.finish,'');}
+  for(const row of rows){assert(family.colors.some(color=>color.ref===row.ref&&color.color===row.color));assert.equal(row.series,family.series);assert.equal(row.key,family.format);assert.equal(row.pcs,family.pcs);assert.equal(row.boxM2,family.boxM2);assert.equal(row.finish,family.finish||'');}
  }
  assert.throws(()=>api.rowsFor(data.tropical,{mode:'duo',primary:'Bianco',secondary:'Moon White'},'aligned-h'),/collection/);
  assert.throws(()=>api.rowsFor(data.tropical,{mode:'single',primary:'Nero'},'aligned-h'),/collection/,'Unverified Tropical Nero 6x25 is not invented from an obsolete reference');
@@ -47,16 +47,16 @@ function attach(){
  const state={group:'small',smallSeries:'Tropical',smallColor:'Bianco'},S=window.LRF_ELIOS_POSE_V2={D,state,smallFamilies:[D.tropical,D.domus,D.glow,D.golden],small:()=>S.smallFamilies.find(f=>f.series===state.smallSeries),pattern:()=>D.patterns.find(p=>p.id===state.pattern),renderPattern(){},renderSelection(){}};
  vm.runInNewContext(read('assets/js/elios-pose-small-designs.js'),{window,document});return {S,state,D,api:window.LRF_ELIOS_SMALL_DESIGNS};
 }
-test('the classic script extends only small formats, keeps official drawings intact and scopes palettes to their collection',()=>{
+test('the classic script extends small formats, colors official poses and scopes palettes to their collection',()=>{
  const {S,state,D,api}=attach();assert.equal(D.patterns.filter(p=>p.origin==='lrf'&&p.group==='small').length,24);assert.equal(D.patterns.filter(p=>p.group==='small'&&!p.origin).length,6);assert.equal(D.patterns.filter(p=>p.group==='modular'&&!p.stone).length,22);
- state.pattern='23';assert.equal(S.smallRows(),undefined);state.pattern='LRF-R-6x25-half-h';const initial=S.smallRows();assert.equal(initial.length,2);assert(initial.every(row=>row.series==='Tropical'));
- api.design().primary='Petrolio';api.design().mode='single';assert.equal(S.smallRows().length,1);assert.equal(S.smallRows()[0].ref,'0996B40');
+ state.pattern='23';assert.equal(S.smallRows().length,2);state.pattern='LRF-R-6x25-half-h';const initial=S.smallRows();assert.equal(initial.length,2);assert(initial.every(row=>row.series==='Tropical'));
+ state.smallColor='Petrolio';api.design().mode='single';assert.equal(S.smallRows().length,1);assert.equal(S.smallRows()[0].ref,'0996B40');
  state.smallSeries='Domus';state.smallColor='Moon White';state.pattern='LRF-R-4.8x45-aligned-v';assert(S.smallRows().every(row=>row.series==='Domus'));assert.equal(api.design().primary,'Moon White');
  state.smallSeries='Tropical';state.pattern='LRF-R-6x25-half-h';assert.equal(api.design().primary,'Petrolio');assert.equal(api.design().mode,'single');
  state.group='modular';assert.equal(S.smallRows(),undefined);
 });
 
-test('visible illustrated colour controls update the real smallRows hook, preserve the format and clear LRF markers when leaving',async()=>{
+test('illustrated colour controls update quantities across creative and official poses',async()=>{
  const {createVisualChoiceDOM,descendants}=await import('./helpers/visual-choice-dom.mjs');const dom=createVisualChoiceDOM(),{document,element}=dom,window=document.defaultView;
  try{
   vm.runInNewContext(read('assets/js/elios-pose-data-v1.js'),{window});const D=window.ELIOS_POSE_V1;
@@ -65,7 +65,7 @@ test('visible illustrated colour controls update the real smallRows hook, preser
   for(const id of ['ep-preview-badge','ep-ratios','ep-surface-step'])node('div',id);
   const grid=node('div','ep-pattern-grid'),native=node('select','ep-small-color');native.value='Bianco';
   const state={group:'small',smallSeries:'Tropical',smallColor:'Bianco',pattern:'LRF-R-6x25-half-h'};let calculations=0;
-  const S=window.LRF_ELIOS_POSE_V2={D,state,smallFamilies:[D.tropical,D.domus,D.glow,D.golden],$:(selector,root=document)=>root.querySelector(selector),$$:(selector,root=document)=>root.querySelectorAll(selector),small:()=>D.tropical,pattern:()=>D.patterns.find(p=>p.id===state.pattern),calculate(){calculations++;},renderPattern(){},renderSelection(){S.renderPattern();},esc:String,fr:n=>String(n)};
+  const S=window.LRF_ELIOS_POSE_V2={D,state,smallFamilies:[D.tropical,D.domus,D.glow,D.golden],$:(selector,root=document)=>root.querySelector(selector),$$:(selector,root=document)=>root.querySelectorAll(selector),small:()=>D.tropical,pattern:()=>D.patterns.find(p=>p.id===state.pattern),calculate(){calculations++;},renderPattern(){S.calculate();},renderSelection(){S.renderPattern();},select:(id,label)=>'<label>'+label+'<select id="'+id+'"></select></label>',esc:String,fr:n=>String(n)};
   window.ELIOS_COLOR_MEDIA={variants:{tropical:Object.fromEntries(D.tropical.colors.map(color=>[color.color,['assets/'+color.color.toLowerCase()+'-catalogue-native.webp']]))}};
   const draws=[];const originalCreate=document.createElement.bind(document);document.createElement=tag=>{const e=originalCreate(tag);if(tag==='canvas')e.getContext=()=>({fillRect(){},save(){},restore(){},translate(){},scale(){},beginPath(){},rect(){},clip(){},rotate(){},drawImage(...args){draws.push(args);},fillText(){}});return e;};
   class Image{naturalWidth=600;naturalHeight=600;set src(value){this._src=value;this.onload();}get src(){return this._src;}}
@@ -79,26 +79,60 @@ test('visible illustrated colour controls update the real smallRows hook, preser
   const picture=descendants(controls).find(e=>e.dataset?.smallDesignColor==='Petrolio').querySelector('img');assert.match(picture.src,/petrolio-catalogue-native/);
   descendants(controls).find(e=>e.dataset?.smallDesignMode==='single').click();assert.equal(S.smallRows().length,1);assert.equal(S.smallRows()[0].share,100);
   assert.equal(native.value,'Petrolio','Choosing an illustrated palette synchronizes the original selector');
-  native.value='Ocra';native.onchange({target:native});assert.equal(S.smallRows()[0].ref,'0996B75');assert(calculations>=3);
+  native.value='Ocra';state.smallColor=native.value;S.renderPattern();assert.equal(S.smallRows()[0].ref,'0996B75');assert(calculations>=3);
   state.smallColor='Blu';S.renderSelection();assert.equal(S.smallRows()[0].ref,'0996B50','The external product gallery is also the source for the active palette');assert.equal(native.value,'Blu');
-  state.pattern='23';S.renderPattern();assert.equal(S.smallRows(),undefined);assert.equal(preview.dataset.poseOrigin,undefined);assert.equal(controls.classList.contains('ep-small-design-controls'),false);
+  state.pattern='24';S.renderPattern();await window.LRF_ELIOS_SMALL_DESIGNS.whenRendered();
+  assert.equal(preview.dataset.poseOrigin,'lrf');assert.equal(S.smallRows()[0].ref,'0996B50');
+  descendants(controls).find(e=>e.dataset?.smallDesignMode==='trio').click();
+  choose('secondary','Ocra');choose('tertiary','Petrolio');
+  const select=document.querySelector('#ep-small-variant');select.onchange({target:{value:'dominant'}});
+  assert.deepEqual(Array.from(S.smallRows(),row=>[row.ref,Math.round(row.share)]),[['0996B50',50],['0996B75',25],['0996B40',25]]);
+  assert.equal(section.hidden,false);assert.equal(preview.querySelector('canvas').width,1100);
+  descendants(controls).find(e=>e.dataset?.smallDesignMode==='quartet').click();
+  choose('quaternary','Azzurro');
+  document.querySelector('#ep-small-variant').onchange({target:{value:'balanced'}});
+  assert.deepEqual(Array.from(S.smallRows(),row=>[row.ref,Math.round(row.share)]),
+   [['0996B50',25],['0996B75',25],['0996B40',25],['0996B10',25]]);
+  await window.LRF_ELIOS_SMALL_DESIGNS.whenRendered();
+
   await new Promise(resolve=>setImmediate(resolve));
  }finally{dom.restore();}
 });
 
-test('official collection round trips never restore a creative palette after official quantities have been calculated',()=>{
- const window={},document={createElement:()=>({}),head:{append(){}}};vm.runInNewContext(read('assets/js/elios-pose-data-v1.js'),{window});const D=window.ELIOS_POSE_V1;
- const state={group:'small',smallSeries:'Tropical',smallColor:'Bianco',pattern:'23',smallDesigns:{Tropical:{series:'Tropical',mode:'duo',primary:'Blu',secondary:'Petrolio',_mainColor:'Blu'}}};
- const elements={'#ep-preview':{dataset:{}},'#ep-composition-controls':{classList:{remove(){}}},'#ep-pattern-grid':{}};
- const S=window.LRF_ELIOS_POSE_V2={D,state,smallFamilies:[D.tropical,D.domus,D.glow,D.golden],small:()=>S.smallFamilies.find(f=>f.series===state.smallSeries),smallChoice:()=>S.small().colors.find(c=>c.color===state.smallColor),pattern:()=>D.patterns.find(p=>p.id===state.pattern),$:selector=>elements[selector],$$:()=>[],calculate(){state.last={reference:S.smallChoice().ref};},renderPattern(){S.calculate();},renderSelection(){S.renderPattern();}};
- vm.runInNewContext(read('assets/js/elios-pose-small-designs.js'),{window,document});
- for(const [series,pattern,color]of [['Tropical','23','Bianco'],['Tropical','23','Blu'],['Domus','25','Moon White'],['Tropical','23','Bianco'],['Glow','25','Texas'],['Tropical','23','Petrolio']]){
-  state.smallSeries=series;state.pattern=pattern;state.smallColor=color;S.renderSelection();
-  assert.equal(state.smallColor,color,'An official selection stays authoritative');assert.equal(state.last.reference,S.smallChoice().ref,'The shown selection and calculated reference remain identical');assert.equal(S.smallRows(),undefined);
+test('chevron tiles cover a true repeat for up to four colours with the expected shares',()=>{
+ const api=pure();
+ for(const format of [...formats,'5x15']){
+  for(const variant of [...api.variants.duo,...api.variants.trio,...api.variants.quartet]){
+   const geometry=api.generateGeometry(format,'chevron',variant);
+   const shares=api.shares(geometry);
+   for(let role=0;role<4;role++){
+    const expected=variant.cycle.filter(value=>value===role).length/variant.cycle.length*100;
+    assert(Math.abs(shares[role]-expected)<1e-8);
+   }
+   for(let i=0;i<30;i++)for(let j=0;j<20;j++){
+    const x=(i+.363)/30*geometry.width,y=(j+.716)/20*geometry.height;
+    const cover=geometry.tiles.filter(tile=>{
+     const dx=x-tile.cx,dy=y-tile.cy,s=Math.sign(tile.rotation);
+     return Math.abs((dx+s*dy)*Math.SQRT1_2)<tile.fullWidth/2&&Math.abs((dy-s*dx)*Math.SQRT1_2)<tile.fullHeight/2;
+    });
+    assert.equal(cover.length,1,format+' chevron at '+x+', '+y);
+   }
+  }
  }
- assert.equal(state.smallDesigns.Tropical.primary,'Blu','Official browsing leaves the saved creative palette untouched');
+ assert.throws(()=>api.generateGeometry('10x10','chevron'),/rectangulaire/);
 });
-
+test('all grid variants preserve the colour shares even when staggered pieces cross the preview edge',()=>{
+ const api=pure();
+ for(const format of [...formats,'5x15','10x10']){
+  for(const layout of api.layouts.filter(layout=>!layout.chevron))for(const variant of [...api.variants.duo,...api.variants.trio,...api.variants.quartet]){
+   const shares=api.shares(api.generateGeometry(format,layout.id,variant));
+   for(let role=0;role<4;role++){
+    const expected=variant.cycle.filter(value=>value===role).length/variant.cycle.length*100;
+    assert(Math.abs(shares[role]-expected)<1e-8,format+' '+layout.id+' '+variant.id);
+   }
+  }
+ }
+});
 
 test('45 cm staggered studies use a 10 cm offset and honest format-specific labels',()=>{
  const {api,D}=attach();

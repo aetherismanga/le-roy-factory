@@ -1,0 +1,132 @@
+#ep-preview > img,
+#ep-preview > canvas,
+#ep-preview > svg.ep-official-preview,
+#ep-preview > .ep-seg-board > img,
+#ep-preview > .ep-seg-board > canvas {
+  cursor: zoom-in;
+}
+
+.ep-viewer-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+#ep-preview:has(> .ep-segmento-enlarge) + .ep-viewer-actions #ep-viewer-open {
+  display: none;
+}
+
+.ep-viewer-actions button,
+.ep-pose-viewer button {
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 1px solid #d5c6ab;
+  border-radius: 9px;
+  background: #fffdf8;
+  color: #382d20;
+  cursor: pointer;
+  font: 700 .88rem/1.2 system-ui, sans-serif;
+}
+
+.ep-viewer-actions button:focus-visible,
+.ep-pose-viewer button:focus-visible {
+  outline: 2px solid #be9335;
+  outline-offset: 3px;
+}
+
+.ep-viewer-actions button:disabled,
+.ep-pose-viewer button:disabled {
+  opacity: .58;
+  cursor: default;
+}
+
+.ep-pose-viewer[open] {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  border: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #25231e;
+  color: #fffdf7;
+}
+
+.ep-pose-viewer::backdrop {
+  background: #25231e;
+}
+
+.ep-viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.ep-viewer-header h2 {
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  overflow-wrap: anywhere;
+  font: 700 clamp(1.13rem, 3vw, 1.8rem)/1.15 Georgia, serif;
+}
+
+.ep-viewer-picture {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  min-width: 0;
+}
+
+.ep-viewer-picture canvas {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.ep-viewer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+#ep-viewer-save,
+#ep-viewer-download {
+  background: #254338;
+  border-color: #254338;
+  color: #fffdf8;
+}
+
+.ep-viewer-status {
+  flex: 0 0 100%;
+  margin: 0;
+  text-align: center;
+  font-size: .86rem;
+}
+
+.ep-viewer-status:empty {
+  display: none;
+}
+
+@media print {
+  .ep-viewer-actions,
+  .ep-pose-viewer[open] {
+    display: none !important;
+  }
+}

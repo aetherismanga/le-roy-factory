@@ -60,6 +60,14 @@ window.ELIOS_POSE_V1 = (() => {
       ['Mojito','04G4310'],['Caipirinha','04G4303'],['Hawaian','04G4306'],['Blue Lagoon','04G4302']
     ].map(([color,ref])=>({color,ref}))
   };
+  const azuliColors = ['Bone','Bottle Green','Burgundy','Chalk','Coffee Bean','Dawn','Dusk','Sand','Thyme Green','Turquoise','Blue'];
+  const azuliMood = [
+    ['5x15','5 × 15 cm','04Q55',66,0.50,'Brillante · 8 mm'],
+    ['10x10','10 × 10 cm','04Q10',60,0.60,'Brillante · 8,5 mm']
+  ].map(([format,formatLabel,prefix,pcs,boxM2,finish])=>({
+    series:'Azuli Mood',format,formatLabel,pcs,boxM2,finish,
+    colors:azuliColors.map((color,index)=>({color,ref:prefix+String(index).padStart(2,'0')}))
+  }));
   const segmento = {
     series:'Segmento', format:'15x15', formatLabel:'15 × 15 cm', pcs:46, boxM2:1.04,
     colors:[
@@ -152,6 +160,6 @@ window.ELIOS_POSE_V1 = (() => {
 
   return {
     version:'1.0.0', catalogue:'Elios Ceramica — Catalogue Général 2026',
-    modularOptions, tropical, domus, glow, golden, segmento, sedimentiSelected, patterns
+    modularOptions, tropical, domus, glow, golden, azuliMood, segmento, sedimentiSelected, patterns
   };
 })();

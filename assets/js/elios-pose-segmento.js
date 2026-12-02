@@ -360,9 +360,14 @@
 `;
   document.head.append(editorStyle);
   window.addEventListener?.('beforeprint', () => { modal?.close(); closeHover(); if (activeCanvas?.canvas?.isConnected) draw(activeCanvas.canvas, activeCanvas.composition, 720); });
-  fetch('assets/data/elios-segmento.json?v=20261107-2').then(response => {
-    if (!response.ok) throw new Error('Chargement Segmento impossible.'); return response.json();
-  }).then(result => {
+  const localFile = location.protocol === 'file:';
+  async function loadData() {
+    if (localFile) throw new Error('Le catalogue Segmento se charge depuis le site.');
+    const response = await fetch('assets/data/elios-segmento.json?v=20261202-schemes');
+    if (!response.ok) throw new Error('Chargement Segmento impossible.');
+    return response.json();
+  }
+  loadData().then(result => {
     if (!Array.isArray(result.colors) || result.colors.length !== 16 || !Array.isArray(result.compositions) || result.compositions.length !== 48) throw new Error('Données Segmento incomplètes.');
     data = result; templates = core()?.templates(data) || [];
     window.LRF_ELIOS_SEGMENTO = { data, render, current, rows, base, roles, preview, ready, status: () => ({ ...previewStatus }) };
@@ -374,8 +379,19 @@
     if (new URLSearchParams(location.search).get('collection') === 'segmento') { state.group = 'segmento'; state.pattern = data.patterns[0].id; }
     if (state.group === 'segmento') S.renderAll();
   }).catch(error => {
-    S.segmentoReady = false; console.error(error);
-    const notice = document.createElement('p'); notice.className = 'ep-segmento-error'; notice.textContent = 'Segmento n’a pas pu être chargé. Actualisez la page pour réessayer.'; S.root.prepend(notice); S.calculate?.();
+    S.segmentoReady = false;
+    if (!localFile) console.error(error);
+    const notice = document.createElement('p');
+    notice.className = 'ep-segmento-error';
+    notice.setAttribute('role','status');
+    notice.textContent = localFile
+      ? 'Ouvrez le configurateur sur le site pour charger les dessins Segmento.'
+      : 'Segmento n’a pas pu être chargé. Actualisez la page pour réessayer.';
+    const syncNotice = () => { notice.hidden = state.group !== 'segmento'; };
+    const previousRenderAll = S.renderAll;
+    S.renderAll = () => { previousRenderAll(); syncNotice(); };
+    syncNotice();
+    S.root.prepend(notice);
+    if (state.group === 'segmento') S.calculate?.();
   });
 })();
-

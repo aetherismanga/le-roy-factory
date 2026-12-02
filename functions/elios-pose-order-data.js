@@ -29,5 +29,10 @@ for(const finish of ['0','1'])for(const color of ['1','2','3']){
  add(['04S69'+suffix],1.08,2);add(['04S60'+suffix],1.44,4);
  add(['04S36'+suffix],1.26,7);add(['04S33'+suffix],.99,11);
 }
+// Azuli Mood catalogue, 5 × 15 and 10 × 10 ceramic boxes.
+for(let index=0;index<11;index++){
+ const suffix=String(index).padStart(2,'0');
+ add(['04Q55'+suffix],.50,66);add(['04Q10'+suffix],.60,60);
+}
 function get(ref){return M.get(String(ref||'').trim().toUpperCase())||null}
-module.exports={get,version:'20261202-elios-pose-stone-icon-1'};
+module.exports={get,version:'20261202-elios-pose-couleurs-4'};
