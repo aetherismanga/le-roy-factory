@@ -1,0 +1,161 @@
+{
+  "checkedAt": "2026-12-02",
+  "brands": [
+    {
+      "id": "fr-laticrete",
+      "country": "fr",
+      "name": "Laticrete",
+      "logoPath": "assets/img/joints/laticrete/laticrete.svg",
+      "website": "https://eu.laticrete.com/fr-fr/",
+      "missingFamilies": {
+        "ready": {
+          "note": "Le catalogue européen consulté propose des joints ciment et époxy à préparer. Aucun mortier-joint prêt à l’emploi de cette gamme n’a été retenu.",
+          "sourceUrl": "https://eu.laticrete.com/fr-fr/our-products/tile-and-stone-installation/tile-and-stone-grouts"
+        }
+      },
+      "products": [
+        {
+          "id": "fr-laticrete-permacolor",
+          "name": "PERMACOLOR",
+          "kind": "ciment",
+          "description": "Joint ciment fin, hydrofuge et à prise rapide, pour carrelages, mosaïques et pierres naturelles.",
+          "coefficient": 1.55,
+          "coefficientNote": "Coefficient reconstitué du tableau de consommation fabricant, chutes comprises : mosaïque 2 × 2 cm, épaisseur 4 mm, joint 1 mm = 0,62 kg/m². Valeurs indicatives arrondies dans la fiche.",
+          "coefficientSourceType": "manufacturer-table",
+          "consumptionIncludesWaste": true,
+          "jointMin": null,
+          "jointMax": 10,
+          "packages": [
+            2.5
+          ],
+          "locations": [
+            "inside",
+            "outside"
+          ],
+          "imagePath": "assets/img/joints/laticrete/permacolor.webp",
+          "imageSource": "https://eu.laticrete.com/-/media/6592f6591cf04edc8f5a75cfa0cbd06f.ashx?sc_lang=fr-fr",
+          "sourceUrl": "https://eu.laticrete.com/fr-fr/products/permacolor",
+          "technicalUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-310-fr.pdf?rev=67370e355e69429bbb559b6b82762de3&sc_lang=fr-fr",
+          "notes": [
+            "Le tableau fabricant inclut les chutes ; toute réserve choisie est complémentaire.",
+            "Le sac contient 2,5 kg ; une boîte contient quatre sacs. Pour les applications immergées, respecter le délai de durcissement de la fiche."
+          ],
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "id": "fr-laticrete-permacolor-select",
+          "name": "PERMACOLOR SELECT",
+          "kind": "ciment",
+          "description": "Joint ciment à prise rapide avec base neutre et kit de pigments, pour sols, murs et piscines.",
+          "coefficient": null,
+          "coefficientNote": "La fiche française DS-2810 ne publie pas de coefficient géométrique de consommation. Renseigner une consommation fabricant ou mesurée en g/m² ; la densité humide ne doit pas être utilisée comme coefficient.",
+          "coefficientSourceType": "manufacturer-manual",
+          "consumptionIncludesWaste": false,
+          "jointMin": 1.5,
+          "jointMax": 12,
+          "packages": [
+            5.5
+          ],
+          "locations": [
+            "inside",
+            "outside"
+          ],
+          "imagePath": "assets/img/joints/laticrete/permacolor-select.webp",
+          "imageSource": "https://eu.laticrete.com/-/media/cdbcb3c04e7e42acbc85adca6d2afef9.ashx?sc_lang=fr-fr",
+          "sourceUrl": "https://eu.laticrete.com/fr-fr/products/permacolor-select",
+          "technicalUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-2810-fr.pdf?rev=5b74556bf0a34d08839ebf1308d7cc29&sc_lang=fr-fr",
+          "notes": [
+            "Base en sac de 5,5 kg ; ajouter un sachet COLOR KIT selon la fiche. Les pigments sont fournis séparément et ne remplacent pas la base de joint.",
+            "Respecter les proportions de mélange et le délai avant immersion."
+          ],
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "id": "fr-laticrete-permacolor-select-fine",
+          "name": "PERMACOLOR SELECT FINE",
+          "kind": "ciment",
+          "description": "Joint ciment fin avec kit de pigments, pour mosaïques et surfaces délicates comme le marbre poli.",
+          "coefficient": 1.55,
+          "coefficientNote": "Coefficient reconstitué du tableau fabricant : mosaïque 2 × 2 cm, épaisseur 4 mm, joint 1 mm = 0,62 kg/m². Valeurs indicatives arrondies dans la fiche.",
+          "coefficientSourceType": "manufacturer-table",
+          "consumptionIncludesWaste": false,
+          "jointMin": null,
+          "jointMax": 6,
+          "packages": [
+            3.6
+          ],
+          "locations": [
+            "inside",
+            "outside"
+          ],
+          "imagePath": "assets/img/joints/laticrete/permacolor-select-fine.webp",
+          "imageSource": "https://eu.laticrete.com/-/media/038cb20e706141d8ab6989997cbe4029.ashx?sc_lang=fr-fr",
+          "sourceUrl": "https://eu.laticrete.com/fr-fr/products/permacolor-select-fine",
+          "technicalUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-1160-fr.pdf?rev=14cee429215f4f28a70b108a0641c408&sc_lang=fr-fr",
+          "notes": [
+            "Base en sac de 3,6 kg ; ajouter un sachet COLOR KIT selon la fiche. Les pigments sont fournis séparément.",
+            "Faire un essai préalable sur les surfaces délicates et respecter le délai avant immersion."
+          ],
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "id": "fr-laticrete-spectralock-pro-premium-grout",
+          "name": "SPECTRALOCK PRO PREMIUM GROUT",
+          "kind": "epoxy",
+          "description": "Joint époxy décoratif à trois composants, pour sols, murs, mosaïques et piscines.",
+          "coefficient": null,
+          "coefficientNote": "La fiche DS-65316 fournit un tableau de rendements arrondis qui ne permet pas de retenir un coefficient unique fiable. Renseigner la consommation fabricant correspondant au format, à l’épaisseur et au joint en g/m².",
+          "coefficientSourceType": "manufacturer-manual",
+          "consumptionIncludesWaste": false,
+          "jointMin": 1.5,
+          "jointMax": 12,
+          "packages": [
+            3.2
+          ],
+          "locations": [
+            "inside",
+            "outside"
+          ],
+          "imagePath": "assets/img/joints/laticrete/spectralock-pro-premium-grout.webp",
+          "imageSource": "https://eu.laticrete.com/-/media/889d028775fc4c9cb5a0fe7690940648.ashx?sc_lang=fr-fr",
+          "sourceUrl": "https://eu.laticrete.com/fr-fr/products/spectralock-pro-premium-grout",
+          "technicalUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-65316-fr.pdf?rev=878139c8df144621b2f68cb99384c1fc&sc_lang=fr-fr",
+          "notes": [
+            "Kit complet de 3,2 kg : parties A et B de 0,35 kg chacune et partie C de 2,5 kg. Conserver les proportions prédosées.",
+            "La fiche demande de majorer de 10 à 15 % la consommation pour les carreaux non émaillés ; utiliser la réserve prévue dans le calcul.",
+            "Pour les zones industrielles soumises aux produits chimiques ou aux nettoyages agressifs, vérifier la référence SPECTRALOCK 2000 IG."
+          ],
+          "checkedAt": "2026-12-02"
+        },
+        {
+          "id": "fr-laticrete-spectralock-2000-ig",
+          "name": "SPECTRALOCK 2000 IG",
+          "kind": "epoxy",
+          "description": "Joint époxy industriel à trois composants, pour les applications nécessitant une forte résistance chimique.",
+          "coefficient": 1.825,
+          "coefficientNote": "Coefficient reconstitué du tableau fabricant : mosaïque 2 × 2 cm, épaisseur 4 mm, joint 1 mm = 0,73 kg/m². Exemple indépendant : 10 × 10 cm, épaisseur 9 mm, joint 2 mm ≈ 0,66 kg/m².",
+          "coefficientSourceType": "manufacturer-table",
+          "consumptionIncludesWaste": false,
+          "jointMin": 1.5,
+          "jointMax": 12,
+          "packages": [
+            7
+          ],
+          "locations": [
+            "inside",
+            "outside"
+          ],
+          "imagePath": "assets/img/joints/laticrete/spectralock-2000-ig.webp",
+          "imageSource": "https://eu.laticrete.com/-/media/e5c327ff75ef4298a42a891be3e256e8.ashx?sc_lang=fr-fr",
+          "sourceUrl": "https://eu.laticrete.com/fr-fr/products/spectralock-2000-ig",
+          "technicalUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-300-spectralock-2000-ig-fr.pdf?rev=e7484daf97244aa9ad9c90d0e7f67177&sc_lang=fr-fr",
+          "notes": [
+            "Kit complet de 7 kg : 2 × 0,35 kg de partie A, 2 × 0,65 kg de partie B et 2 × 2,5 kg de partie C. Respecter les proportions prédosées.",
+            "Vérifier la résistance au produit chimique concerné dans le tableau de la fiche technique."
+          ],
+          "checkedAt": "2026-12-02"
+        }
+      ]
+    }
+  ]
+}

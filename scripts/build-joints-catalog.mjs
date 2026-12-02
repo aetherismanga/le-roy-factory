@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,existsSync}from'node:fs';
 import {resolve,dirname}from'node:path';
 import {fileURLToPath}from'node:url';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const sources=['main.json','fr-extra.json','es-it-extra.json','prb-additions.json','fr-completion.json','mapei-completion.json','es-completion.json','it-completion.json','fr-range-completion.json'];
+const sources=['main.json','fr-extra.json','es-it-extra.json','prb-additions.json','fr-completion.json','mapei-completion.json','es-completion.json','it-completion.json','fr-range-completion.json','laticrete.json'];
 const byId=new Map();
 const updates=[];
 for(const file of sources){const data=JSON.parse(readFileSync(resolve(root,'assets/data/joints',file),'utf8'));updates.push(...(data.productUpdates||[]));for(const incoming of data.brands){

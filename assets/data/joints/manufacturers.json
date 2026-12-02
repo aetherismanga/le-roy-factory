@@ -170,6 +170,15 @@
         "es-sika"
       ],
       "sourceUrl": "https://www.sika.com/en/investors/contact.html"
+    },
+    {
+      "id": "laticrete",
+      "country": "it",
+      "catalogueIds": [
+        "fr-laticrete"
+      ],
+      "sourceUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-310-fr.pdf?rev=67370e355e69429bbb559b6b82762de3&sc_lang=fr-fr",
+      "note": "Catalogue européen fabriqué par LATICRETE Europe S.r.l., Via Paletti, Castelnuovo Rangone (Italie), selon les fiches françaises DS-310, DS-2810, DS-1160, DS-65316 et DS-300. La marque reste un choix distinct de Benfer."
     }
   ]
 }

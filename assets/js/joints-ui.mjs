@@ -110,7 +110,7 @@ function restoreState(){
   const selected=resolveSelection(saved,BRANDS);if(selected){country=selected.country;brand=selected.brand;product=selected.product;enterCalculator({scroll:false,restore:saved});}
   else{mode='precise';displayMode();renderBrands();}
 }
-async function load(){try{({BRANDS}=await import('./joints-catalog.mjs?v=20261107-joints3'));if(!BRANDS.length)throw Error('Empty catalogue');manufacturers=groupManufacturers(BRANDS);catalogueError=false;restoreState();}catch{catalogueError=true;renderBrands();displayMode();}}
+async function load(){try{({BRANDS}=await import('./joints-catalog.mjs?v=20261202-laticrete1'));if(!BRANDS.length)throw Error('Empty catalogue');manufacturers=groupManufacturers(BRANDS);catalogueError=false;restoreState();}catch{catalogueError=true;renderBrands();displayMode();}}
 $('mode-choice').addEventListener('click',event=>{const button=event.target.closest('[data-mode]');if(button)chooseMode(button.dataset.mode);});
 $('change-mode').addEventListener('click',()=>{mode='';displayMode();scrollTo($('mode-choice'));});
 $('refine-quick').addEventListener('click',()=>{transfer=quickInput();chooseMode('precise');});

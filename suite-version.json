@@ -302,16 +302,16 @@
       "agencyPresentWithReviglass": true
     },
     "joints": {
-      "releaseId": "20261107-joints-fabricants-pays3",
+      "releaseId": "20261202-joints-laticrete1",
       "page": "configurateur-joints.html",
       "countries": [
         "fr",
         "es",
         "it"
       ],
-      "marketCatalogues": 27,
-      "references": 181,
-      "officialProductPhotos": 173,
+      "marketCatalogues": 28,
+      "references": 186,
+      "officialProductPhotos": 178,
       "favoriteOnDevice": true,
       "separateReserve": true,
       "manufacturerPackaging": true,
@@ -324,16 +324,18 @@
       "usageFiltering": true,
       "cementAndEpoxyRanges": true,
       "technicalDocumentOnEveryCard": true,
-      "productPhotos": 180,
+      "productPhotos": 185,
       "manufacturerCountries": [
         "fr",
         "es",
         "it",
         "ch"
       ],
-      "manufacturers": 20,
+      "manufacturers": 21,
       "manufacturerCountryClassification": true,
-      "nationalTechnicalCataloguesPreserved": true
+      "nationalTechnicalCataloguesPreserved": true,
+      "laticreteCheckedAt": "2026-12-02",
+      "laticreteReferences": 5
     },
     "eliosPose": {
       "releaseId": "20261107-elios-pose-creations-1",
