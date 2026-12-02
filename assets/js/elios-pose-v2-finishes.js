@@ -16,6 +16,10 @@ const sed=(id,finish,finishLabel,color,d)=>opt(id,'Sedimenti Tumbled',finish,fin
   '40.6x40.6':fmt('40.6x40.6','40,6 × 40,6 cm',6,.99,`03Z40${d}`),
   '40.6x60.9':fmt('40.6x60.9','40,6 × 60,9 cm',6,1.48,`03Z46${d}`)
 });
+// Elios Stone Icon, catalogue Cersaie 2026, p. 74 : boîtes par référence, pas de kit de pose.
+const stone=(color,digit,outdoor)=>opt('stone-icon-'+(outdoor?'r11':'r10')+'-'+color.toLowerCase(),'Stone Icon',outdoor?'R11':'R10',outdoor?'Tumbled · R11 C · Rectifié · 8,5 mm':'Tumbled · R10 B · Rectifié · 8,5 mm',color,Object.fromEntries([
+  ['60x90',2,1.08,'04S69'],['60x60',4,1.44,'04S60'],['30x60',7,1.26,'04S36'],['30x30',11,.99,'04S33']
+].map(([key,pcs,m2,code])=>[key,fmt(key,key.replace('x',' × ')+' cm',pcs,m2,code+(outdoor?'1':'0')+digit)])));
 D.modularOptions=[
   roma('roma-r10-aventino','R10','R10 · 10 mm','Aventino',['0852040','0852640','0854240','0854640','0856140'],true),
   roma('roma-r10-celio','R10','R10 · 10 mm','Celio',['0852005','0852605','0854205','0854605','0856105'],true),
@@ -28,7 +32,8 @@ D.modularOptions=[
   sed('sedimenti-tumbled-r10-sand','R10','Tumbled · R10 · 8,5 mm','Sand Tumbled','03'),
   sed('sedimenti-tumbled-r10-grey','R10','Tumbled · R10 · 8,5 mm','Grey Tumbled','04'),
   sed('sedimenti-tumbled-r11-beige','R11','Tumbled · Outdoor R11 · 8,5 mm','Beige Tumbled','05'),
-  sed('sedimenti-tumbled-r11-sand','R11','Tumbled · Outdoor R11 · 8,5 mm','Sand Tumbled','06')
+  sed('sedimenti-tumbled-r11-sand','R11','Tumbled · Outdoor R11 · 8,5 mm','Sand Tumbled','06'),
+  ...[false,true].flatMap(outdoor=>[['Campaspero','1'],['Francese','2'],['Leccese','3']].map(([color,digit])=>stone(color,digit,outdoor)))
 ];
 S.modules={
   'roma-r10-aventino':{ref:'085M140',label:'Modulo préemballé · 0,75 m²',boxM2:.75,pcs:6,finish:'R10 · 10 mm'},

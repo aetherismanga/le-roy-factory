@@ -23,5 +23,11 @@ add(['04E4500','04E4520','04E4570','04E4550','04E4580','04E4540','04E4560'],.69,
 add(['04D4570','04D4560','04D4540','04D4550','04D4530','04D4520','04D4510','04D4580','04D4500','04D4590'],.69,32,22);
 add(['04G4312','04G4305','04G4313','04G4308','04G4310','04G4303','04G4306','04G4302'],.48,50,null);
 add(['04I1500','04I1560','04I1510','04I1580','04I1530','04I1520','04I1540','04I1590','04I1550','04I1570','04I15A0','04I15B0','04I15C0','04I15D0','04I15E0','04I15F0'],1.04,46,25);
+// Stone Icon Tumbled, p. 74 of the Elios Cersaie catalogue: order the four separate cartons.
+for(const finish of ['0','1'])for(const color of ['1','2','3']){
+ const suffix=finish+color;
+ add(['04S69'+suffix],1.08,2);add(['04S60'+suffix],1.44,4);
+ add(['04S36'+suffix],1.26,7);add(['04S33'+suffix],.99,11);
+}
 function get(ref){return M.get(String(ref||'').trim().toUpperCase())||null}
-module.exports={get,version:'20261107-elios-pose-creations-1'};
+module.exports={get,version:'20261202-elios-pose-stone-icon-1'};

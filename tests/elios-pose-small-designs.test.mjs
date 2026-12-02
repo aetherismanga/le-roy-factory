@@ -48,7 +48,7 @@ function attach(){
  vm.runInNewContext(read('assets/js/elios-pose-small-designs.js'),{window,document});return {S,state,D,api:window.LRF_ELIOS_SMALL_DESIGNS};
 }
 test('the classic script extends only small formats, keeps official drawings intact and scopes palettes to their collection',()=>{
- const {S,state,D,api}=attach();assert.equal(D.patterns.filter(p=>p.origin==='lrf').length,24);assert.equal(D.patterns.filter(p=>p.group==='small'&&!p.origin).length,6);assert.equal(D.patterns.filter(p=>p.group==='modular').length,22);
+ const {S,state,D,api}=attach();assert.equal(D.patterns.filter(p=>p.origin==='lrf'&&p.group==='small').length,24);assert.equal(D.patterns.filter(p=>p.group==='small'&&!p.origin).length,6);assert.equal(D.patterns.filter(p=>p.group==='modular'&&!p.stone).length,22);
  state.pattern='23';assert.equal(S.smallRows(),undefined);state.pattern='LRF-R-6x25-half-h';const initial=S.smallRows();assert.equal(initial.length,2);assert(initial.every(row=>row.series==='Tropical'));
  api.design().primary='Petrolio';api.design().mode='single';assert.equal(S.smallRows().length,1);assert.equal(S.smallRows()[0].ref,'0996B40');
  state.smallSeries='Domus';state.smallColor='Moon White';state.pattern='LRF-R-4.8x45-aligned-v';assert(S.smallRows().every(row=>row.series==='Domus'));assert.equal(api.design().primary,'Moon White');

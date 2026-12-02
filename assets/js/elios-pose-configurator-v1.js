@@ -8,21 +8,22 @@ const st=document.createElement('style');st.textContent='.ep-result-actions #ep-
 const files=[
 'assets/js/inspirations-elios-pricing.js?v=20260911-pose3&media=20261018',
 'assets/js/pro-session-bridge.js?v=20260911-pose3',
-'assets/js/elios-pose-v2-base.js?v=20261107-essais1',
-'assets/js/elios-pose-v2-finishes.js?v=20261107-essais1',
-'assets/js/elios-pose-v2-selection.js?v=20261107-essais1',
-'assets/js/elios-pose-v2-calc.js?v=20261107-essais1',
+'assets/js/elios-pose-v2-base.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-v2-finishes.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-v2-selection.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-v2-calc.js?v=20261202-stone-icon1',
 'assets/js/elios-pose-v2-order-style.js?v=20260911-pose3',
 'assets/js/elios-pose-v2-order-summary.js?v=20260911-pose3',
 'assets/js/elios-pose-v2-order-context.js?v=20260911-pose3',
-'assets/js/elios-pose-v2-order-send.js?v=20261107-essais1',
-'assets/js/inspirations-elios-color-media-20261101.js?v=20261107-essais1',
-'assets/js/elios-pose-samples.js?v=20261107-essais1',
-'assets/js/elios-pose-small-designs.js?v=20261107-essais1',
-'assets/js/elios-pose-sedimenti-preview.js?v=20261107-essais1',
-'assets/js/elios-pose-v2-init.js?v=20261107-essais1',
-'assets/js/elios-pose-designs.js?v=20261107-essais1',
-'assets/js/elios-pose-segmento.js?v=20261107-essais1'];
+'assets/js/elios-pose-v2-order-send.js?v=20261202-stone-icon1',
+'assets/js/inspirations-elios-color-media-20261101.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-samples.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-small-designs.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-sedimenti-preview.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-stone-preview.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-v2-init.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-designs.js?v=20261202-stone-icon1',
+'assets/js/elios-pose-segmento.js?v=20261202-stone-icon1'];
 const load=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error(`Chargement impossible : ${src}`));document.head.appendChild(s)});
 files.reduce((p,src)=>p.then(()=>load(src)),Promise.resolve()).then(()=>window.dispatchEvent(new Event('lrf-elios-pose-ready'))).catch(e=>{console.error(e);root.innerHTML='<div style="padding:18px;background:#fff3cd;border:1px solid #e1c56e;border-radius:12px">Le configurateur n’a pas pu se charger. Actualisez la page.</div>'});
 })();

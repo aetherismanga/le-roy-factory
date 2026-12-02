@@ -57,16 +57,16 @@ test('an excluded SKU cannot be requested by the piece and remains orderable by 
  const line=C.buildQuote([{type:'box',key:p.key,quantity:1e-10}],catalogue).rows[0];
  assert.equal(line.boxes,1);assert.equal(line.quantity,p.packArea);
 });
-test('Cersaie panels have exact IDs and the duplicated manufacturer code cannot be ordered',()=>{
+test('Current merchandising panels have exact IDs and the duplicated manufacturer code cannot be ordered',()=>{
  const panels=catalogue.merchandising.filter(p=>['ESTI14','ESTI15'].includes(p.reference));
  assert.equal(panels.length,2);assert(panels.every(p=>p.description.includes('Terraforma')&&p.dimensions==='100 × 200 cm'));
- assert.equal(catalogue.cersaieSupplement.pages,22);
- const original=readFileSync(new URL('../'+catalogue.cersaieSupplement.path,import.meta.url));
- const source=catalogue.sources.find(s=>s.file==='Elios_Merchandising_2026 news nov .pdf');
+ assert.equal(catalogue.merchandisingCatalogue.pages,136);
+ const original=readFileSync(new URL('../'+catalogue.merchandisingCatalogue.path,import.meta.url));
+ const source=catalogue.sources.find(s=>s.file==='Elios_Merchandising_2027.pdf');
  assert.equal(createHash('sha256').update(original).digest('hex'),source.sha256);
- for(const page of ['echantillons-elios.html','merchandising-usines.html']){
+ for(const page of ['echantillons-elios.html','merchandising-usines.html','tarifs-pro.html']){
   const html=readFileSync(new URL('../'+page,import.meta.url),'utf8');
-  assert.equal(html.split(catalogue.cersaieSupplement.path).length,2);
+  assert.equal(html.split(catalogue.merchandisingCatalogue.path).length,2);
  }
  assert.throws(()=>C.buildQuote([{type:'merchandising',key:'ESTI06',quantity:1}],catalogue),/confirmer/);
  assert.equal(new Set(catalogue.merchandising.map(p=>p.id)).size,catalogue.merchandising.length);

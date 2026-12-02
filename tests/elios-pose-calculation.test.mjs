@@ -87,8 +87,8 @@ test('every legacy collection, finish, colour and compatible scheme keeps its re
    assert(row.need>0&&Number.isFinite(row.need),label);assert.equal(server[index].ref,row.ref,label);assert.equal(server[index].boxes,row.boxes,label+' client/server boxes');assert.equal(server[index].pieces,row.pieces,label+' client/server pieces');assert.equal(server[index].boxM2,row.boxM2,label+' uses the server’s actual carton');assert.equal(server[index].pcsBox,row.pcs,label+' uses the server’s actual piece count');assert(Math.abs(server[index].orderQty-row.ordered)<1e-9,label+' client/server ordered area');checkedRows++;
   }
  };
- h.state.group='modular';assert.equal(h.S.D.modularOptions.length,12,'Both Roma finishes, the two R10 module-only colours and all Sedimenti Tumbled combinations are covered');
- for(const product of h.S.D.modularOptions){
+ h.state.group='modular';const legacy=h.S.D.modularOptions.filter(option=>option.series!=='Stone Icon');assert.equal(legacy.length,12,'Both Roma finishes, the two R10 module-only colours and all Sedimenti Tumbled combinations are covered');
+ for(const product of legacy){
   h.state.modularId=product.id;h.state.packaging='separate';
   for(const pattern of h.S.eligible()){
    h.state.pattern=pattern.id;verify(Array.from(pattern.parts,([key])=>product.formats[key].ref),product.id+' separate '+pattern.id);coverage.separate++;
@@ -125,5 +125,41 @@ test('Viminale and Palatino use only their verified Roma R10 module references a
   const module=h.S.modules[product.id];assert.equal(module.ref,reference);assert.equal(module.boxM2,.75);assert.equal(module.pcs,6);assert.match(module.finish,/R10/);assert.doesNotMatch(module.finish,/R11/);
   h.S.calculate();const row=h.state.last.rows[0];assert.equal(row.ref,reference);assert.equal(row.boxM2,.75);assert.equal(row.pcs,6);assert.equal(row.boxes,44);assert.equal(row.pieces,264);assert.equal(row.ordered,33);
   const server=orderItems([{ref:reference,requestedQty:row.ordered}])[0];assert.equal(server.boxM2,.75);assert.equal(server.pcsBox,6);assert.equal(server.boxes,row.boxes);assert.equal(server.pieces,row.pieces);
+ }
+});
+
+test('Stone Icon offers A–C official diagrams and D–E verified layouts; each order uses four exact cartons',()=>{
+ const h=calculator();h.state.group='modular';
+ const choices=h.S.D.modularOptions.filter(option=>option.series==='Stone Icon');
+ assert.equal(choices.length,6);
+ for(const option of choices){
+  h.state.modularId=option.id;h.state.packaging='module';
+  assert.equal(h.S.eligible().length,0,'No factory kit SKU is asserted');
+  h.state.packaging='separate';
+  const schemes=h.S.eligible();
+  assert.equal(schemes.length,5);
+  assert.deepEqual(Array.from(schemes.map(p=>p.origin)),['official','official','official','lrf','lrf']);
+  for(const [index,scheme] of schemes.entries()){
+   const seen=new Set(),areas={1:0,2:0,4:0,6:0};let width=0,height=0;
+   for(const [x,y,w,ht] of scheme.tiles){
+    width=Math.max(width,x+w);height=Math.max(height,y+ht);areas[w*ht]+=w*ht;
+    for(let i=x;i<x+w;i++)for(let j=y;j<y+ht;j++){
+     const cell=i+':'+j;assert(!seen.has(cell),scheme.id+' has no overlapping tiles');seen.add(cell);
+    }
+   }
+   if(index>=3)assert.equal(seen.size,width*height,scheme.id+' is a closed repeatable rectangle');
+   assert(scheme.parts.every(([,pct],i)=>Math.abs(pct-areas[[6,4,2,1][i]]*100/seen.size)<.51));
+   h.state.pattern=scheme.id;const order=h.S.calculate();
+   assert(order);assert.equal(order.rows.length,4);assert(Math.abs(order.rows.reduce((sum,row)=>sum+row.need,0)-33)<1e-8);
+   const stock=createRequire(import.meta.url)('../functions/elios-catalog.js');
+   const fromServer=orderItems(Array.from(order.rows,row=>({ref:row.ref,requestedQty:row.need})));
+   for(const [i,row] of order.rows.entries()){
+    assert(stock.allowedRef('stone-icon',row.ref));
+    assert(!stock.allowedRef('roma',row.ref));
+    assert.equal(fromServer[i].boxes,row.boxes);
+    assert.equal(fromServer[i].pcsBox,row.pcs);
+    assert.equal(fromServer[i].boxM2,row.boxM2);
+   }
+  }
  }
 });
