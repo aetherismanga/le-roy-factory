@@ -147,7 +147,12 @@ test('Stone Icon offers A–C official diagrams and D–E verified layouts; each
      const cell=i+':'+j;assert(!seen.has(cell),scheme.id+' has no overlapping tiles');seen.add(cell);
     }
    }
-   if(index>=3)assert.equal(seen.size,width*height,scheme.id+' is a closed repeatable rectangle');
+   const residues = new Set([...seen].map(cell => {
+     const [x,y] = cell.split(':').map(Number);
+     return (x + scheme.rowShift*y) % seen.size;
+   }));
+   assert.equal(residues.size, seen.size, scheme.id+' repeats without gaps or overlaps');
+   if(index>=3)assert(seen.size < width*height, scheme.id+' interlocks with adjacent modules');
    assert(scheme.parts.every(([,pct],i)=>Math.abs(pct-areas[[6,4,2,1][i]]*100/seen.size)<.51));
    h.state.pattern=scheme.id;const order=h.S.calculate();
    assert(order);assert.equal(order.rows.length,4);assert(Math.abs(order.rows.reduce((sum,row)=>sum+row.need,0)-33)<1e-8);
