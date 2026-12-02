@@ -104,7 +104,7 @@ def update(path, reuse_visuals=False):
                 if block[6] != 0:
                     continue
                 for code, description, price in make_entries(block[4]):
-                    if code not in BLOCKED and code not in codes:
+                    if code not in codes:
                         codes.append(code)
                     matches.setdefault(code, []).append((index, description, price))
             if codes:
