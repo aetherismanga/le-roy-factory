@@ -1,5 +1,5 @@
 import { calculate, SUPPORTS, matchesBrandSearch } from './ragreage-core.mjs?v=20261103-5';
-import { BRANDS, COUNTRIES } from './ragreage-catalog.mjs?v=20261103-5';
+import { BRANDS, COUNTRIES } from './ragreage-catalog.mjs?v=20261202-laticrete1';
 
 const $ = id => document.getElementById(id);
 const form = $('project-form');

@@ -5015,5 +5015,299 @@ export const BRANDS=[
     "logoPath": "assets/img/ragreage/brands/litokol.svg",
     "logoBackground": null,
     "logoUrl": "https://www.litokol.com/it-it/"
+  },
+  {
+    "id": "it-laticrete",
+    "name": "Laticrete",
+    "country": "it",
+    "website": "https://eu.laticrete.com/fr-fr/",
+    "rangeUrl": "https://eu.laticrete.com/fr-fr/our-products/tile-and-stone-installation/substrate-preparation-screeds-and-mortars",
+    "logoUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/shared/images/home/image-link-list/laticrete-logo_4c.svg?rev=2223944ddc6347ebb6b05108ac88cdae",
+    "aliases": [
+      "Laticret",
+      "Laticrete Europe",
+      "Laticrete Benfer"
+    ],
+    "products": [
+      {
+        "id": "it-laticrete-level",
+        "name": "LEVEL",
+        "type": "Ragréage autonivelant ciment — intérieur",
+        "rate": 1.65,
+        "bag": 25,
+        "min": 1,
+        "max": 12,
+        "locations": [
+          "inside"
+        ],
+        "supports": [
+          "cement",
+          "concrete",
+          "tile"
+        ],
+        "heating": [
+          "none"
+        ],
+        "finishes": [
+          "tile",
+          "soft",
+          "parquet"
+        ],
+        "primaries": {
+          "cementAbsorbent": {
+            "name": "PRIMER PLUS",
+            "detail": "Support sec, sain et absorbant. Environ 200 g/m² pour une couche ; adapter à la porosité et attendre le séchage selon la fiche. Une seconde couche peut être nécessaire sur support très absorbant.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-770-fr.pdf?rev=7d49d5ae1e7d4a44a096a0495d874b02&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "concreteAbsorbent": {
+            "name": "PRIMER PLUS",
+            "detail": "Support sec, sain et absorbant. Environ 200 g/m² pour une couche ; adapter à la porosité et attendre le séchage selon la fiche. Une seconde couche peut être nécessaire sur support très absorbant.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-770-fr.pdf?rev=7d49d5ae1e7d4a44a096a0495d874b02&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "cementClosed": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "concreteClosed": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "tile": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          }
+        },
+        "sourceUrl": "https://eu.laticrete.com/fr-fr/products/level",
+        "technicalUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-763-fr.pdf?rev=91d2ef6b52e148b29085faed1f172f3c&sc_lang=fr-fr",
+        "imageUrl": "https://eu.laticrete.com/-/media/0c01b00da22e4d228c6daaf012bd026b.ashx?sc_lang=fr-fr",
+        "checkedAt": "2026-12-02",
+        "documentationCountry": "fr",
+        "notes": [
+          "Fiche technique européenne en français ; consommation de 1,65 kg/m²/mm.",
+          "Le support doit être sec, cohésif et préparé. Les primaires sont ceux du système Laticrete.",
+          "Les chapes chauffantes sont citées, mais le type de chauffage à eau, réversible ou électrique doit être confirmé avant une prescription automatique.",
+          "Contrôler l’humidité résiduelle avant la pose du revêtement ; les délais de circulation ne valent pas délai de recouvrement.",
+          "Usage automatique limité à l’intérieur : la rubrique « Limites d’utilisation » de la fiche l’impose malgré une mention générale intérieur / extérieur."
+        ],
+        "comparison": {
+          "summary": "Ragréage fin pour les épaisseurs de 1 à 12 mm.",
+          "walkable": "Environ 4 heures, selon les conditions de la fiche.",
+          "covering": "Après séchage et contrôle de l’humidité adaptés au revêtement, selon la fiche."
+        },
+        "imageNote": null,
+        "imagePath": "assets/img/ragreage/products/laticrete-level.webp"
+      },
+      {
+        "id": "it-laticrete-level-maxi",
+        "name": "LEVEL MAXI",
+        "type": "Ragréage autonivelant ciment — intérieur",
+        "rate": 1.65,
+        "bag": 25,
+        "min": 3,
+        "max": 30,
+        "locations": [
+          "inside"
+        ],
+        "supports": [
+          "cement",
+          "concrete",
+          "tile"
+        ],
+        "heating": [
+          "none"
+        ],
+        "finishes": [
+          "tile",
+          "soft",
+          "parquet"
+        ],
+        "primaries": {
+          "cementAbsorbent": {
+            "name": "PRIMER PLUS",
+            "detail": "Support sec, sain et absorbant. Environ 200 g/m² pour une couche ; adapter à la porosité et attendre le séchage selon la fiche. Une seconde couche peut être nécessaire sur support très absorbant.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-770-fr.pdf?rev=7d49d5ae1e7d4a44a096a0495d874b02&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "concreteAbsorbent": {
+            "name": "PRIMER PLUS",
+            "detail": "Support sec, sain et absorbant. Environ 200 g/m² pour une couche ; adapter à la porosité et attendre le séchage selon la fiche. Une seconde couche peut être nécessaire sur support très absorbant.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-770-fr.pdf?rev=7d49d5ae1e7d4a44a096a0495d874b02&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "cementClosed": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "concreteClosed": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "tile": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          }
+        },
+        "sourceUrl": "https://eu.laticrete.com/fr-fr/products/level-maxi",
+        "technicalUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-761-fr.pdf?rev=842f83b322b0444695e28ed44b1f82e3&sc_lang=fr-fr",
+        "imageUrl": "https://eu.laticrete.com/-/media/1876f67072cd41c28abe89034a385742.ashx?sc_lang=fr-fr",
+        "checkedAt": "2026-12-02",
+        "documentationCountry": "fr",
+        "notes": [
+          "Fiche technique européenne en français ; consommation de 1,65 kg/m²/mm.",
+          "Le support doit être sec, cohésif et préparé. Les primaires sont ceux du système Laticrete.",
+          "Les chapes chauffantes sont citées, mais le type de chauffage à eau, réversible ou électrique doit être confirmé avant une prescription automatique.",
+          "Contrôler l’humidité résiduelle avant la pose du revêtement ; les délais de circulation ne valent pas délai de recouvrement.",
+          "La fiche mentionne 1 à 30 mm dans la description et 3 à 30 mm dans les applications. Le calcul retient le domaine commun de 3 à 30 mm."
+        ],
+        "comparison": {
+          "summary": "Ragréage de 3 à 30 mm pour les reprises plus épaisses.",
+          "walkable": "Environ 4 heures, selon les conditions de la fiche.",
+          "covering": "Après séchage et contrôle de l’humidité adaptés au revêtement, selon la fiche."
+        },
+        "imageNote": null,
+        "imagePath": "assets/img/ragreage/products/laticrete-level-maxi.webp"
+      },
+      {
+        "id": "it-laticrete-level-plus-fiber",
+        "name": "LEVEL PLUS FIBER",
+        "type": "Ragréage autonivelant ciment fibré — intérieur / extérieur",
+        "rate": 1.65,
+        "bag": 25,
+        "min": 3,
+        "max": 50,
+        "locations": [
+          "inside",
+          "outside"
+        ],
+        "supports": [
+          "cement",
+          "concrete",
+          "tile",
+          "wood"
+        ],
+        "heating": [
+          "none"
+        ],
+        "finishes": [
+          "tile",
+          "soft",
+          "parquet"
+        ],
+        "primaries": {
+          "cementAbsorbent": {
+            "name": "PRIMER PLUS",
+            "detail": "Support sec, sain et absorbant. Environ 200 g/m² pour une couche ; adapter à la porosité et attendre le séchage selon la fiche. Une seconde couche peut être nécessaire sur support très absorbant.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-770-fr.pdf?rev=7d49d5ae1e7d4a44a096a0495d874b02&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "concreteAbsorbent": {
+            "name": "PRIMER PLUS",
+            "detail": "Support sec, sain et absorbant. Environ 200 g/m² pour une couche ; adapter à la porosité et attendre le séchage selon la fiche. Une seconde couche peut être nécessaire sur support très absorbant.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-770-fr.pdf?rev=7d49d5ae1e7d4a44a096a0495d874b02&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "cementClosed": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "concreteClosed": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "tile": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          },
+          "wood": {
+            "name": "PRIMER SUPERIOR",
+            "detail": "Support sain, propre, dégraissé et préparé. Environ 200 g/m² ; attendre le séchage avant le ragréage selon la fiche du système.",
+            "url": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-771-fr.pdf?rev=ce820a1717d64374831f17b9bf83924e&sc_lang=fr-fr",
+            "rateMin": 0.2,
+            "rateMax": 0.2,
+            "unit": "kg"
+          }
+        },
+        "sourceUrl": "https://eu.laticrete.com/fr-fr/products/level-plus-fiber",
+        "technicalUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/europe/product-documents/product-data-sheets/ds-762-level-plus-fiber-fr.pdf?rev=03f0a43587eb4219bde7e861b57bea08&sc_lang=fr-fr",
+        "imageUrl": "https://eu.laticrete.com/-/media/675d42bfe5a94cf88bdeeb765fb97f87.ashx?sc_lang=fr-fr",
+        "checkedAt": "2026-12-02",
+        "documentationCountry": "fr",
+        "notes": [
+          "Fiche technique européenne en français ; consommation de 1,65 kg/m²/mm.",
+          "Le support doit être sec, cohésif et préparé. Les primaires sont ceux du système Laticrete.",
+          "Les chapes chauffantes sont citées, mais le type de chauffage à eau, réversible ou électrique doit être confirmé avant une prescription automatique.",
+          "Contrôler l’humidité résiduelle avant la pose du revêtement ; les délais de circulation ne valent pas délai de recouvrement.",
+          "Le poids de sac de la rubrique « Emballages » est conservé comme information de source. Aucun calcul de quantité n’est autorisé pour cette référence tant que le conditionnement n’est pas confirmé."
+        ],
+        "comparison": {
+          "summary": "Ragréage fibré : conditionnement à confirmer avant calcul.",
+          "walkable": "Environ 4 heures, selon les conditions de la fiche.",
+          "covering": "Après séchage et contrôle de l’humidité adaptés au revêtement, selon la fiche."
+        },
+        "woodPanelsOnly": true,
+        "technicalStatus": "packaging-confirmation-required",
+        "exclusions": [
+          {
+            "when": {},
+            "message": "LEVEL PLUS FIBER : la fiche française indique un sac de 25 kg, mais son visuel et son mélange indiquent 20 kg. Faire confirmer le conditionnement par Laticrete avant de calculer les sacs."
+          }
+        ],
+        "imageNote": null,
+        "imagePath": "assets/img/ragreage/products/laticrete-level-plus-fiber.webp"
+      }
+    ],
+    "countryLabel": "Italie",
+    "logoPath": "assets/img/joints/laticrete/laticrete.svg",
+    "logoBackground": null
   }
 ];

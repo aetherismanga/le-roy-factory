@@ -424,9 +424,9 @@ test('la liste des exclusions couvre aussi une marque sans solution et ne fourni
 
 test('le catalogue public contient tous les nouveaux médias et la carte est entre Reviglass et BILT',async()=>{
   const {BRANDS}=await import('../assets/js/ragreage-catalog.mjs');
-  assert.equal(BRANDS.flatMap(b=>b.products).length,48);
+  assert.equal(BRANDS.flatMap(b=>b.products).length,51);
   for(const b of BRANDS){if(b.products.length)assert.ok(b.logoPath || /^https:\/\//.test(b.logoUrl || ''),`${b.name}: logo fabricant`);}
-  assert.equal(BRANDS.filter(b=>b.logoPath).length,23);
+  assert.equal(BRANDS.filter(b=>b.logoPath).length,24);
   const page=readFileSync(new URL('../configurateurs.html',import.meta.url),'utf8');
   const titles=[...page.matchAll(/<article class="config-card">(.*?)<\/article>/gs)].map(x=>x[1]);
   const index=titles.findIndex(x=>x.includes('configurateur-ragreage.html'));

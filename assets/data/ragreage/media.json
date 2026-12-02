@@ -43,7 +43,11 @@
     "https://cdnmedia.mapei.com/docs/librariesprovider47/products-documents/1_00513_ultraplan-eco_es-es_fe9168bf31a24760a9152939bdd4a0ac.pdf?sfvrsn=de025f0_0#packshot-page-1": "assets/img/ragreage/products/mapei-ultraplan-eco-official-pdf.png",
     "https://dynamicmedia.sika.com/adobe/assets/urn:aaid:aem:21818558-b177-492d-a894-08c9640df907/as/fr-sikafloor-330-fibre-level-25kg-3d-07234070.png?smartcrop=1-1&width=480&height=480": "assets/img/ragreage/products/sika-330.png",
     "https://dynamicmedia.sika.com/adobe/assets/urn%3Aaaid%3Aaem%3A159306cb-25d5-4196-9c73-0bedc2c7432a/as/gr-02-el-GR-Sikafloor-200-Level-1x1--00000938.png?height=480&smartcrop=1-1&width=480": "assets/img/ragreage/products/sika-es-200-level.png",
-    "https://media.castorama.fr/is/image/Castorama/ragr-age-renovation-forte-paisseur-25kg~3538988200398_03c?$MOB_PREV$=&$height=640&$width=640": "assets/img/ragreage/products/vpi-fibre-forte-epaisseur.jpg"
+    "https://media.castorama.fr/is/image/Castorama/ragr-age-renovation-forte-paisseur-25kg~3538988200398_03c?$MOB_PREV$=&$height=640&$width=640": "assets/img/ragreage/products/vpi-fibre-forte-epaisseur.jpg",
+    "https://cdn-global.laticrete.com/-/media/project/laticrete-international/shared/images/home/image-link-list/laticrete-logo_4c.svg?rev=2223944ddc6347ebb6b05108ac88cdae": "assets/img/joints/laticrete/laticrete.svg",
+    "https://eu.laticrete.com/-/media/0c01b00da22e4d228c6daaf012bd026b.ashx?sc_lang=fr-fr": "assets/img/ragreage/products/laticrete-level.webp",
+    "https://eu.laticrete.com/-/media/1876f67072cd41c28abe89034a385742.ashx?sc_lang=fr-fr": "assets/img/ragreage/products/laticrete-level-maxi.webp",
+    "https://eu.laticrete.com/-/media/675d42bfe5a94cf88bdeeb765fb97f87.ashx?sc_lang=fr-fr": "assets/img/ragreage/products/laticrete-level-plus-fiber.webp"
   },
   "brands": {
     "parexlanko": {
@@ -122,6 +126,11 @@
     "technokolla": {
       "path": "assets/img/ragreage/brands/technokolla-official-packshot.png",
       "sourceUrl": "https://www.technokolla.eu/images/prodotti/248_zoom.jpg"
+    },
+    "laticrete": {
+      "name": "Laticrete",
+      "path": "assets/img/joints/laticrete/laticrete.svg",
+      "sourceUrl": "https://cdn-global.laticrete.com/-/media/project/laticrete-international/shared/images/home/image-link-list/laticrete-logo_4c.svg?rev=2223944ddc6347ebb6b05108ac88cdae"
     }
   },
   "records": [
@@ -817,6 +826,18 @@
       "path": "assets/img/ragreage/products/puma-niveland-30r.png",
       "sourceUrl": "https://www.grupopuma.com/uploads/productos/media/fb0b06bd964648d022bca7ed1cd55b79.png_2.png",
       "checkedAt": "2026-11-03"
+    },
+    "it-laticrete-level": {
+      "path": "assets/img/ragreage/products/laticrete-level.webp",
+      "sourceUrl": "https://eu.laticrete.com/-/media/0c01b00da22e4d228c6daaf012bd026b.ashx?sc_lang=fr-fr"
+    },
+    "it-laticrete-level-maxi": {
+      "path": "assets/img/ragreage/products/laticrete-level-maxi.webp",
+      "sourceUrl": "https://eu.laticrete.com/-/media/1876f67072cd41c28abe89034a385742.ashx?sc_lang=fr-fr"
+    },
+    "it-laticrete-level-plus-fiber": {
+      "path": "assets/img/ragreage/products/laticrete-level-plus-fiber.webp",
+      "sourceUrl": "https://eu.laticrete.com/-/media/675d42bfe5a94cf88bdeeb765fb97f87.ashx?sc_lang=fr-fr"
     }
   },
   "checkedAt": "2026-11-03",

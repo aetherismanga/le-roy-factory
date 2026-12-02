@@ -263,15 +263,21 @@
       "automaticCrmWrites": false
     },
     "ragreage": {
-      "releaseId": "20261103-ragreage-solbau-propamsa-5",
+      "releaseId": "20261202-ragreage-laticrete1",
       "page": "configurateur-ragreage.html",
-      "products": 48,
-      "catalogues": 25,
+      "products": 51,
+      "catalogues": 26,
       "excludedProductsExplained": true,
       "manufacturerFavourite": true,
       "cardAfter": "Reviglass",
       "cardBefore": "BILT",
-      "manufacturerAliasSearch": true
+      "manufacturerAliasSearch": true,
+      "laticreteCheckedAt": "2026-12-02",
+      "laticreteReferences": 3,
+      "laticreteAutomaticReferences": 2,
+      "laticretePackagingConfirmationRequired": [
+        "LEVEL PLUS FIBER"
+      ]
     },
     "clientCard": {
       "releaseId": "20261104-client-shell1",
