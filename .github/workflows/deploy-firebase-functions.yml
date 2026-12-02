@@ -168,11 +168,18 @@ jobs:
       # Keep freshly compiled private Anima application bytes out of the public
       # source update. Build them in the existing authenticated deployment job.
       - name: Build and verify the private Anima release before delivery
-        if: contains(steps.targets.outputs.only, 'functions:neobathAnimaApplication')
+        if: contains(steps.targets.outputs.only, 'functions:neobathAnimaApplication') && inputs.function_group != 'client-pricing'
         run: |
           npm ci --ignore-scripts --include=dev --no-audit --no-fund
           node tools/build-neobath-anima.mjs
           node --test tests/neobath-anima-studio-*.test.mjs tests/neobath-anima-continuous-ui.test.mjs functions/test/neobath-anima-*.test.cjs
+
+      - name: Prepare pricing runtime while preserving the reviewed Anima application
+        if: inputs.function_group == 'client-pricing'
+        run: |
+          npm ci --ignore-scripts --include=dev --no-audit --no-fund
+          node tools/build-neobath-commerce.mjs
+          node --test functions/test/neobath-anima-commerce.test.cjs functions/test/neobath-anima-access.test.cjs functions/test/neobath-anima-projects.test.cjs functions/test/neobath-anima-studio-projects.test.cjs
 
       - name: Verify staged private Elios prices and PDF
         if: inputs.function_group == 'elios-tariffs'
