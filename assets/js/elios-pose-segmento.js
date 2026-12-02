@@ -41,6 +41,12 @@
     const item = base(), draft = draftFor(item);
     if (mode() === 'lrf' || draft.active) {
       if (!core()?.compose) throw new Error('La personnalisation est indisponible.');
+      if (draft.cells?.size) {
+        const tiles = item.tiles.map(tile => ({
+          ...tile, color: draft.cells.get(tile.row + ':' + tile.col) ?? draft.mapping[tile.color] ?? tile.color
+        }));
+        return core().compose(data, { ...item, tiles }, { rotation: draft.rotation });
+      }
       return core().compose(data, item, { mapping: draft.mapping, rotation: draft.rotation });
     }
     return item;
@@ -158,11 +164,11 @@
     if (patternId) container.dataset.pattern = patternId;
     container.dataset.origin = composition.origin || 'elios'; container.dataset.poseOrigin = container.dataset.origin; container.dataset.composition = composition.id;
     const picture = document.createElement('div'); picture.className = 'ep-official-ready ep-segmento-card-image';
-    const enlarge = button('', () => preview(composition, enlarge), 'ep-segmento-card-photo');
-    enlarge.dataset.segmentoFocus = 'photo:' + composition.id; enlarge.setAttribute('aria-label', 'Agrandir ' + label); enlarge.append(visual(composition, 220)); attachPreview(enlarge, composition); picture.append(enlarge);
+    const enlarge = button('', action, 'ep-segmento-card-photo');
+    enlarge.dataset.segmentoFocus = 'photo:' + composition.id; enlarge.setAttribute('aria-label', 'Choisir ' + label); enlarge.append(visual(composition, 220));  picture.append(enlarge);
     const choose = button('', action, 'ep-segmento-card-choice'); choose.dataset.segmentoFocus = 'choose:' + composition.id; choose.setAttribute('aria-pressed', String(selected));
     const name = document.createElement('b'); name.textContent = label; const note = document.createElement('small'); note.textContent = detail;
-    choose.append(name, note); attachPreview(choose, composition); container.append(picture, choose); return container;
+    choose.append(name, note);  container.append(picture, choose); return container;
   }
   function matches(composition) {
     const ids = [...new Set(composition.tiles.map(tile => tile.color))];
@@ -175,19 +181,19 @@
   function updateDraft(change) { Object.assign(draftFor(), change, { active: true, expanded: true }); render(); }
   function colorCard(color, selected, action) {
     const item = document.createElement('div'); item.className = 'ep-segmento-color' + (selected ? ' active' : ''); item.dataset.color = color.id;
-    const photo = button('', () => preview({ id: color.id, label: color.label + ' · ' + color.ref, preview: imageURL(color), origin: 'elios' }, photo), 'ep-segmento-swatch-photo');
+    const photo = button('', action, 'ep-segmento-swatch-photo');
     const image = document.createElement('img'); image.src = imageURL(color); image.alt = color.label; image.loading = 'lazy'; image.decoding = 'async'; photo.append(image);
-    const sample = { id: color.id, label: color.label + ' · ' + color.ref, preview: imageURL(color), origin: 'elios' }; attachPreview(photo, sample);
+    const sample = { id: color.id, label: color.label + ' · ' + color.ref, preview: imageURL(color), origin: 'elios' }; 
     const choose = button('', action, 'ep-segmento-swatch-choice'); choose.dataset.segmentoFocus = 'color:' + color.id; choose.setAttribute('aria-pressed', String(selected));
     const name = document.createElement('b'); name.textContent = color.label; const ref = document.createElement('small'); ref.textContent = color.ref; choose.append(name, ref);
-    attachPreview(choose, sample); item.append(photo, choose); return item;
+     item.append(photo, choose); return item;
   }
   function customizer(parent, item) {
     if (!core()?.compose) return;
     const draft = draftFor(item), slots = roles(item), section = document.createElement('details');
-    section.className = 'ep-segmento-customizer'; section.open = draft.expanded || draft.active;
-    const summary = document.createElement('summary'); summary.textContent = 'Personnaliser les couleurs'; section.append(summary);
-    section.ontoggle = () => { draft.expanded = section.open; };
+    section.className = 'ep-segmento-customizer'; section.open = draft.advanced === true;
+    const summary = document.createElement('summary'); summary.textContent = 'Options avancées · harmonies et groupes de couleurs'; section.append(summary);
+    section.ontoggle = () => { draft.advanced = section.open; };
     const help = document.createElement('p'); help.textContent = 'Choisissez un repère puis un carreau. Le dessin et les quantités suivent vos références.'; section.append(help);
     const tabs = document.createElement('div'); tabs.className = 'ep-segmento-roles';
     if (!slots.some(slot => slot.id === draft.role)) draft.role = slots[0].id;
@@ -211,6 +217,54 @@
       const label = document.createElement('b'); label.textContent = palette.label; choose.append(strip, label); palettes.append(choose);
     }
     section.append(palettes); parent.append(section);
+  }
+  function tileEditor(large, selected, draft) {
+    const artwork = large.firstElementChild;
+    const board = document.createElement('div');
+    board.className = 'ep-seg-board';
+    artwork.before(board); board.append(artwork);
+    const grid = document.createElement('div');
+    grid.className = 'ep-seg-cells';
+    grid.style.gridTemplateColumns = 'repeat(' + selected.columns + ', 1fr)';
+    grid.style.gridTemplateRows = 'repeat(' + selected.rows + ', 1fr)';
+    board.append(grid);
+    for (const tile of selected.tiles) {
+      const cell = button('', () => {
+        let row = tile.row, col = tile.col, cols = selected.columns, rows = selected.rows;
+        for (let angle = draft.rotation; angle > 0; angle -= 90) {
+          [col, row] = [row, cols - 1 - col];
+          [cols, rows] = [rows, cols];
+        }
+        if (!draft.cells) draft.cells = new Map();
+        draft.cells.set(row + ':' + col, draft.brush);
+        draft.active = true;
+        render();
+      }, 'ep-seg-cell');
+      cell.style.gridColumn = String(tile.col + 1);
+      cell.style.gridRow = String(tile.row + 1);
+      cell.dataset.segmentoFocus = 'case:' + tile.row + ':' + tile.col;
+      cell.setAttribute('aria-label', 'Ligne ' + (tile.row+1) + ', colonne ' + (tile.col+1) + ' : ' + colorFor(tile.color).label);
+      grid.append(cell);
+    }
+    const palette = document.createElement('div');
+    palette.className = 'ep-seg-brushes';
+    const hint = document.createElement('p');
+    hint.textContent = 'Choisissez un carreau, puis cliquez sur les cases du plan où le poser.';
+    const status = document.createElement('strong');
+    status.setAttribute('aria-live','polite');
+    function selectBrush(id) {
+      draft.brush = id;
+      status.textContent = 'Carreau à poser : ' + colorFor(id).label;
+      for (const option of palette.children) option.setAttribute('aria-pressed', String(option.dataset.brush === id));
+    }
+    for (const color of data.colors) {
+      const option = button('', () => selectBrush(color.id), 'ep-seg-brush');
+      option.dataset.brush = color.id;
+      const image = document.createElement('img'); image.src = imageURL(color); image.alt = '';
+      option.append(image, document.createTextNode(color.label)); palette.append(option);
+    }
+    selectBrush(draft.brush || selected.tiles[0].color);
+    large.append(hint, palette, status);
   }
   function render() {
     if (!data) return;
@@ -256,12 +310,13 @@
     }
     if (eligible.length > mobileLimit) grid.append(button('Voir les ' + eligible.length + ' dessins', () => { state.segmentoShowAll = true; render(); }, 'ep-segmento-show-all'));
     if (!eligible.length) { const empty = document.createElement('p'); empty.className = 'ep-segmento-empty'; empty.textContent = 'Aucun dessin ne correspond. Effacez un filtre pour élargir votre recherche.'; grid.append(empty); }
-    $('#ep-compatible-note').textContent = eligible.length + (mode() === 'lrf' ? ' créations LRF' : ' motifs Elios') + ' · touchez une photo pour l’agrandir, son nom pour choisir.';
+    $('#ep-compatible-note').textContent = eligible.length + (mode() === 'lrf' ? ' créations LRF' : ' motifs Elios') + ' · cliquez sur un motif pour le choisir.';
     $('#ep-preview-title').textContent = selected.label;
     $('#ep-preview-badge').textContent = selected.origin === 'lrf' ? 'CRÉATION LRF' : 'ELIOS · OFFICIEL';
     const large = $('#ep-preview'); large.classList.add('ep-official-ready'); large.dataset.origin = selected.origin || 'elios'; large.dataset.poseOrigin = large.dataset.origin; large.replaceChildren(visual(selected, 720));
     activeCanvas = selected.preview && selected.origin !== 'lrf' ? null : { canvas: large.firstElementChild, composition: selected };
     watchReady(selected, large.firstElementChild);
+    tileEditor(large, selected, draft);
     const enlarge = button('Agrandir l’aperçu', () => preview(selected, enlarge), 'ep-segmento-enlarge'); large.append(enlarge);
     const shares = rows(); $('#ep-ratios').innerHTML = shares.map(row => '<span>' + esc(row.color) + ' <b>' + S.fr(row.share, 1) + ' %</b></span>').join('');
     $('#ep-composition-section').hidden = false; $('#ep-surface-step').textContent = '4';
@@ -286,6 +341,24 @@
     S.calculate();
   }
   if (!document.getElementById?.('elios-pose-segmento-css')) { const link = document.createElement('link'); link.id = 'elios-pose-segmento-css'; link.rel = 'stylesheet'; link.href = 'assets/css/elios-pose-segmento.css?v=20261107-creations1'; document.head.append(link); }
+  const editorStyle = document.createElement('style');
+  editorStyle.textContent = `
+.ep-seg-board{position:relative;width:100%;isolation:isolate}
+.ep-seg-board>img,.ep-seg-board>canvas{display:block;width:100%;height:auto;border-radius:6px}
+.ep-seg-cells{position:absolute;inset:0;display:grid}
+.ep-seg-cells .ep-seg-cell{display:block;position:static;background:transparent;border:0;padding:0;min-width:0;min-height:0;border-radius:0;cursor:crosshair}
+.ep-seg-cell:hover,.ep-seg-cell:focus-visible{outline:2px solid #efb842;outline-offset:-2px}
+.ep-segmento-mode #ep-preview{display:block}
+#ep-preview>p{font-size:.87rem;margin:.75rem 0 .4rem}
+.ep-seg-brushes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.ep-seg-brush{font:inherit;font-size:.7rem;padding:3px;border:1px solid #ccc;border-radius:5px;background:white;cursor:pointer}
+.ep-seg-brush img{display:block;width:100%;height:28px;object-fit:cover}
+.ep-seg-brush[aria-pressed=true]{outline:2px solid #316142;background:#eef5eb}
+#ep-preview>strong{display:block;margin:.4rem 0;font-size:.85rem}
+.ep-segmento-mode .ep-segmento-card-photo:after{display:none}
+@media print{.ep-seg-cells,.ep-seg-brushes,#ep-preview>p,#ep-preview>strong{display:none}}
+`;
+  document.head.append(editorStyle);
   window.addEventListener?.('beforeprint', () => { modal?.close(); closeHover(); if (activeCanvas?.canvas?.isConnected) draw(activeCanvas.canvas, activeCanvas.composition, 720); });
   fetch('assets/data/elios-segmento.json?v=20261107-2').then(response => {
     if (!response.ok) throw new Error('Chargement Segmento impossible.'); return response.json();
@@ -305,3 +378,4 @@
     const notice = document.createElement('p'); notice.className = 'ep-segmento-error'; notice.textContent = 'Segmento n’a pas pu être chargé. Actualisez la page pour réessayer.'; S.root.prepend(notice); S.calculate?.();
   });
 })();
+
