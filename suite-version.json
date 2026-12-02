@@ -541,6 +541,13 @@
       "wheelPageNavigation": true,
       "agentTokenRefresh": "same-principal-revalidation",
       "tariffRegressionTests": 11
+    },
+    "realisations": {
+      "releaseId": "20261202-elios-dust-feuillette1",
+      "page": "realisations.html",
+      "addedPhotographs": 12,
+      "photographs": 27,
+      "nativeSourcePhotographsPreserved": true
     }
   },
   "configurators": {
