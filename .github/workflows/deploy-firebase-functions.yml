@@ -21,6 +21,7 @@ on:
           - elios-merchandising-stone-icon
           - elios-configurators
           - elios-tariffs
+          - client-pricing
 
 concurrency:
   group: firebase-functions-production
@@ -63,7 +64,7 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Verify existing Elios agent roles before activation
-        if: (inputs.function_group == 'elios-merchandising-stone-icon' || inputs.function_group == 'elios-samples' || inputs.function_group == 'elios-configurators' || inputs.function_group == 'elios-tariffs')
+        if: (inputs.function_group == 'elios-merchandising-stone-icon' || inputs.function_group == 'elios-samples' || inputs.function_group == 'elios-configurators' || inputs.function_group == 'elios-tariffs' || inputs.function_group == 'client-pricing')
         working-directory: functions
         run: |
           node - <<'JS'
@@ -156,6 +157,8 @@ jobs:
               target='functions:getTariffPdf,functions:getConfiguratorPurchasePrices,functions:eliosSamples,functions:planPoseApplication'
           if os.environ['FUNCTION_GROUP']=='randal-projects':
               target='functions:randalProjects'
+          if os.environ['FUNCTION_GROUP']=='client-pricing':
+              target='functions:getTariffPdf,functions:getNeobathDnaTariff,functions:createProSession,functions:validateProSession,functions:aquahomeCatalog,functions:opalCatalog,functions:reitanoCatalog,functions:biltOrder,functions:neobathAnimaApplication,functions:eliosSamples'
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('only='+target+'\n')
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('mail_verify_only='+str(mail_verify_only).lower()+'\n')
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('group_mail_consolidation='+str(mail_consolidation).lower()+'\n')
@@ -174,6 +177,16 @@ jobs:
       - name: Verify staged private Elios prices and PDF
         if: inputs.function_group == 'elios-tariffs'
         run: node functions/scripts/verify-elios-tariff-release.cjs
+
+      - name: Prepare verified private client tariff templates
+        if: inputs.function_group == 'client-pricing'
+        run: |
+          node --test functions/test/pro-client-pricing.test.cjs functions/test/client-tariff-pdf.test.cjs
+          python -m pip install PyMuPDF==1.26.6
+          command -v tesseract || (sudo apt-get update && sudo apt-get install -y tesseract-ocr)
+          node functions/scripts/stage-client-tariff-layers.cjs download "$RUNNER_TEMP/client-tariff-sources"
+          python tools/prepare-client-tariff-layers.py "$RUNNER_TEMP/client-tariff-sources" "$RUNNER_TEMP/client-tariff-layers"
+          node functions/scripts/stage-client-tariff-layers.cjs upload "$RUNNER_TEMP/client-tariff-layers"
 
       - name: Deploy secured tariff, session, analytics, ELIOS, BILT, CRM file and site control functions
         if: steps.targets.outputs.mail_verify_only != 'true'

@@ -19,6 +19,7 @@ function harness({agent=false,partners=['SAXSO'],disabled=false,corrupt=false}={
   }}};
   const db={collection(){return {where(){return this},limit(){return this},async get(){return {empty:false,docs:[{id:'synthetic-client',data:()=>record}]}}}}};
   const mocks={
+    './pro-client-pricing.cjs':require('../pro-client-pricing.cjs'),
     './pro-client-access.cjs':require('../pro-client-access.cjs'),
     './pro-session':{clientFromSessionToken:async()=>null},
     './elios-tariff-release.cjs':require('../elios-tariff-release.cjs'),

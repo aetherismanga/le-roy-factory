@@ -2,6 +2,7 @@ import {tileEnergyTax} from '../lrf-3d/tile-energy.js';
 import catalogue from '../lrf-3d/commercial-surfaces.json' with {type:'json'};
 import {privateReference} from './commercial-reference.mjs';
 import {normaliseTariffSlug,tariffKey} from './agent-tariffs.mjs';
+import {adjustedAmount,purchasePriceMultiplier} from './client-pricing.mjs';
 const ENDPOINT='https://randal-catalogue-general-3d.vercel.app/api/agent-tariffs';
 const PURCHASE_ENDPOINT='https://us-central1-le-roy-factory.cloudfunctions.net/getConfiguratorPurchasePrices';
 const round=n=>Math.round((n+Number.EPSILON)*100)/100;
@@ -40,7 +41,7 @@ export function quoteTiles(requests,{rates=null,exact={},identity={}}={}){
  const rows=requests.map(({product:p,needed})=>{
   const packVerified=p.packVerified===true&&p.packArea>0&&Number.isInteger(p.packPieces)&&p.packPieces>0;
   const boxes=packVerified?Math.ceil((needed-1e-8)/p.packArea):null,orderArea=packVerified?Number((boxes*p.packArea).toFixed(4)):null;
-  const purchase=tariffForTile(p,rates,exact),unitPublicTTC=amount(p.priceTTC)?p.priceTTC:purchase!==null?round(purchase*TILE_COMMERCIAL_POLICY.saleHTMultiplier*1.2):null;
+  const purchase=tariffForTile(p,rates,exact),unitPublicTTC=amount(p.priceTTC)?p.priceTTC:purchase!==null?round(purchase/purchasePriceMultiplier(rates)*TILE_COMMERCIAL_POLICY.saleHTMultiplier*1.2):null;
   const publicTTC=orderArea!==null&&unitPublicTTC!==null?round(orderArea*unitPublicTTC):null;
   const proHT=orderArea!==null&&purchase!==null?Math.round(orderArea*purchase*100):null;
   if(proHT!==null)purchaseCents+=proHT;
@@ -53,7 +54,7 @@ export function quoteTiles(requests,{rates=null,exact={},identity={}}={}){
  // Same complete-box and energy policy as functions/elios-samples-options.cjs.
  // Exhibition -50% is restricted to sample/box requests; standard bathroom
  // selling prices use the established purchase x2.5 HT then 20% VAT policy.
- const privateCode=purchaseComplete?privateReference(identity.client?.codeClient,purchaseCents+Math.round(energyTax.amountHT*100),true):'';
+ const privateCode=purchaseComplete?privateReference(identity.client?.codeClient,purchaseCents+adjustedAmount(Math.round(energyTax.amountHT*100),identity.isAdmin===true?null:identity,0),true):'';
  return {success:true,policy:TILE_COMMERCIAL_POLICY.version,rows:rows.map(({_proHT,...row})=>row),totals:{orderArea,orderPieces:rows.reduce((n,r)=>n+(r.orderPieces||0),0),boxes:rows.reduce((n,r)=>n+(r.boxes||0),0),subtotal,energyTax,publicTTC:missing?null:round(subtotal+energyTax.amountTTC)},privateCode,pricingStatus:missing?'prices-to-confirm':'verified'};
 }
 function cookies(req,variant){

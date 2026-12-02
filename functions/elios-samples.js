@@ -8,6 +8,7 @@ const {readEliosRelease}=require('./elios-tariff-release.cjs');
 const catalogue=require('./elios-samples-catalogue.json');
 const C=require('./elios-samples-core.cjs');
 const {selectionImageAttachments}=require('./elios-samples-images.cjs');
+const {adjustedAmount,purchasePriceMultiplier}=require('./pro-client-pricing.cjs');
 const ORIGINS=new Set(['https://leroyfactory.fr','https://www.leroyfactory.fr','https://studio-one-beta-test-v2.vercel.app']);
 async function identity(req,body){
  const bearer=String(req.headers.authorization||'').replace(/^Bearer\s+/i,'');
@@ -18,7 +19,7 @@ async function identity(req,body){
  const session=await clientFromSessionToken(bearer||body.sessionToken,{renew:true}),client=session?.client;
  if(!client)throw C.fail('Connectez votre compte LRF pour accéder aux échantillons.',401);
  if(!(client.partenaires||[]).some(p=>['elios','eliosceramica'].includes(String(p).toLowerCase().replace(/[^a-z]/g,''))))throw C.fail('L’accès Elios n’est pas activé pour ce compte.',403);
- return {owner:'client:'+client.id,societe:C.text(client.societe),codeClient:C.text(client.codeClient),contact:{name:C.text(client.contact),email:C.text(client.email),telephone:C.text(client.telephone),address:[client.adresse,client.codePostal||client.code_postal,client.ville].filter(Boolean).join(' ')}};
+ return {owner:'client:'+client.id,societe:C.text(client.societe),codeClient:C.text(client.codeClient),purchasePriceMultiplier:purchasePriceMultiplier(client),contact:{name:C.text(client.contact),email:C.text(client.email),telephone:C.text(client.telephone),address:[client.adresse,client.codePostal||client.code_postal,client.ville].filter(Boolean).join(' ')}};
 }
 function contact(input,account){
  const c={name:C.text(input?.name??account.contact.name,160),email:C.text(input?.email??account.contact.email,254),telephone:C.text(input?.telephone??account.contact.telephone,60),address:C.text(input?.address??account.contact.address,600)};
@@ -65,7 +66,8 @@ exports.eliosSamples=onRequest({region:'us-central1',timeoutSeconds:120,memory:'
   if(!['quote','prepare'].includes(body.action))throw C.fail('Action inconnue.');
   if(body.catalogueVersion!==undefined&&body.catalogueVersion!==catalogue.version)throw C.fail('Rechargez la page pour utiliser le catalogue Elios en vigueur.',409);
   let rates={};if(body.items?.some(i=>i.type==='box')){try{const release=await readEliosRelease(admin.storage().bucket());rates=C.currentPrices(catalogue,{},release.elios,release.eliosExact);Object.assign(rates,release.purchase);}catch{throw C.fail('Les tarifs HT ne sont pas disponibles. Votre projet reste enregistré ; réessayez avant l’envoi.',503);}}
-  const quote=C.buildQuote(body.items,catalogue,rates,body.profiles,body.installationRequested??false);
+  rates=Object.fromEntries(Object.entries(rates).map(([key,row])=>[key,{...row,purchaseHT:adjustedAmount(row.purchaseHT,account)}]));
+  const quote=C.buildQuote(body.items,catalogue,rates,body.profiles,body.installationRequested??false,account);
   if(body.action==='quote')return res.json({success:true,quote});
   const customer=contact(body.contact,account),hasBox=quote.rows.some(row=>row.type==='box');
   const hasProject=hasBox&&(body.project!=null||body.visual!=null);

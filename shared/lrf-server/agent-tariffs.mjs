@@ -1,5 +1,6 @@
 import {createDecipheriv} from 'node:crypto';
 import {readFileSync,statSync} from 'node:fs';
+import {purchasePriceMultiplier,adjustedAmount} from './client-pricing.mjs';
 const ADMINS=new Set(['jerome@leroyfactory.fr','coryne@leroyfactory.fr']);
 const FIREBASE_KEY='AIzaSyA3iuK5Ua8kFccURSqLihLshHnhA4rm2is';
 const PRO_SESSION_URL='https://us-central1-le-roy-factory.cloudfunctions.net/validateProSession';
@@ -84,7 +85,8 @@ export async function verifyClientToken(token,{request=fetch,now=Date.now(),incl
  const partners=new Set(client.partenaires.map(normaliseTariffSlug));
  const requestedPartners=includeFenice?[...CLIENT_TARIFF_PARTNERS,FENICE_PARTNER]:CLIENT_TARIFF_PARTNERS;
  const allowedPartners=requestedPartners.filter(partner=>[normaliseTariffSlug(partner),...(partner==='elios-ceramica'?['elios']:partner==='view-ceramica'?['view']:[])].some(alias=>partners.has(alias)));
- return {allowedPartners,expiresAt:data.expiresAt};
+ const factor=purchasePriceMultiplier(client);
+ return {allowedPartners,expiresAt:data.expiresAt,...(factor===1?{}:{purchasePriceMultiplier:factor})};
 }
 
 // Project only the expected commercial row fields; an encrypted envelope must
@@ -139,7 +141,7 @@ export function createAgentTariffsHandler({verify=verifyAgentToken,verifyClient=
    if(!Number.isFinite(expiresAt)||expiresAt<=now)return res.status(401).json({success:false,error:'Session professionnelle expirée ou connexion requise.'});
    const fenice=feniceRows(data.fenice);
    if(!fenice)return res.status(503).json({success:false,error:'Tarifs La Fenice momentanément indisponibles.'});
-   return res.status(200).json({success:true,version:1,accessType:agent?'agent':'client',allowedPartners:[FENICE_PARTNER],expiresAt,fenice});
+   return res.status(200).json({success:true,version:1,accessType:agent?'agent':'client',allowedPartners:[FENICE_PARTNER],expiresAt,fenice:fenice.map(row=>({...row,amount:adjustedAmount(row.amount,client)}))});
   }
   if(body.action==='document'){
    if(body.id!=='randal-studio-one-basins')return res.status(404).json({success:false,error:'Document introuvable.'});
@@ -155,6 +157,11 @@ export function createAgentTariffsHandler({verify=verifyAgentToken,verifyClient=
    try{eliosRates=await readElios({authorization:agent?req.headers?.authorization:undefined,sessionToken:agent?undefined:body.sessionToken});}catch{}
    if(!eliosRates&&!allowedPartners.includes('view-ceramica'))return res.status(503).json({success:false,error:'Tarifs Elios momentanément indisponibles.'});
   }
-  return res.status(200).json({success:true,version:1,accessType:agent?'agent':'client',allowedPartners,expiresAt:agent?Date.now()+300000:client.expiresAt,view:allowedPartners.includes('view-ceramica')?data.view:[],elios:eliosRates?.elios||{},eliosExact:eliosRates?.eliosExact||{},eliosRevision:eliosRates?.eliosRevision||null});
+  const view=allowedPartners.includes('view-ceramica')?data.view.map(row=>{
+   const output={...row};for(const key of ['proPrice','proDetail','proPalette'])if(Object.hasOwn(row,key))output[key]=adjustedAmount(row[key],client);return output;
+  }):[];
+  // Elios is already personalised by its Firebase authority. Never multiply
+  // those amounts a second time in this gateway.
+  return res.status(200).json({success:true,version:1,accessType:agent?'agent':'client',allowedPartners,expiresAt:agent?Date.now()+300000:client.expiresAt,view,elios:eliosRates?.elios||{},eliosExact:eliosRates?.eliosExact||{},eliosRevision:eliosRates?.eliosRevision||null,purchasePriceMultiplier:purchasePriceMultiplier(client)});
  };
 }

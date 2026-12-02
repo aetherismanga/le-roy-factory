@@ -6,6 +6,7 @@ const { writeClientActivity } = require('./lrf-analytics-core');
 const db = admin.firestore();
 const SESSION_COLLECTION = 'pro_sessions';
 const {depFromCp, eligibleProClient, findEligibleProClient} = require('./pro-client-access.cjs');
+const {purchasePriceMultiplier} = require('./pro-client-pricing.cjs');
 // Session d'appareil persistante : 180 jours glissants, revérifiée côté serveur à chaque reprise.
 const SESSION_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 
@@ -14,6 +15,7 @@ function clean(v, max = 120) {
 }
 
 function cors(req, res) {
+  res.set('X-LRF-Client-Pricing','20261202-client-pricing1');
   const origin = String(req.headers.origin || '');
   const allowed = ['https://leroyfactory.fr', 'https://www.leroyfactory.fr'];
   res.set('Access-Control-Allow-Origin', allowed.includes(origin) ? origin : 'https://leroyfactory.fr');
@@ -49,6 +51,7 @@ function safeClient(client) {
     categorieActivite: activity,
     activite: activity,
     partenaires: partners,
+    purchasePriceMultiplier: purchasePriceMultiplier(client),
     type: client.type || 'client'
   };
 }

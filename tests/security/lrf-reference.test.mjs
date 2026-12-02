@@ -65,16 +65,17 @@ for(const variant of ['studio-one','randal-general']){
    const ciphertext=Buffer.concat([cipher.update(JSON.stringify({source:'Synthetic integration fixture',prices})),cipher.final()]);
    const envelope={version:1,algorithm:'A256GCM',variant,iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),ciphertext:ciphertext.toString('base64')};
    await writeFile(path.join(data,variant==='studio-one'?'studio-one-purchase.enc.json':'ceramic-purchase.enc.json'),JSON.stringify(envelope));process.env.LRF_PURCHASE_GRID_KEY=key.toString('hex');
-   let code='LRF-12345',partner=true,revoked=false;
+   let code='LRF-12345',partner=true,revoked=false,factor=1;
    globalThis.fetch=async url=>{
     assert(!String(url).includes('identitytoolkit'),'A stale admin cookie cannot override the customer bearer session');
     if(revoked)return {ok:false,status:401,json:async()=>({success:false})};
-    return {ok:true,json:async()=>({success:true,client:{id:code,codeClient:code,departement:'99',societe:'Synthetic integration account',partenaires:partner?['randal-pro']:[]}})};
+    return {ok:true,json:async()=>({success:true,client:{id:code,codeClient:code,departement:'99',societe:'Synthetic integration account',partenaires:partner?['randal-pro']:[],purchasePriceMultiplier:factor}})};
    };
    const {default:handler}=await import(pathToFileURL(path.join(app,'api/commercial.js')).href);
    const request=async(extra={})=>{let result;await handler({method:'POST',headers:{host:'fixture.vercel.app',authorization:'Bearer synthetic-session-abcdefghijklmnopqrstuvwxyz',cookie:'studio_one_admin=stale; randal_general_admin=stale'},body:{action:'quote',project,codeClient:'LRF-54321',isAdmin:true,randalAllowed:true,proHT:1,privateCode:'LRF-54321-0.01.00',...extra}},{setHeader(){},status(status){this.statusCode=status;return this;},json(body){result={status:this.statusCode,body};}});return result;};
    let response=await request();assert.equal(response.status,200);assert.equal(response.body.privateCode,expectedCode('LRF-12345',expected));assert.equal(response.body.proHT,null);assert.deepEqual(response.body.proRows,[]);assert.equal(response.body.referenceAllowed,true);assert.equal(response.body.priceSource,'');
    const doubled={...project,items:[...project.items,...project.items.map(item=>({...item,id:item.id+'-duplicate'}))]};response=await request({project:doubled});assert.equal(response.body.privateCode,expectedCode('LRF-12345',expected*2));
+   factor=1.8;response=await request({purchasePriceMultiplier:1});assert.equal(response.body.privateCode,expectedCode('LRF-12345',Math.round(expected*1.8)));factor=1;
    code='LRF-99999';response=await request();assert.equal(response.body.privateCode,expectedCode('LRF-99999',expected));
    for(const unavailableKey of ['',randomBytes(32).toString('hex')]){
     if(unavailableKey)process.env.LRF_PURCHASE_GRID_KEY=unavailableKey;else delete process.env.LRF_PURCHASE_GRID_KEY;

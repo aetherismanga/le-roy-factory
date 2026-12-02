@@ -7,6 +7,7 @@ const { getAgentFromRequest } = require('./auth');
 const { writeClientActivity } = require('./lrf-analytics-core');
 const {findEligibleProClient} = require('./pro-client-access.cjs');
 const {clientFromSessionToken} = require('./pro-session');
+const {purchasePriceMultiplier,adjustedEliosRates} = require('./pro-client-pricing.cjs');
 const {REVISION, PDF_NAME, readEliosRelease, readEliosPdf} = require('./elios-tariff-release.cjs');
 
 const db = admin.firestore();
@@ -132,6 +133,7 @@ async function ensureDrivePdf(def) {
 }
 
 const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB'},async(req,res)=>{
+  res.set('X-LRF-Client-Pricing','20261202-client-pricing1');
   if(cors(req,res))return;
   if(req.method!=='POST')return res.status(405).json({success:false,error:'Méthode non autorisée'});
   try {
@@ -144,29 +146,49 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB'},async(req,res)
       const {elios,eliosExact}=await readEliosRelease(bucket);
       res.set('Cache-Control','private, no-store, max-age=0');
       res.set('X-Content-Type-Options','nosniff');
-      return res.json({success:true,eliosRevision:REVISION,elios,eliosExact});
+      return res.json({success:true,eliosRevision:REVISION,...adjustedEliosRates({elios,eliosExact},session?.client)});
     }
     const def=Object.hasOwn(TARIFFS,tariffId)?TARIFFS[tariffId]:null;
     if(!def)return res.status(404).json({success:false,error:'Tarif inconnu'});
     const agent=await getAgentFromRequest(req);
+    let client=null;
     if(!agent){
-      const client=await verifiedClient(codeClient,departement);
+      client=await verifiedClient(codeClient,departement);
       if(!client)return res.status(403).json({success:false,error:'Identifiant client ou département incorrect.'});
       if(!clientCanAccess(client,def.partner))return res.status(403).json({success:false,error:'Ce tarif n’est pas autorisé pour ce compte.'});
       await writeClientActivity(client,{action:'tariff_view',page:`tarif:${tariffId}`,title:def.filename,partner:def.partner,tariffId:String(tariffId)}).catch(()=>{});
     }
     if(tariffId==='elios-2026'){
-      const bytes=await readEliosPdf(bucket);
+      let bytes=await readEliosPdf(bucket);
+      if(purchasePriceMultiplier(client)!==1){
+        const personalized=await require('./client-tariff-pdf.cjs').clientTariffPdf(bucket,bytes,tariffId,client);
+        bytes=personalized.bytes;
+        res.set('X-LRF-Source-SHA256',personalized.sourceSha256);
+        res.set('X-LRF-Price-Multiplier',String(personalized.factor));
+      }
       res.set('Content-Type','application/pdf');
       res.set('Content-Disposition',`inline; filename="${PDF_NAME}"`);
       res.set('Cache-Control','private, no-store, max-age=0');
       res.set('X-Content-Type-Options','nosniff');
       res.set('X-LRF-Tariff-Revision',REVISION);
+      res.set('Access-Control-Expose-Headers','X-LRF-Source-SHA256, X-LRF-Price-Multiplier');
       return res.send(bytes);
     }
     if(tariffId==='life-2026')await ensureLifeTariffPdf();
     if(tariffId==='bulbo-2026')await ensureBulboTariffPdf();
     if(def.driveId)await ensureDrivePdf(def);
+    if(purchasePriceMultiplier(client)!==1){
+      const [original]=await bucket.file(def.storagePath).download({validation:'crc32c'});
+      const personalized=await require('./client-tariff-pdf.cjs').clientTariffPdf(bucket,original,tariffId,client);
+      res.set('Content-Type','application/pdf');
+      res.set('Content-Disposition',`inline; filename="${def.filename}"`);
+      res.set('Cache-Control','private, no-store, max-age=0');
+      res.set('X-Content-Type-Options','nosniff');
+      res.set('Access-Control-Expose-Headers','X-LRF-Source-SHA256, X-LRF-Price-Multiplier');
+      res.set('X-LRF-Source-SHA256',personalized.sourceSha256);
+      res.set('X-LRF-Price-Multiplier',String(personalized.factor));
+      return res.send(personalized.bytes);
+    }
     return streamPrivateFile(res,bucket.file(def.storagePath),def.filename,'application/pdf');
   } catch(e){
     console.error('getTariffPdf',e.code||e.name);
@@ -176,7 +198,7 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB'},async(req,res)
 
 const getNeobathDnaTariff=onRequest({timeoutSeconds:60,memory:'256MiB'},async(req,res)=>{
   if(cors(req,res))return;if(req.method!=='POST')return res.status(405).json({success:false,error:'Méthode non autorisée'});
-  try{const{codeClient,departement}=req.body||{};const agent=await getAgentFromRequest(req);if(agent)return streamPrivateFile(res,bucket.file(DNA_STORAGE),'NEOBATH-DNA-Tarif.txt','text/plain; charset=utf-8');const client=await verifiedClient(codeClient,departement);if(!client)return res.status(403).json({success:false,error:'Identifiant client ou département incorrect.'});if(!clientCanAccess(client,'neobath'))return res.status(403).json({success:false,error:'Le tarif NEOBATH n’est pas autorisé pour ce compte.'});await writeClientActivity(client,{action:'tariff_view',page:'tarif:neobath-dna',title:'NEOBATH DNA Tarif',partner:'neobath',tariffId:'neobath-dna'}).catch(()=>{});return streamPrivateFile(res,bucket.file(DNA_STORAGE),'NEOBATH-DNA-Tarif.txt','text/plain; charset=utf-8');}
+  try{const{codeClient,departement}=req.body||{};const agent=await getAgentFromRequest(req);if(agent)return streamPrivateFile(res,bucket.file(DNA_STORAGE),'NEOBATH-DNA-Tarif.txt','text/plain; charset=utf-8');const client=await verifiedClient(codeClient,departement);if(!client)return res.status(403).json({success:false,error:'Identifiant client ou département incorrect.'});if(!clientCanAccess(client,'neobath'))return res.status(403).json({success:false,error:'Le tarif NEOBATH n’est pas autorisé pour ce compte.'});await writeClientActivity(client,{action:'tariff_view',page:'tarif:neobath-dna',title:'NEOBATH DNA Tarif',partner:'neobath',tariffId:'neobath-dna'}).catch(()=>{});if(purchasePriceMultiplier(client)!==1){const[bytes]=await bucket.file(DNA_STORAGE).download({validation:'crc32c'});res.set('Content-Type','text/plain; charset=utf-8');res.set('Cache-Control','private, no-store, max-age=0');return res.send(require('./client-tariff-text.cjs').clientDnaText(bytes,client));}return streamPrivateFile(res,bucket.file(DNA_STORAGE),'NEOBATH-DNA-Tarif.txt','text/plain; charset=utf-8');}
   catch(e){console.error('getNeobathDnaTariff',e);return res.status(500).json({success:false,error:'Impossible d’ouvrir ce tarif.'});}
 });
 

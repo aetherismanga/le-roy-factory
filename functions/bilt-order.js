@@ -1,6 +1,8 @@
 'use strict';
 
 const { priceLine } = require('./bilt-pricing');
+const {adjustedFields}=require('./pro-client-pricing.cjs');
+const clientPrices=(data,client)=>adjustedFields(data,client,{net:4,unitNet:4,totalNet:2,totalFinal:2});
 
 const { onRequest } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
@@ -107,6 +109,7 @@ exports.biltOrder = onRequest({region:'us-central1',timeoutSeconds:90,memory:'25
   if(cors(req,res))return;if(req.method!=='POST')return res.status(405).json({success:false,error:'Méthode non autorisée.'});
   try{
     const p=req.body||{},client=await authenticatedClient(p.sessionToken);if(!client)return res.status(401).json({success:false,error:'Session professionnelle expirée. Merci de vous reconnecter.'});if(!hasBiltAccess(client))return res.status(403).json({success:false,error:'BILT n’est pas autorisé sur votre compte professionnel.'});
+    const originalJson=res.json.bind(res);res.json=data=>originalJson(clientPrices(data,client));
     const ctx=clientContext(client),customer=await customerState(ctx.clientId),discount=activeDiscount(customer),history=await historyFor(ctx.clientId);const pending=history.find(h=>h.status==='pending_approval'||h.status==='processing')||null;
     if(clean(p.action,20).toLowerCase()==='context')return res.status(200).json({success:true,customer:ctx,catalog:publicCatalog(),discount,pendingFirstOrder:pending,history});
     if(pending||customer.firstOrderPending)return res.status(409).json({success:false,error:'Votre première commande BILT est déjà en attente de validation LE ROY FACTORY. Elle sera traitée au plus tard sous 3 jours.'});

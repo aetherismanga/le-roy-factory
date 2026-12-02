@@ -1,0 +1,107 @@
+{
+  "elios-2026": {
+    "storagePath": "private-tariffs/elios/ELIOS-Tarifs-nets-2026-10-20.pdf",
+    "mode": "money",
+    "sha256": "9d7062634972ee7380926e7ff3d98410099f2d5871347129e38ea04cda67ce0a",
+    "count": 48,
+    "amountsSha256": "ee35b14948caa47c6684317033dbdbb15abb0d23883bb4b8cc195b3ef15ff17a"
+  },
+  "view-2026": {
+    "storagePath": "private-tariffs/view/view2026.pdf",
+    "mode": "view",
+    "sha256": "aa84783c13384d70ab35ba94078a009762a928553423b0c826c2250499b06f4b",
+    "count": 65,
+    "amountsSha256": "7fff5384c22a5aafccacec371a507541216fd302e516c491936558d07ee1cc6d"
+  },
+  "reviglass-2026": {
+    "storagePath": "private-tariffs/reviglass/reviglass2026.pdf",
+    "mode": "decimal",
+    "sha256": "4083e0e06ed797d7311b3942e7902c15d773c80aa9b494982072a26df4e8e91a",
+    "count": 122,
+    "amountsSha256": "5ee8e203b014fe7640ad85b5cbc0492918e8bdac0297608679094150cf1d8af1"
+  },
+  "saxso-distributeurs-2026": {
+    "storagePath": "private-tariffs/saxso/distributeurs-nets-ht-2026-20261112.pdf",
+    "mode": "saxso-net",
+    "sha256": "112b095394e3e09352cb40afb6b41373abef1c8819375d044a5da8a8176adaaa",
+    "count": 53,
+    "amountsSha256": "e87e434a7ec0c36e9ecce7365e5a0e959f21ca3febf313aa7aa3cd99d93cca98"
+  },
+  "saxso-public-ht-2026": {
+    "storagePath": "private-tariffs/saxso/public-ht-depart-2026-20261110.pdf",
+    "mode": "saxso-public",
+    "sha256": "275f8ade9f9084a3165aed39c538f15ac7d2b96bf27229d0b08999d5488b03bb",
+    "count": 816,
+    "amountsSha256": "63204c1c5c81027ab64d93f62b2d8427f8007901c5653055d91c0f9a7fae7aff"
+  },
+  "saxso-conditions-2026": {
+    "storagePath": "private-tariffs/saxso/conditions-depart-2026-20261110.pdf",
+    "mode": "no-prices",
+    "sha256": "6d68035ad82d186e3225f107ec13e6ea403717d7a0e745a087a36996a79b698c",
+    "count": 0,
+    "amountsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "saxso-emballage-2026": {
+    "storagePath": "private-tariffs/saxso/frais-emballage-2026-20261110.pdf",
+    "mode": "money",
+    "sha256": "9f4e1b91591479f2690fb014b0c5bba0eac5285e40b917caf89a212c43712a56",
+    "count": 4,
+    "amountsSha256": "7fabc46a55858877dfdb7830dc1f68a837c4a5637f1b61b26fd9345b10678c99"
+  },
+  "petracers": {
+    "storagePath": "private-tariffs/petracers/petracer2023.pdf",
+    "mode": "petracers",
+    "sha256": "5279df655c87317b3bf784c624c57e8db251762c895ece07fe582dfdedacc31c",
+    "count": 84,
+    "amountsSha256": "9301dbe91486d491fc05f27b0161842ebda452431d24a6eb718f39ed27b63c15"
+  },
+  "pecchioli": {
+    "storagePath": "private-tariffs/pecchioli/pecchioli2022.pdf",
+    "mode": "decimal",
+    "sha256": "96a8c363173cbd0ec2fe0fc69198f1bb3a132b06b85cbb0f02c50482f210060d",
+    "count": 650,
+    "amountsSha256": "632507fd51dd69a0618b158f235bc51d01a7cac16e6d23de36a291dc4fa3e5c0"
+  },
+  "bulbo-2026": {
+    "storagePath": "private-tariffs/bulbo/bulbo-surfaces-aquerelle-2026-10-01.pdf",
+    "mode": "money",
+    "sha256": "5eccb927ab351c960e47c07e3995d509b2fd499cf7b5a403c46b1c1f0d674a43",
+    "count": 36,
+    "amountsSha256": "59071a08320069b84018c6a5bc228e2a08a612b6959d465f5ffc824b68a605a7"
+  },
+  "neobath-anima": {
+    "storagePath": "private-tariffs/neobath/neobathANIMA.pdf",
+    "mode": "decimal",
+    "sha256": "b87c62414a088da17213bca2fc894890bf3f39c1755e9c7c89651d340b56ecf5",
+    "count": 468,
+    "amountsSha256": "2ce05b4737a1252a83030b2584539ba9679c29c15f752afb729c155b87e08a51"
+  },
+  "neobath-dna-pdf": {
+    "storagePath": "private-tariffs/neobath/neobathDNA.pdf",
+    "mode": "no-prices",
+    "sha256": "0d93fecf8d1a057ce086902cbf7841f2d7ceb30321a0fbb9e1ef7d0147d1f8cf",
+    "count": 0,
+    "amountsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "aquahome": {
+    "storagePath": "private-tariffs/aquahome/AQUAHOME.pdf",
+    "mode": "money",
+    "sha256": "c39927406c00d4b92d34b453c924ef5416fe0e9659a6ec0ef424473eb79f8b28",
+    "count": 461,
+    "amountsSha256": "fe24d0e35492b8ccb9cc2a443a8b553ef0ce17aaa2a22f8ca0e14e03d7a7e447"
+  },
+  "bilt": {
+    "storagePath": "private-tariffs/bilt/bilt.pdf",
+    "mode": "money",
+    "sha256": "5ce115e7306c5f7d34a4093482c21df3110451a44eae2d9cd9963536094e7e1a",
+    "count": 491,
+    "amountsSha256": "0505af37da10d6189fba03b88b07f415c2c07b0f800ebbb43e9df84d2d54cd4b"
+  },
+  "uptrend-2026": {
+    "storagePath": "private-tariffs/uptrend/uptrend2026.pdf",
+    "mode": "money",
+    "sha256": "e5fd7b6492327091e971120c22b3734cdd298c3cae9c7a8e4c8a885080e0a761",
+    "count": 198,
+    "amountsSha256": "4a133372d10b121a45b944b1607434ff2f44f2f97788e4907c1fd4f09f3ad6e6"
+  }
+}

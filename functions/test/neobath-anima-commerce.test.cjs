@@ -16,6 +16,8 @@ test('Neobath purchase reference is quoted from canonical products, ignoring sub
  const project=draftProject({...initialDraft(),top:'tk80-integrated-top'});
  const state=await quoteClient({project,proHT:1,publicTTC:1},client);
  assert.equal(state.proHT,38400);assert.equal(state.privateCode,'LRF-99998-384.00.00');assert.equal(state.referenceAllowed,true);
+ const adjusted=await quoteClient({project,purchasePriceMultiplier:1},{...client,purchasePriceMultiplier:1.8});
+ assert.equal(adjusted.proHT,69120);assert.equal(adjusted.privateCode,'LRF-99998-691.20.00');
  await assert.rejects(()=>quoteClient({project:{...project,manufacturer:'randal'}},client));
 });
 test('client application access never grants access to the team projects',async()=>{

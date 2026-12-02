@@ -27,6 +27,7 @@ let activityBaseline = "";
 let storedActivityBaseline;
 let activityInitialized = false;
 let accessKeyBaseline = "", storedAccessKeyBaseline;
+let pricingBaseline = 1, storedPricingBaseline;
 
 const partnerId=value=>['saxo','saxco','saxso'].includes(String(value||'').trim().toLowerCase())?'saxso':value;
 const partnerLogo=id=>['saxso','life-ceramica'].includes(id)?'assets/img/'+PARTNERS[id][1]:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/'+PARTNERS[id][1];
@@ -129,6 +130,16 @@ function injectAccessKey() {
   anchor.insertAdjacentElement("afterend", field);
 }
 
+function injectPricing() {
+  if (document.getElementById('edit-purchase-price-multiplier')) return;
+  const anchor = document.getElementById('edit-pro-access-key')?.closest('.form-field');
+  if (!anchor) return;
+  const field = document.createElement('div');
+  field.className = 'form-field';
+  field.innerHTML = '<label for="edit-purchase-price-multiplier">Coefficient des tarifs d’achat HT</label><input id="edit-purchase-price-multiplier" type="number" min="0.01" max="10" step="0.01" inputmode="decimal" value="1"><small>1 = tarif de base. 1,8 = montant HT × 1,8, y compris les codes tarifaires. Réglage propre à ce client.</small>';
+  anchor.insertAdjacentElement('afterend', field);
+}
+
 function setActivity(c) {
   injectActivity();
   const sel = document.getElementById("edit-activity");
@@ -212,6 +223,10 @@ function refreshOpenClient(client, force=false) {
   editingId=id||null;
   setActivity(c);
   injectAccessKey();
+  injectPricing();
+  storedPricingBaseline = c?.purchasePriceMultiplier;
+  pricingBaseline = typeof storedPricingBaseline === 'number' && Number.isFinite(storedPricingBaseline) ? storedPricingBaseline : 1;
+  document.getElementById('edit-purchase-price-multiplier').value = String(pricingBaseline);
   storedAccessKeyBaseline = c?.departement;
   accessKeyBaseline = String(c?.departement || "").trim().toUpperCase();
   document.getElementById("edit-pro-access-key").value = accessKeyBaseline;
@@ -230,9 +245,12 @@ window.LRFClientEnhancements={
     const accessKey = String(document.getElementById("edit-pro-access-key")?.value || "").trim().toUpperCase();
     if (accessKey && !/^(?:[0-9]{2,3}|2[AB])$/.test(accessKey)) throw Error("Clé d’accès PRO : saisissez 2 ou 3 chiffres, 2A ou 2B.");
     if (accessKey && accessKey !== accessKeyBaseline) patch.departement = accessKey;
+    const factor = Number(String(document.getElementById('edit-purchase-price-multiplier')?.value || '').replace(',', '.'));
+    if (!Number.isFinite(factor) || factor < .01 || factor > 10) throw Error('Coefficient des tarifs : saisissez un nombre entre 0,01 et 10.');
+    if (factor !== pricingBaseline) patch.purchasePriceMultiplier = factor;
     return patch;
   },
-  getBaseline(){return {categorieActivite:storedActivityBaseline,departement:storedAccessKeyBaseline}}
+  getBaseline(){return {categorieActivite:storedActivityBaseline,departement:storedAccessKeyBaseline,purchasePriceMultiplier:storedPricingBaseline}}
 };
 
 function init() {

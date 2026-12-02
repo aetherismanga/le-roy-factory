@@ -1,5 +1,6 @@
 const {readFileSync}=require('node:fs');
 const {join}=require('node:path');
+const {adjustedAmount}=require('./pro-client-pricing.cjs');
 const modules=()=>require('./neobath-anima/studio-dist/commerce-server.cjs');
 exports.getClient=async req=>{
  const {clientFromSessionToken}=require('./pro-session');
@@ -12,7 +13,7 @@ exports.quoteClient=async(body,client)=>{
  const project=validateProject(body.project),quote=quoteProject(project);
  // Standard Neobath reseller condition: public HT less 50%. Calculated only
  // here from the canonical project, never from client-submitted amounts.
- const proHT=quote.publicTTC===null?null:Math.round(quote.publicTTC/1.2*.5);
+ const proHT=quote.publicTTC===null?null:adjustedAmount(Math.round(quote.publicTTC/1.2*.5),client,0);
  return {client:{id:client.id,codeClient:client.codeClient,societe:client.societe||''},known:true,pending:false,animaAllowed:true,proHT,
   referenceAllowed:Number.isInteger(proHT),privateCode:Number.isInteger(proHT)?client.codeClient+'-'+(proHT/100).toFixed(2)+'.00':client.codeClient};
 };

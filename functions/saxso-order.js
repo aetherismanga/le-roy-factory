@@ -9,6 +9,7 @@ const {findEligibleProClient}=require('./pro-client-access.cjs');
 const {failure,ORIGINS}=require('./fenice-request-core');
 const {prepareOrder,crmCustomer,crmSellerProfiles,customerDetails,checkedId,hash,destinations}=require('./saxso-order-core.cjs');
 const {createOrderPdf}=require('./saxso-order-pdf.cjs');
+const {adjustedAmount,purchasePriceMultiplier}=require('./pro-client-pricing.cjs');
 const db=admin.firestore();
 const registry=require('./data/saxso-order-version.json');
 let bookPromise;
@@ -37,7 +38,7 @@ async function identity(req,body){
   if(!client) throw failure('Identifiez-vous avec votre compte PRO.',401);
   if(!Array.isArray(client.partenaires) || !client.partenaires.some(p=>['saxso','saxo','saxco'].includes(String(p).trim().toLowerCase()))) throw failure('Le tarif SAXSO est réservé aux comptes autorisés.',403);
   const key=hash('client:'+client.id);
-  return {key,customer:crmCustomer(client),profiles:crmSellerProfiles(client,key)};
+  return {key,customer:crmCustomer(client),profiles:crmSellerProfiles(client,key),purchasePriceMultiplier:purchasePriceMultiplier(client)};
 }
 function profileCollection(key){return db.collection('saxso_order_accounts').doc(key).collection('sellers');}
 async function deliver(order,account,pdf) {
@@ -103,14 +104,19 @@ exports.saxsoOrder=onRequest({region:'us-central1',timeoutSeconds:100,memory:'25
     }
     if(!['pdf','send'].includes(body.action)) throw failure('Action inconnue.');
     const sending=body.action==='send';
-    const order=prepareOrder(body,await priceBook(),sending);
+    const book=await priceBook();
+    const clientBook=new Map([...book].map(([key,row])=>[key,{...row,cents:adjustedAmount(row.cents,account,0)}]));
+    const order=prepareOrder(body,clientBook,sending);
     const pdf=await createOrderPdf(order,{draft:!sending && order.pallets<4});
     if(!sending){
       res.set('Content-Type','application/pdf');
       res.set('Content-Disposition','inline; filename="'+order.orderId+'.pdf"');
       return res.send(pdf);
     }
-    await deliver(order,account.key,pdf);
+    // Supplier procurement retains its original pricebook. The client preview
+    // and its expected-total check use the personalised commercial amounts.
+    const supplierOrder=prepareOrder({...body,expectedTotalCents:undefined},book,sending);
+    await deliver(supplierOrder,account.key,await createOrderPdf(supplierOrder,{draft:false}));
     return res.json({success:true,orderId:order.orderId});
   }catch(error){
     if(!error.status) console.error('saxsoOrder failure',String(error.code||error.name||'internal'));

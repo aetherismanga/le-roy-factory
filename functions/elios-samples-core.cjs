@@ -70,7 +70,7 @@ function normalizedLines(input,catalogue,prices={}){
   return {...base,unit:'m²',thicknessMm:Number(String(product.finish||'').match(/(?:^|[^\d,.])(\d+(?:[,.]\d+)?)\s*mm\b/i)?.[1]?.replace(',','.'))||null,requested:quantity,quantity:ordered,boxes,pieces:boxes*product.packPieces,packArea:product.packArea,netHT,discount:50,unitHT,totalHT:unitHT===null?null:round(ordered*unitHT)};
  });
 }
-function buildQuote(input,catalogue,prices,profiles=0,installationRequested=false){
+function buildQuote(input,catalogue,prices,profiles=0,installationRequested=false,pricingClient=null){
  const rows=normalizedLines(input,catalogue,prices),metres=Number(profiles)||0;
  if(!Number.isFinite(metres)||metres<0||metres>1000)throw fail('Métré de profilés incorrect.');
  const incomplete=rows.some(row=>row.totalHT===null)||metres>0;
@@ -78,7 +78,7 @@ function buildQuote(input,catalogue,prices,profiles=0,installationRequested=fals
  const merchandisingValueIncomplete=merchandising.some(row=>row.valueTotalHT===null);
  const merchandisingValueHT=round(merchandising.reduce((sum,row)=>sum+(row.valueTotalHT??0),0));
  const budgetYear=Number.isInteger(catalogue.budgetYear)&&catalogue.budgetYear>=2026&&catalogue.budgetYear<=2100?catalogue.budgetYear:2027;
- return withSampleCharges({catalogueVersion:catalogue.version,rows,profiles:metres,discount:50,budgetYear,subtotalHT:round(rows.reduce((s,row)=>s+(row.totalHT??0),0)),totalHT:incomplete?null:round(rows.reduce((s,row)=>s+row.totalHT,0)),incomplete,merchandisingValueHT,merchandisingValueIncomplete,notice:'Demande soumise à validation Elios. Le merchandising est valorisé à titre indicatif, hors montant à payer ; son attribution reste à la décision de l’usine. Hors pose, transport et profilés ; boîtes complètes. Vrac : 1 ou 2 pièces avec étiquette.'},installationRequested);
+ return withSampleCharges({catalogueVersion:catalogue.version,rows,profiles:metres,discount:50,budgetYear,subtotalHT:round(rows.reduce((s,row)=>s+(row.totalHT??0),0)),totalHT:incomplete?null:round(rows.reduce((s,row)=>s+row.totalHT,0)),incomplete,merchandisingValueHT,merchandisingValueIncomplete,notice:'Demande soumise à validation Elios. Le merchandising est valorisé à titre indicatif, hors montant à payer ; son attribution reste à la décision de l’usine. Hors pose, transport et profilés ; boîtes complètes. Vrac : 1 ou 2 pièces avec étiquette.'},installationRequested,pricingClient);
 }
 function checkedProject(input){
  if(!input||input.version!==2||!input.room||!Array.isArray(input.room.points)||input.room.points.length<3||input.room.points.length>12||!Array.isArray(input.items)||input.items.length>32||JSON.stringify(input).length>100000)throw fail('Le projet de box est invalide.');

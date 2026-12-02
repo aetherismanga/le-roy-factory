@@ -18,7 +18,7 @@ export async function readSaxsoNetPrices(index,{requestBlob=globalThis.window?.L
   if(!requestBlob)throw Error('L’accès aux tarifs est momentanément indisponible. Réessayez.');
   const blob=await requestBlob(index.tariffId);
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');
-  if(hash!==index.documentSha256)throw Error('La grille SAXSO a changé. Consultez le tarif PDF actualisé dans l’Accès PRO.');
+  if(hash!==index.documentSha256&&blob.lrfOriginalSha256!==index.documentSha256)throw Error('La grille SAXSO a changé. Consultez le tarif PDF actualisé dans l’Accès PRO.');
   const extract=extractText||(await import('./secure-pdf-viewer.mjs?v=20261119-saxso-net1')).extractSecurePdfText;
   const columns=extractPriceColumns(await extract(blob));
   const rows=index.rows.map(row=>({...row,amount:columns[row.page-1][row.index]}));

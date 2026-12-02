@@ -39,7 +39,7 @@ export function localServices(partners=['ELIOS CERAMICA','VIEW CERAMICA'],tariff
         REVISION:'2026-10-20',
         readEliosPdf:async()=>Buffer.from('%PDF-1.4\nSynthetic protected tariff')
       };
-      return name==='./pro-client-access.cjs'?require('../../functions/pro-client-access.cjs'):name==='firebase-functions/v2/https'?{onRequest:(options,handler)=>handler}:name==='firebase-admin'?{firestore,storage:()=>storage}:name==='./lrf-analytics-core'?{writeClientActivity:async()=>{}}:name==='./auth'?{getAgentFromRequest:async()=>null}:name==='google-auth-library'?{GoogleAuth:class{}}:require(name);
+      return name==='./pro-client-pricing.cjs'?require('../../functions/pro-client-pricing.cjs'):name==='./pro-client-access.cjs'?require('../../functions/pro-client-access.cjs'):name==='firebase-functions/v2/https'?{onRequest:(options,handler)=>handler}:name==='firebase-admin'?{firestore,storage:()=>storage}:name==='./lrf-analytics-core'?{writeClientActivity:async()=>{}}:name==='./auth'?{getAgentFromRequest:async()=>null}:name==='google-auth-library'?{GoogleAuth:class{}}:require(name);
     };
     vm.runInNewContext(readFileSync(new URL('../../functions/'+path,import.meta.url),'utf8'),{require:stubRequire,module,exports:module.exports,Buffer,Date,Set,console},{filename:path});
     return module.exports;

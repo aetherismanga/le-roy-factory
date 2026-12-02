@@ -14,6 +14,7 @@ function harness({agent=true,clientPartners=null,corrupt=false}={}) {
   }};
   const db={collection(){return {where(){return this},limit(){return this},async get(){return clientPartners ? {empty:false,docs:[{id:'verified-test-client',data:()=>({departement:'34',partenaires:clientPartners})}]} : {empty:true};}}}};
   const exported={}; const mocks={
+    './pro-client-pricing.cjs':require('../pro-client-pricing.cjs'),
     './pro-client-access.cjs':require('../pro-client-access.cjs'),
     './pro-session':{clientFromSessionToken:async()=>null},
     './elios-tariff-release.cjs':require('../elios-tariff-release.cjs'),

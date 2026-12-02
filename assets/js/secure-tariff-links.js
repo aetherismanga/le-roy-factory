@@ -152,6 +152,8 @@
       throw new Error(message);
     }
     const blob = await response.blob();
+    const sourceSha256=response.headers.get('X-LRF-Source-SHA256');
+    if(sourceSha256&&/^[a-f0-9]{64}$/.test(sourceSha256))Object.defineProperty(blob,'lrfOriginalSha256',{value:sourceSha256});
     if (tariffId === 'elios-2026') {
       const {eliosTariffForDisplay} = await import('./elios-tariff-layout.mjs?v=20261125-2');
       return eliosTariffForDisplay(blob);

@@ -6,7 +6,7 @@ const dir=process.argv[2];
 if(!dir || fs.existsSync(dir)) throw Error('An unused build directory is required.');
 fs.mkdirSync(path.join(dir,'data'),{recursive:true});
 const root=path.join(__dirname,'..');
-for(const file of ['saxso-order.js','saxso-order-core.cjs','saxso-order-pdf.cjs','pro-session.js','pro-client-access.cjs','lrf-analytics-core.js','auth.js','agent-policy.cjs','fenice-request-core.js','data/saxso-order-version.json']){
+for(const file of ['saxso-order.js','saxso-order-core.cjs','saxso-order-pdf.cjs','pro-session.js','pro-client-access.cjs','pro-client-pricing.cjs','lrf-analytics-core.js','auth.js','agent-policy.cjs','fenice-request-core.js','data/saxso-order-version.json']){
   fs.copyFileSync(path.join(root,file),path.join(dir,file));
 }
 fs.writeFileSync(path.join(dir,'index.js'),[

@@ -1005,5 +1005,11 @@
     "dimensionsSource": "supplied Atlantic dimension sheet, 2026-11-19",
     "orientation": "vertical-wall",
     "actualMeshDimensionsVerified": true
+  },
+  "clientPurchasePricing": {
+    "releaseId": "20261202-client-pricing1",
+    "accountScoped": true,
+    "personalizedPrivatePdfs": true,
+    "purchaseReferences": true
   }
 }

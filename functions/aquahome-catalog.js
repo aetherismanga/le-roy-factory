@@ -3,6 +3,7 @@ const nodemailer = require('nodemailer');
 const { clientFromSessionToken } = require('./pro-session');
 const { getAgentFromRequest } = require('./auth');
 const catalogue = require('./aquahome-products.json');
+const {adjustedAmount,adjustedPrices}=require('./pro-client-pricing.cjs');
 
 const ALLOWED = new Set(['https://leroyfactory.fr','https://www.leroyfactory.fr']);
 const RECIPIENTS = ['jerome@leroyfactory.fr','coryne@leroyfactory.fr'];
@@ -34,11 +35,11 @@ exports.aquahomeCatalog=onRequest({region:'us-central1',timeoutSeconds:60,memory
       return res.json({success:true});
     }
     const identity=await auth(req);if(!identity)return res.status(401).json({success:false,error:'Accès AQUAHOME non autorisé ou session expirée.'});
-    if(action==='context')return res.json({success:true,admin:identity.admin,customer:identity.customer,prices:prices()});
+    if(action==='context')return res.json({success:true,admin:identity.admin,customer:identity.customer,prices:adjustedPrices(prices(),identity.client)});
     if(action!=='order')return res.status(400).json({success:false,error:'Action inconnue.'});
     if(identity.admin)return res.status(400).json({success:false,error:'Connectez le compte LRF du client pour envoyer sa commande.'});
     const raw=Array.isArray(req.body?.items)?req.body.items:[];if(!raw.length||raw.length>80)return res.status(400).json({success:false,error:'Le panier doit contenir entre 1 et 80 références.'});
-    const items=[];for(const line of raw){const ref=clean(line.reference,30).toUpperCase(),product=catalogue.products[ref],quantity=Math.floor(Number(line.quantity));if(!product)return res.status(400).json({success:false,error:`Référence non tarifée ou ambiguë : ${ref}.`});if(!Number.isFinite(quantity)||quantity<1||quantity>999)return res.status(400).json({success:false,error:`Quantité incorrecte pour ${ref}.`});const unitHT=Math.round(product.sourceHT*.5*100)/100;items.push({...product,quantity,unitHT,totalHT:Math.round(unitHT*quantity*100)/100})}
+    const items=[];for(const line of raw){const ref=clean(line.reference,30).toUpperCase(),product=catalogue.products[ref],quantity=Math.floor(Number(line.quantity));if(!product)return res.status(400).json({success:false,error:`Référence non tarifée ou ambiguë : ${ref}.`});if(!Number.isFinite(quantity)||quantity<1||quantity>999)return res.status(400).json({success:false,error:`Quantité incorrecte pour ${ref}.`});const unitHT=adjustedAmount(Math.round(product.sourceHT*.5*100)/100,identity.client);items.push({...product,quantity,unitHT,totalHT:Math.round(unitHT*quantity*100)/100})}
     const subtotal=Math.round(items.reduce((s,i)=>s+i.totalHT,0)*100)/100,vat=Math.round(subtotal*.2*100)/100,total=Math.round((subtotal+vat)*100)/100,note=clean(req.body?.note,800);
     const rows=items.map(i=>`<tr><td style="border:1px solid #ddd;padding:7px">${esc(i.name)}<br><small>${esc(i.finish)}</small></td><td style="border:1px solid #ddd;padding:7px">${esc(i.reference)}</td><td style="border:1px solid #ddd;padding:7px;text-align:center">${i.quantity}</td><td style="border:1px solid #ddd;padding:7px;text-align:right">${esc(fr(i.unitHT))}</td><td style="border:1px solid #ddd;padding:7px;text-align:right"><strong>${esc(fr(i.totalHT))}</strong></td></tr>`).join('');
     const c=identity.customer,html=`<div style="font-family:Arial,sans-serif;color:#202225;line-height:1.5"><h2>Commande AQUAHOME</h2><p><strong>${esc(c.societe)}</strong> — ${esc(c.codeClient)}<br>${esc(c.contact)}${c.email?`<br>${esc(c.email)}`:''}${c.telephone?`<br>${esc(c.telephone)}`:''}</p><table style="width:100%;border-collapse:collapse"><thead><tr><th>Produit</th><th>Référence</th><th>Qté</th><th>PU HT</th><th>Total HT</th></tr></thead><tbody>${rows}</tbody></table><p style="text-align:right"><strong>Sous-total HT : ${esc(fr(subtotal))}<br>TVA 20 % : ${esc(fr(vat))}<br>Total TTC : ${esc(fr(total))}</strong></p>${note?`<p><strong>Observations :</strong><br>${esc(note)}</p>`:''}<p>Commande à contrôler et transmettre selon le circuit AQUAHOME défini par LE ROY FACTORY.</p></div>`;

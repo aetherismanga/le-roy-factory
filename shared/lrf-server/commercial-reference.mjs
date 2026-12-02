@@ -1,4 +1,5 @@
 // Server only: identity comes from a live session check, never request fields.
+import {adjustedAmount} from './client-pricing.mjs';
 export function privateReference(code,cents,authorized=false){
  if(!/^LRF-\d{5}$/.test(code||''))return '';
  if(authorized!==true||!Number.isSafeInteger(cents)||cents<0)return code;
@@ -15,7 +16,7 @@ export function purchaseRows(quote,grid){
 export function commercialReference(identity,quote){
  const authorized=identity.randalAllowed===true;
  const code=identity.client?.codeClient;
- const privateCode=privateReference(code,quote?.proHT,authorized);
+ const privateCode=privateReference(code,identity.isAdmin===true?quote?.proHT:adjustedAmount(quote?.proHT,identity,0),authorized);
  return {
   // Customers receive only their own composition reference, never the grid,
   // individual purchase rows, agent provenance or a separate purchase total.
