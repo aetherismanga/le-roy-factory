@@ -18,6 +18,7 @@ on:
           - randal-projects
           - neobath-anima
           - elios-samples
+          - elios-merchandising-stone-icon
           - elios-configurators
           - elios-tariffs
 
@@ -62,7 +63,7 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Verify existing Elios agent roles before activation
-        if: (inputs.function_group == 'elios-samples' || inputs.function_group == 'elios-configurators' || inputs.function_group == 'elios-tariffs')
+        if: (inputs.function_group == 'elios-merchandising-stone-icon' || inputs.function_group == 'elios-samples' || inputs.function_group == 'elios-configurators' || inputs.function_group == 'elios-tariffs')
         working-directory: functions
         run: |
           node - <<'JS'
@@ -149,6 +150,8 @@ jobs:
               target='functions:eliosSamples,functions:planPoseApplication,functions:neobathAnimaApplication'
           if os.environ['FUNCTION_GROUP']=='elios-samples':
               target='functions:eliosSamples,functions:eliosExpoBudget'
+          if os.environ['FUNCTION_GROUP']=='elios-merchandising-stone-icon':
+              target='functions:eliosSamples,functions:eliosExpoBudget,functions:eliosStock,functions:eliosCatalog,functions:eliosPoseOrder'
           if os.environ['FUNCTION_GROUP']=='elios-tariffs':
               target='functions:getTariffPdf,functions:getConfiguratorPurchasePrices,functions:eliosSamples,functions:planPoseApplication'
           if os.environ['FUNCTION_GROUP']=='randal-projects':
