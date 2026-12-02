@@ -103,6 +103,36 @@ test('hover and focus enlarge the current label and row without applying; all de
  host.replaceChildren();await tick();await tick();assert.equal(document.querySelector('[data-visual-choice-popup]'),null);assert.equal(document.querySelector('[data-visual-hover]'),null);assert.equal(listenerCount(document),0);assert.equal(listenerCount(document.defaultView),0);choice.destroy();
 });
 
+test('the Box Expo configuration keeps explicit photos while restoring focus without a floating image', t => {
+ const {document,host,element}=setup(t);
+ const select=element('select');
+ for(const entry of entries){
+  const option=element('option');
+  option.value=entry.value;
+  option.textContent=entry.label;
+  select.append(option);
+ }
+ select.value='sku-a';
+ host.append(select);
+ const choice=enhanceVisualSelect(select,{entries,hoverPreviews:false});
+ choice.open();
+ const option=document.querySelector('[data-visual-choice-value="sku-b"]');
+ fire(option.parentElement,'pointerenter',{pointerType:'mouse'});
+ option.click();
+ assert.equal(document.activeElement,choice.trigger);
+ assert.equal(select.value,'sku-b');
+ assert.equal(document.querySelector('[data-visual-choice-popup]'),null);
+ fire(choice.trigger,'pointerenter',{pointerType:'mouse'});
+ assert.equal(document.querySelector('[data-visual-hover]'),null);
+ const enlarge=choice.element.querySelector('[data-visual-choice-preview="current"]');
+ enlarge.click();
+ assert(document.querySelector('[data-visual-preview]'));
+ document.querySelector('.lrf-visual-preview-close').click();
+ assert.equal(document.querySelector('[data-visual-preview]'),null);
+ assert.equal(document.querySelector('[data-visual-hover]'),null);
+ choice.destroy();
+});
+
 test('outside press and Escape restore ordinary browsing; photo-free filters use the whole trigger width',t=>{
  const {document,host,element}=setup(t),choice=renderVisualChoice(host,{entries:[{value:'',label:'Tous les motifs'},...entries],value:'',label:'Motif'});
  assert(choice.element.classList.contains('lrf-visual-choice-no-preview'));assert.equal(choice.element.querySelector('[data-visual-choice-preview="current"]').hidden,true);
