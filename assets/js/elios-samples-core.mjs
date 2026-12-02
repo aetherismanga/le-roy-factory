@@ -87,7 +87,11 @@ export function linesForBox(report){
  const combined=new Map();for(const line of lines){const previous=combined.get(line.key);if(previous)previous.quantity+=line.quantity;else combined.set(line.key,{...line});}return [...combined.values()];
 }
 export function openDatabase(){return new Promise((resolve,reject)=>{const request=indexedDB.open('lrf-elios-expo-v1',1);request.onupgradeneeded=()=>request.result.createObjectStore('projects');request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(Error('Le navigateur ne peut pas enregistrer le box.'));});}
-export async function boxStore(action,key,value){const db=await openDatabase();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('projects',action==='get'?'readonly':'readwrite'),store=tx.objectStore('projects'),request=action==='get'?store.get(key):action==='delete'?store.delete(key):store.put(value,key);let result;request.onsuccess=()=>{result=request.result;};tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(Error('L’enregistrement du box a échoué.'));tx.onabort=()=>reject(Error('L’enregistrement du box a été interrompu.'));});}finally{db.close();}}
+export async function boxStore(action,key,value){const db=await openDatabase();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('projects',['get','list'].includes(action)?'readonly':'readwrite'),store=tx.objectStore('projects');let result;
+ if(action==='list'){
+  result=[];const request=store.openCursor();request.onsuccess=()=>{const cursor=request.result;if(!cursor)return;const record=cursor.value;if(record?.owner===key&&record.project&&record.id!==boxDraftKey(key))result.push(record);cursor.continue();};
+ }else{const request=action==='get'?store.get(key):action==='delete'?store.delete(key):store.put(value,key);request.onsuccess=()=>{result=request.result;};}
+ tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(Error('L’enregistrement du box a échoué.'));tx.onabort=()=>reject(Error('L’enregistrement du box a été interrompu.'));});}finally{db.close();}}
 export function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 
 // Manufacturer packaging remains authoritative; quantities include the chosen loss.

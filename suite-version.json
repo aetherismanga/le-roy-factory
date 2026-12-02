@@ -901,6 +901,15 @@
       "explicitSearch": true,
       "desktopSearchPreserved": true,
       "boxBundleSha256": "bfe69ab8e9a99f64ac5610a20edac1d2cd7458c1418bf28ef3abdb8fa0602ecb"
+    },
+    "projects": {
+      "releaseId": "20261202-box-projects1",
+      "namedProjects": true,
+      "freshBox": true,
+      "resume": true,
+      "deleteWithConfirmation": true,
+      "preservePreviousBox": true,
+      "storage": "per-owner-on-device"
     }
   },
   "eliosMaterials": {
