@@ -1,23 +1,38 @@
 (()=>{
 'use strict';
 const S=window.LRF_ELIOS_POSE_V2;if(!S)return;
-const palette={1:'#ece1cd',2:'#d7c6a9',4:'#bda786',6:'#9a8465'};
-function draw(target,scheme){
- if(!target||!scheme?.tiles)return;
- const w=Math.max(...scheme.tiles.map(([x,y,a])=>x+a)),h=Math.max(...scheme.tiles.map(([,y,,b])=>y+b));
- const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
- svg.setAttribute('viewBox',`-.12 -.12 ${w+.24} ${h+.24}`);
- svg.setAttribute('role','img');svg.setAttribute('aria-label',scheme.label);
- svg.classList.add('ep-stone-preview','ep-official-preview');
- svg.style.setProperty('visibility','visible','important');
- svg.style.setProperty('opacity','1','important');
- for(const [x,y,a,b] of scheme.tiles){
-  const cell=document.createElementNS(ns,'rect');
-  for(const [key,value] of Object.entries({x,y,width:a,height:b,fill:palette[a*b],stroke:'#fff','stroke-width':.065}))cell.setAttribute(key,value);
-  svg.append(cell);
- }
- target.replaceChildren(svg);
- target.classList.add('ep-official-ready');
+// One grid unit equals 30 cm. Translations satisfying (x + rowShift*y) % period = 0
+// reproduce the full motif. The SVG viewport clips only at the edge of the plan.
+function draw(target, scheme) {
+  if (!target || !scheme?.tiles) return;
+  const tiles = scheme.tiles;
+  const period = tiles.reduce((sum, [, , w, h]) => sum + w * h, 0);
+  const width = Math.max(...tiles.map(([x, , w]) => x + w));
+  const height = Math.max(...tiles.map(([, y, , h]) => y + h));
+  const side = 12;
+  const left = Math.floor((side - width) / 2);
+  const top = Math.floor((side - height) / 2);
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', scheme.label + ' — plan répété, module central en gris');
+  svg.classList.add('ep-stone-preview', 'ep-official-preview');
+  svg.style.cssText = 'visibility:visible!important;opacity:1!important;box-sizing:border-box;border:2px solid #494a50;border-radius:6px;overflow:hidden;background:white';
+  for (let dy = 1 - height - top; dy < side - top; dy++) {
+    for (let dx = 1 - width - left; dx < side - left; dx++) {
+      if ((dx + scheme.rowShift * dy) % period !== 0) continue;
+      for (const [x, y, w, h] of tiles) {
+        const cell = document.createElementNS(ns, 'rect');
+        const attrs = {x:left+dx+x, y:top+dy+y, width:w, height:h,
+          fill:dx === 0 && dy === 0 ? '#d8d9da' : '#fff', stroke:'#55565c', 'stroke-width':0.035};
+        for (const [key, value] of Object.entries(attrs)) cell.setAttribute(key, value);
+        svg.append(cell);
+      }
+    }
+  }
+  target.replaceChildren(svg);
+  target.classList.add('ep-official-ready');
 }
 S.paintStone=()=>{
  const active=S.pattern();if(!active?.stone)return;
