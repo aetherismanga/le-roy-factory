@@ -23,7 +23,7 @@ const files=[
 'assets/js/elios-pose-stone-preview.js?v=20261202-opus2',
 'assets/js/elios-pose-v2-init.js?v=20261202-stone-icon1',
 'assets/js/elios-pose-designs.js?v=20261202-stone-icon1',
-'assets/js/elios-pose-segmento.js?v=20261202-stone-icon1'];
+'assets/js/elios-pose-segmento.js?v=20261202-editor1'];
 const load=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error(`Chargement impossible : ${src}`));document.head.appendChild(s)});
 files.reduce((p,src)=>p.then(()=>load(src)),Promise.resolve()).then(()=>window.dispatchEvent(new Event('lrf-elios-pose-ready'))).catch(e=>{console.error(e);root.innerHTML='<div style="padding:18px;background:#fff3cd;border:1px solid #e1c56e;border-radius:12px">Le configurateur n’a pas pu se charger. Actualisez la page.</div>'});
 })();
