@@ -1,5 +1,5 @@
 import {PRICING_VERSION,sampleTileMatches,sampleFacetValues,sampleChargesSummary,printSampleRecap} from './elios-samples-options.mjs?v=20261124-v9';
-import {directBoxQuantity,combinedSampleLines,API,ELIOS_ORIGIN,esc,money,norm,boxStore,download,linesForBox,merchandisingChoices,merchandisingBaseChoices,selectMerchandisingWithBase,merchandisingValue,availableSampleFormats,samplePieceStyle,selectionStorageKey,readSampleSelection,boxDraftKey,boxBridgeMatches,MAX_BOX_VISUAL_CHARS,sampleRequestDetails,sampleMailFiles,sampleMailto,sampleReviewTable,sampleIsEligible,restoreSampleItems,BOX_MINIMUM,LABEL_AVAILABLE} from './elios-samples-core.mjs?v=20261202-box-projects1';
+import {directBoxQuantity,combinedSampleLines,API,ELIOS_ORIGIN,esc,money,norm,boxStore,download,linesForBox,merchandisingChoices,merchandisingBaseChoices,selectMerchandisingWithBase,merchandisingValue,availableSampleFormats,samplePieceStyle,selectionStorageKey,readSampleSelection,boxDraftKey,boxBridgeMatches,MAX_BOX_VISUAL_CHARS,sampleRequestDetails,sampleMailFiles,sampleMailto,sampleReviewTable,sampleIsEligible,restoreSampleItems,BOX_MINIMUM,LABEL_AVAILABLE} from './elios-samples-core.mjs?v=20261202-box-projects2';
 import {getApps,getApp,initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
 import {getAuth,onIdTokenChanged} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
 import {verifiedAgentProfile} from './agent-identity.mjs';
@@ -52,7 +52,7 @@ function renderProjects(){
 }
 async function runProjectAction(action){if(projectBusy)return;projectBusy=true;renderDraftButton();try{await action();}catch(error){projectStatus(error.message);if($('#es-projects-dialog').open)$('#es-project-list-status').textContent=error.message;}finally{projectBusy=false;renderDraftButton();}}
 function currentBoxProject(){
- if(!$('#es-box-dialog').open||!boxSession)return Promise.resolve(state.draft?.project||state.box?.project||null);
+ if(!boxSession||!frame.src)return Promise.resolve(state.draft?.project||state.box?.project||null);
  if(pendingDraft)return pendingDraft.promise;
  const session=boxSession;let timer,resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});
  pendingDraft={session,promise,resolve:project=>{clearTimeout(timer);pendingDraft=null;resolve(project);},reject:error=>{clearTimeout(timer);pendingDraft=null;reject(error);}};
