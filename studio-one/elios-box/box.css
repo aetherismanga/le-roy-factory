@@ -1,4 +1,18 @@
-#elios-box-auth{position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;gap:18px;padding:24px;background:#f5f2eb;color:#28372e;font:16px/1.6 Arial,sans-serif}#elios-box-auth[hidden]{display:none}#elios-box-auth a{padding:14px;border:1px solid #b6c0b0;border-radius:8px;color:inherit}.elios-auth-locked #atelier{visibility:hidden;pointer-events:none}
+#elios-box-auth{
+ position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;justify-items:center;gap:14px;
+ padding:24px;background:#f5f2eb;color:#28372e;text-align:center;font:16px/1.5 Arial,sans-serif;
+}
+#elios-box-auth[hidden],#elios-box-auth [hidden]{display:none!important}
+#elios-box-auth h2{margin:0;font:clamp(25px,6.6vw,32px)/1.2 Georgia,serif}
+#elios-box-auth p{margin:0;max-width:28rem}
+#elios-box-auth :is(a,button){min-height:44px;padding:10px 14px;border:1px solid #b6c0b0;border-radius:8px;background:#fffdf7;color:inherit;font:inherit;cursor:pointer}
+.elios-auth-locked #atelier{visibility:hidden;pointer-events:none}
+.elios-auth-locked #loading{display:none!important}
+#eb-box-progress{width:min(230px,65vw);height:5px;margin:50px 0 8px;border-radius:99px;background:#e1e4d6}
+.eb-box-progress-fill{position:relative;width:0;height:100%;border-radius:inherit;background:#527754;animation:eb-box-mascot-walk 2.25s ease-in-out infinite}
+#eb-box-chameleon{position:absolute;right:0;bottom:6px;transform:translateX(42%);width:64px;height:40px;object-fit:contain;object-position:center bottom;pointer-events:none}
+@keyframes eb-box-mascot-walk{0%{width:3%;opacity:0}10%{opacity:1}86%{width:100%;opacity:1}100%{width:100%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.eb-box-progress-fill{animation:none;width:52%}}
 .elios-lrf-logo{width:48px!important;height:48px!important;max-height:none!important;object-fit:contain;margin-right:10px}header .brand>span{font:600 13px/1.2 Arial,sans-serif;letter-spacing:2px}header .brand>span small{font-size:9px;letter-spacing:1px}
 .workspace-nav [data-workspace=furniture],#bathroom-plans,#bathroom-inspirations,#purchase-prices-toggle,#photo-chatgpt,#add-open,#details,#open-details,.scene-title,#back-to-quote,#send-project-administrator,#duplicate-active-project,.studio-commerce,.lrf-admin-send,#add-cabinet,#add-column,#add-mirror,#add-bath,#add-shower,#add-screen,#add-toilet,#add-washstand,#add-towel,#add-tap,#format-section,#finish-section,#top-section,.cabinet-section{display:none!important}
 #project-menu :is(#open-projects,#share-project,#export-image,#photo-chatgpt-menu,#about){display:none!important}

@@ -1,10 +1,10 @@
 import {mountBoxMobileControls} from './mobile-controls.js';
+import {setBoxLoading} from './box-loading.js';
 import {mountBoxSetup} from './box-setup.js';
 import {mountBoxExports} from '../src/box-pose-transfer.js';
 import {COLLECTIONS} from '../../shared/lrf-3d/surface-catalog.js';
 import data from '../../shared/lrf-3d/commercial-surfaces.json' with {type:'json'};
 import {createIdentity} from '../src/commerce/identity.js';
-import {getSessionCredential} from '../src/commerce/client.js';
 import {localStorage} from '../../shared/lrf-3d/demo-session.js';
 import {API,esc,money,linesForBox,MAX_BOX_VISUAL_CHARS} from '../../assets/js/elios-samples-core.mjs';
 
@@ -40,6 +40,7 @@ export function mountEliosBox(api,{closeInspector=()=>{},resetHistory=()=>{}}={}
  document.body.classList.add('elios-box');
  document.body.dataset.lrfHoverPreviews='off';
  const $=s=>document.querySelector(s),panel=document.createElement('section');let prior='',quote=null,flight=0,parentOrigin='',ready=false,sampleCredential={},targetClientId='',verified=false,setup=null,accessTurn=0,bridgeId='',draftTimer=null,pendingAction=null,saveBusy=false,baseline=null;
+ let queuedProject=null,projectOpen=false,openingFrame=0,bridgeTimer,credentialCheck=null;
  try{const origin=new URL(document.referrer).origin;if(PARENTS.has(origin))parentOrigin=origin;}catch{}
  panel.id='elios-box-panel';panel.className='setting-section';panel.innerHTML='<h2>Votre box expo</h2><strong id="elios-box-total">Chiffrage au récapitulatif</strong><small id="elios-box-price-note"></small><div class="elios-box-actions"><button class="primary" id="elios-box-save">Enregistrer le projet et voir le récapitulatif →</button></div><details class="eb-edit-base"><summary>Modifier les dimensions et les revêtements de base</summary><button type="button" id="elios-box-edit">Modifier la base du box</button></details><p id="elios-box-status" role="status"></p>';
  $('#settings .panel-heading').after(panel);
@@ -82,7 +83,31 @@ export function mountEliosBox(api,{closeInspector=()=>{},resetHistory=()=>{}}={}
   });
   refreshProjectActions();post({type:'lrf-elios-box-'+type,requestId,...payload});return wait;
  }
- const gate=$('#elios-box-auth')||document.createElement('section');gate.id='elios-box-auth';gate.innerHTML='<h2>Votre espace exposition</h2><p role="status">Vérification de votre connexion LRF…</p><a href="https://leroyfactory.fr/echantillons-elios.html?mode=box" target="_top">Me connecter avec mon code LRF</a>';document.body.append(gate);
+ function showOpeningError(message){
+  clearTimeout(bridgeTimer);
+  setBoxLoading('error',message,requestOpening);
+ }
+ function waitForBridge(){
+  clearTimeout(bridgeTimer);
+  bridgeTimer=setTimeout(()=>{
+   if(!credentialCheck&&$('#elios-box-auth').dataset.state==='loading')showOpeningError('Le box n’a pas pu être ouvert. Réessayez.');
+  },15000);
+ }
+ function requestOpening(){
+  if(parent===window){askForLogin();return;}
+  setBoxLoading('loading','Préparation de votre box…');
+  post({type:'lrf-configurator-session-needed'});
+  post({type:'lrf-elios-box-ready'});
+  waitForBridge();
+ }
+ function askForLogin(){
+  accessTurn++;verified=false;credentialCheck=null;sampleCredential={};
+  clearTimeout(bridgeTimer);
+  pendingAction?.reject(Error('Connectez-vous avec votre code LRF.'));
+  setBoxLoading('login','Connectez-vous avec votre code LRF pour accéder au box.');
+ }
+ function hideLoading(){clearTimeout(bridgeTimer);setBoxLoading('ready');}
+ function openingMessage(message){return message.fresh?'Création de votre box…':'Ouverture de votre projet…';}
  const identity=createIdentity(()=>null);identity.load().catch(()=>{});
  const report=()=>{const r=api.quantityReport();return {groups:r.groups.map(g=>Object.fromEntries(Object.entries(g).filter(([k])=>!/purchase|price|cost/i.test(k)))),profiles:r.profiles};};
  function rememberDraft(project=getProject()){
@@ -143,7 +168,6 @@ export function mountEliosBox(api,{closeInspector=()=>{},resetHistory=()=>{}}={}
  function loadSession(message){
   const action=pendingAction;
   if(action&&action.type!=='new')action.reject(Error('Le projet a changé pendant la sauvegarde.'));
-  if(action?.type==='new'&&(!message.fresh||message.requestId!==action.requestId))return;
   const previousBridge=bridgeId;
   bridgeId=typeof message.bridgeId==='string'?message.bridgeId:'';
   clearTimeout(draftTimer);targetClientId=String(message.targetClientId||'');
@@ -156,10 +180,25 @@ export function mountEliosBox(api,{closeInspector=()=>{},resetHistory=()=>{}}={}
     baseline=clean?projectSignature(getProject()):message.savedProject?projectSignature(message.savedProject):null;
    }
    if(message.productKey)chooseProduct(message.productKey);
-   resetHistory();projectStatus('');
-   if(action?.type==='new'){action.resolve(message);mobile.close();}
+   resetHistory();projectStatus('');projectOpen=true;hideLoading();
+   if(action?.type==='new')action.resolve(message);
    publishDraft(true);
-  }catch(error){bridgeId=previousBridge;action?.reject(error);projectStatus(error.message);}
+  }catch(error){
+   bridgeId=previousBridge;action?.reject(error);projectStatus(error.message);
+   if(action?.type!=='new')showOpeningError(error.message);
+  }
+ }
+ function openQueuedProject(){
+  if(!verified||!queuedProject||openingFrame)return;
+  setBoxLoading('loading',openingMessage(queuedProject));
+  // Paint the loading screen before restoring a project on an already-open iframe.
+  openingFrame=requestAnimationFrame(()=>{
+   openingFrame=requestAnimationFrame(()=>{
+    openingFrame=0;
+    if(!verified||!queuedProject)return;
+    const message=queuedProject;queuedProject=null;loadSession(message);
+   });
+  });
  }
  addEventListener('message',event=>{
   if(event.source!==parent||!PARENTS.has(event.origin))return;
@@ -168,10 +207,11 @@ export function mountEliosBox(api,{closeInspector=()=>{},resetHistory=()=>{}}={}
   if(message.type==='lrf-configurator-session'){
    sampleCredential={...(typeof message.idToken==='string'?{idToken:message.idToken}:{}),...(typeof message.sessionToken==='string'?{sessionToken:message.sessionToken}:{})};verifyAccess();return;
   }
-  if(message.type==='lrf-configurator-session-absent'){
-   accessTurn++;verified=false;pendingAction?.reject(Error('Connectez-vous avec votre code LRF.'));gate.hidden=false;document.body.classList.add('elios-auth-locked');gate.querySelector('p').textContent='Connectez-vous avec votre code LRF pour accéder au box.';return;
+  if(message.type==='lrf-configurator-session-absent'){askForLogin();return;}
+  if(message.type==='lrf-elios-box-load'){
+   if(!message.fresh&&!message.project||pendingAction?.type==='new'&&(!message.fresh||message.requestId!==pendingAction.requestId))return;
+   queuedProject=message;openQueuedProject();return;
   }
-  if(message.type==='lrf-elios-box-load'){loadSession(message);return;}
   if(message.bridgeId!==bridgeId)return;
   if(message.type==='lrf-elios-box-draft-request'){publishDraft(true);return;}
   const action=pendingAction;
@@ -207,9 +247,13 @@ export function mountEliosBox(api,{closeInspector=()=>{},resetHistory=()=>{}}={}
  confirmNew.innerHTML='<h2 id="eb-new-project-title">Nouveau projet</h2><p>Les modifications non sauvegardées du projet en cours seront perdues. Créer un nouveau box&nbsp;?</p><form method="dialog"><button type="submit" value="cancel" autofocus>Annuler</button><button type="submit" value="create">Créer le nouveau projet</button></form>';
  document.body.append(confirmNew);
  async function createNew(){
-  checkConnection();clearTimeout(draftTimer);projectStatus('Création du nouveau projet…');
+  checkConnection();clearTimeout(draftTimer);mobile.close();
+  setBoxLoading('loading','Création de votre box…');
   try{await requestParent('new');}
-  catch(error){publishDraft();throw error;}
+  catch(error){
+   if(verified){hideLoading();mobile.open();publishDraft();}
+   throw error;
+  }
  }
  const requestNew=()=>createNew().catch(error=>projectStatus(error.message));
  confirmNew.addEventListener('close',()=>{if(confirmNew.returnValue==='create')requestNew();});
@@ -223,6 +267,39 @@ export function mountEliosBox(api,{closeInspector=()=>{},resetHistory=()=>{}}={}
  const mobile=mountBoxMobileControls(api);
  document.addEventListener('elios-setup-change',refreshProjectActions);refreshProjectActions();
  $('#room-view').onclick=()=>api.boxScene?.frame('all');
- async function verifyAccess(){const turn=++accessTurn;try{const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',...(sampleCredential.idToken?{Authorization:'Bearer '+sampleCredential.idToken}:{})},body:JSON.stringify({action:'context',...(sampleCredential.sessionToken?{sessionToken:sampleCredential.sessionToken}:{})}),cache:'no-store',signal:AbortSignal.timeout(30000)}),result=await response.json();if(!response.ok||!result.success)throw Error(result.error||'Connexion LRF requise.');if(turn!==accessTurn)return;verified=true;gate.hidden=true;document.body.classList.remove('elios-auth-locked');const project=api.exportProject();if(!project.room?.expoComplete&&!setup.isActive()){setup.start(project.room?.expoWalls?project:null);if(!project.room?.expoWalls)baseline=projectSignature(getProject());}publishDraft(true);}catch(error){if(turn!==accessTurn)return;verified=false;gate.hidden=false;document.body.classList.add('elios-auth-locked');gate.querySelector('p').textContent=error.message;}}
- post({type:'lrf-configurator-session-needed'});post({type:'lrf-elios-box-ready'});api.elios={changed,save:()=>saveNamedProject().catch(error=>{projectStatus(error.message);return false;}),saveToSelection,quote:requestQuote,report,defaultBox,load,chooseProduct,inspectSurface:target=>setup?.inspectSurface(target)||false};return api.elios;
+ async function verifyAccess(){
+  const credentials=sampleCredential;
+  if(!credentials.idToken&&!credentials.sessionToken){askForLogin();return;}
+  const signature=JSON.stringify(credentials);
+  if(credentialCheck===signature)return;
+  credentialCheck=signature;
+  const turn=++accessTurn;
+  verified=false;
+  setBoxLoading('loading','Vérification de votre session…');
+  try{
+   const response=await fetch(API,{
+    method:'POST',headers:{'Content-Type':'application/json',...(credentials.idToken?{Authorization:'Bearer '+credentials.idToken}:{})},
+    body:JSON.stringify({action:'context',...(credentials.sessionToken?{sessionToken:credentials.sessionToken}:{})}),
+    cache:'no-store',signal:AbortSignal.timeout(30000)
+   });
+   if(turn!==accessTurn)return;
+   if(response.status===401){askForLogin();return;}
+   if(response.status===403){
+    const result=await response.json().catch(()=>null);
+    if(turn===accessTurn)showOpeningError(typeof result?.error==='string'&&result.error||'L’accès à Box Expo n’est pas activé pour ce compte.');
+    return;
+   }
+   if(!response.ok||!(await response.json()).success)throw Error('Vérification indisponible');
+   if(turn!==accessTurn)return;
+   verified=true;
+   if(queuedProject)openQueuedProject();
+   else if(projectOpen&&pendingAction?.type!=='new'){hideLoading();publishDraft(true);}
+   else if(!projectOpen)waitForBridge();
+  }catch{
+   if(turn!==accessTurn)return;
+   showOpeningError('La vérification de votre session est indisponible. Réessayez.');
+  }finally{if(turn===accessTurn)credentialCheck=null;}
+ }
+ requestOpening();
+ api.elios={changed,save:()=>saveNamedProject().catch(error=>{projectStatus(error.message);return false;}),saveToSelection,quote:requestQuote,report,defaultBox,load,chooseProduct,inspectSurface:target=>setup?.inspectSurface(target)||false};return api.elios;
 }
