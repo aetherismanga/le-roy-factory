@@ -13,6 +13,7 @@ const {REVISION, PDF_NAME, readEliosRelease, readEliosPdf} = require('./elios-ta
 const db = admin.firestore();
 const bucket = admin.storage().bucket();
 const SITE = 'https://leroyfactory.fr/';
+const STONE_ICON_NET_HT = 'ELIOS_STONE_ICON_NET_HT';
 
 const FENICE_PDF = {
   partner:'la-fenice',
@@ -132,7 +133,18 @@ async function ensureDrivePdf(def) {
   await drivePdfImportPromises.get(def.storagePath);
 }
 
-const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB'},async(req,res)=>{
+function selectionEliosRates(elios) {
+  const amount = Number(process.env[STONE_ICON_NET_HT]);
+  if (!Number.isFinite(amount) || amount <= 0 || amount >= 10000) return elios;
+  const label = amount.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' € net HT/m²';
+  return {
+    ...elios,
+    'stoneicon|30x60|standard': {amount,label},
+    'stoneicon|60x60|standard': {amount,label}
+  };
+}
+
+const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_ICON_NET_HT]},async(req,res)=>{
   res.set('X-LRF-Client-Pricing','20261202-client-pricing1');
   if(cors(req,res))return;
   if(req.method!=='POST')return res.status(405).json({success:false,error:'Méthode non autorisée'});
@@ -146,7 +158,7 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB'},async(req,res)
       const {elios,eliosExact}=await readEliosRelease(bucket);
       res.set('Cache-Control','private, no-store, max-age=0');
       res.set('X-Content-Type-Options','nosniff');
-      return res.json({success:true,eliosRevision:REVISION,...adjustedEliosRates({elios,eliosExact},session?.client)});
+      return res.json({success:true,eliosRevision:REVISION,...adjustedEliosRates({elios:selectionEliosRates(elios),eliosExact},session?.client)});
     }
     const def=Object.hasOwn(TARIFFS,tariffId)?TARIFFS[tariffId]:null;
     if(!def)return res.status(404).json({success:false,error:'Tarif inconnu'});

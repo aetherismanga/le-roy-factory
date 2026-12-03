@@ -7,6 +7,7 @@ const CACHE_MS = 10 * 60 * 1000;
 const cache = new Map();
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const MANUAL_STOCK_COLLECTIONS = new Set(['horizon','montreal']);
+const EXACT_STOCK_COLLECTIONS = new Set(['stone-icon','montblanc','dynasty']);
 
 function applyCors(req,res){const origin=String(req.headers.origin||'');res.set('Access-Control-Allow-Origin',ALLOWED_ORIGINS.has(origin)?origin:'https://leroyfactory.fr');res.set('Vary','Origin');res.set('Access-Control-Allow-Headers','Content-Type');res.set('Access-Control-Allow-Methods','GET, OPTIONS');res.set('Cache-Control','no-store');if(req.method==='OPTIONS'){res.status(204).send('');return true}return false}
 function textOf(message){return String(message?.message||'')}
@@ -23,11 +24,11 @@ async function queryReference(client,ref,strict=false){
   const sent=await client.sendMessage(BOT,{message:ref});const sentId=messageId(sent);await wait(1800);
   let messages=await recentMessages(client,sentId,14);
   if(messages.some(message=>/Nessun\s+Prodotto\s+Trovato/i.test(textOf(message))))throw new Error(`Aucun produit ELIOS trouvé pour ${ref}.`);
-  const productMessage=messages.find(message=>buttonsOf(message).some(button=>String(button?.text||'').toUpperCase().includes(ref.toUpperCase())))||messages.find(message=>buttonsOf(message).length>0);
-  if(!productMessage)throw new Error(`Aucun bouton produit reçu pour ${ref}.`);
   const matchesReference=text=>strict?String(text||'').toUpperCase().split(/[^A-Z0-9]+/).includes(ref):String(text||'').toUpperCase().includes(ref.toUpperCase());
-  const matchingButton=buttonsOf(productMessage).find(button=>matchesReference(button?.text));
-  if(matchingButton)await productMessage.click({text:matchesReference});else if(strict)throw new Error('Article exact introuvable.');else await productMessage.click({i:0});
+  const matchingMessage=messages.find(message=>buttonsOf(message).some(button=>matchesReference(button?.text)));
+  const productMessage=matchingMessage||(!strict&&messages.find(message=>buttonsOf(message).length>0));
+  if(!productMessage)throw new Error(`Aucun bouton produit reçu pour ${ref}.`);
+  await productMessage.click(matchingMessage?{text:matchesReference}:{i:0});
   const afterProductId=maxMessageId(messages,messageId(productMessage));await wait(1600);messages=await recentMessages(client,afterProductId,14);
   const availabilityMessage=messages.find(message=>buttonsOf(message).some(button=>/^Disponibilit/i.test(String(button?.text||''))));
   if(!availabilityMessage)throw new Error(`Bouton Disponibilità introuvable pour ${ref}.`);
@@ -46,5 +47,5 @@ exports.eliosStock=onRequest({region:'us-central1',timeoutSeconds:60,memory:'512
   if(!allowedRef(collection,ref))return res.status(400).json({success:false,error:'Référence non autorisée pour cette collection.'});
   if(MANUAL_STOCK_COLLECTIONS.has(collection))return res.status(200).json({success:true,manual:true,collection:displayName(collection),ref,message:'Consulter l’usine'});
   const cacheKey=`${collection}:${ref}`;
-  try{const cached=cache.get(cacheKey);if(cached&&Date.now()-cached.time<CACHE_MS)return res.status(200).json({success:true,cached:true,collection:displayName(collection),product:cached.product,updatedAt:cached.updatedAt});const product=await fetchStock(ref,collection==='stone-icon');const updatedAt=new Date().toISOString();cache.set(cacheKey,{time:Date.now(),product,updatedAt});return res.status(200).json({success:true,cached:false,collection:displayName(collection),product,updatedAt})}catch(error){console.error('ELIOS STOCK',collection,ref,error);return res.status(502).json({success:false,error:'Impossible de récupérer le stock ELIOS pour cette référence pour le moment.'})}
+  try{const cached=cache.get(cacheKey);if(cached&&Date.now()-cached.time<CACHE_MS)return res.status(200).json({success:true,cached:true,collection:displayName(collection),product:cached.product,updatedAt:cached.updatedAt});const product=await fetchStock(ref,EXACT_STOCK_COLLECTIONS.has(collection));const updatedAt=new Date().toISOString();cache.set(cacheKey,{time:Date.now(),product,updatedAt});return res.status(200).json({success:true,cached:false,collection:displayName(collection),product,updatedAt})}catch(error){console.error('ELIOS STOCK',collection,ref,error);return res.status(502).json({success:false,error:'Impossible de récupérer le stock ELIOS pour cette référence pour le moment.'})}
 });

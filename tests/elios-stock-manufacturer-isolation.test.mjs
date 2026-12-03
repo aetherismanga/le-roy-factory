@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {test} from 'node:test';
+import catalog from '../functions/elios-catalog.js';
 
 // A small DOM fixture runs the shipped scripts, including their real delayed
 // callbacks. Mutations are queued, so an accidental reinsertion loop fails the
 // bounded flush instead of being hidden by synchronous observer stubs.
-function fixture(file, {authorized = true} = {}) {
+function fixture(file, {authorized = true, collections} = {}) {
   const jobs = [], observers = [], documentEvents = new Map(), windowEvents = new Map();
   let mutations = 0;
   const register = (map, type, fn) => { if (!map.has(type)) map.set(type, []); map.get(type).push(fn); };
@@ -90,14 +91,17 @@ function fixture(file, {authorized = true} = {}) {
   const grid = new Element('div'); grid.id = 'partner-products'; body.appendChild(grid);
   const modal = new Element('div'); modal.id = 'product-modal-v2'; body.appendChild(modal);
   const card = new Element('div'); card.id = 'product-modal-v2-card'; modal.appendChild(card);
-  const document = {readyState:'complete', head, body,
+  const document = {readyState:'complete', head, body, currentScript:{dataset:{collections}},
     getElementById:id => [head, body, ...head.querySelectorAll('*'), ...body.querySelectorAll('*')].find(node => node.id === id) || null,
     createElement:tag => new Element(tag),
     querySelector:selector => body.querySelector(selector) || head.querySelector(selector),
     querySelectorAll:selector => [...body.querySelectorAll(selector), ...head.querySelectorAll(selector)],
     addEventListener:(type, fn) => register(documentEvents, type, fn)};
   let session = authorized ? {isAdmin:true, partenaires:['Elios Ceramica']} : null;
-  const window = {ELIOS_CATALOGUE:[{slug:'roma', name:'ROMA'}, {slug:'slate', name:'SLATE'}, {slug:'quercia', name:'QUERCIA'}],
+  const window = {ELIOS_CATALOGUE:[
+    {slug:'roma', name:'ROMA'}, {slug:'slate', name:'SLATE'}, {slug:'quercia', name:'QUERCIA'},
+    {slug:'stone-icon', name:'Stone Icon'}, {slug:'montblanc', name:'Montblanc'}, {slug:'dynasty', name:'Dynasty'}
+  ],
     LRF_PRO_SESSION:{read:() => session}, location:{href:'univers.html'}, addEventListener:(type, fn) => register(windowEvents, type, fn)};
   class MutationObserver {
     constructor(callback) { this.callback = callback; this.pending = false; observers.push(this); }
@@ -183,4 +187,61 @@ test('iOS parity preserves ELIOS access checks and excludes legacy-shaped VIEW s
   const admin = fixture('selections-ios-elios-parity.js');
   admin.open('View Ceramica', 'ARDENNE'); admin.select('elios-roma', 'ROMA'); admin.flush();
   assert.equal(admin.card.querySelector('.lrf-ios-elios-stock'), null, 'Admin rights do not make VIEW an ELIOS product');
+});
+
+test('both Sélections pages link the three Elios collections to their exact stock references', async () => {
+  const load = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+  const products = [
+    {slug:'stone-icon', title:'Stone Icon', count:47, ref:'04S3603', format:'30x60', pieces:7, area:1.26},
+    {slug:'montblanc', title:'Montblanc', count:24, ref:'04R6000', format:'60x60', pieces:4, area:1.44},
+    {slug:'dynasty', title:'Dynasty', count:35, ref:'04N3D01', format:'30x30', pieces:11, area:0.99}
+  ];
+  for (const page of ['univers.html', 'univers-ios.html']) {
+    const tag = load(page).match(/<script[^>]+src="assets\/js\/selections-ios-elios-parity\.js[^"]*"[^>]*>/)?.[0];
+    assert.ok(tag, page);
+    const collections = tag.match(/data-collections="([^"]+)"/)?.[1];
+    const f = fixture('selections-ios-elios-parity.js', {collections});
+    for (const product of products) {
+      f.open('Elios Ceramica', product.title);
+      f.flush();
+      const link = f.card.querySelector('.lrf-ios-elios-stock a');
+      assert.equal(link?.href, 'disponibilites-elios-lot1.html?collection=' + product.slug);
+    }
+    f.revoke();
+    await f.event('lrf-pro-session-changed');
+    f.flush();
+    assert.equal(f.card.querySelector('.lrf-ios-elios-stock'), null);
+  }
+  for (const product of products) {
+    const collection = catalog.publicCollection(product.slug);
+    assert.equal(collection.rows.length, product.count);
+    const row = collection.rows.find(row => row.ref === product.ref);
+    assert.deepEqual([row.format, row.pcsBox, row.sqmBox], [product.format, product.pieces, product.area]);
+    assert(catalog.allowedRef(product.slug, product.ref));
+    assert.equal(catalog.inferCollectionByRef(product.ref), product.slug);
+    assert.equal(catalog.packFor(product.slug, {ref: product.ref}).perBox, product.area);
+    for (const other of products.filter(other => other !== product)) {
+      assert(!catalog.allowedRef(other.slug, product.ref));
+    }
+    const location = new URL('https://leroyfactory.fr/disponibilites-elios-lot1.html?collection=' + product.slug);
+    const requests = [];
+    const window = {fetch: async input => {
+      requests.push(new URL(input));
+      return {ok:true, json:async () => ({success:true, collection})};
+    }};
+    const script = load('disponibilites-elios-lot1.html').match(/src="(assets\/js\/elios-stock-bootstrap\.js)/)?.[1];
+    assert.ok(script);
+    let start;
+    const document = {
+      readyState:'loading', addEventListener(_type, fn) {start = fn;},
+      querySelector:() => null, scripts:[], createElement:() => ({}), body:{appendChild() {}}
+    };
+    vm.runInNewContext(load(script), {window, location, document, URL, URLSearchParams, console});
+    await start();
+    assert.equal(window.ELIOS_ROMA_STOCK_DATA, collection);
+    await window.fetch('https://example.test/eliosStock?collection=ROMA&ref=' + product.ref);
+    assert.deepEqual(requests.map(url => [url.pathname.split('/').pop(), url.searchParams.get('collection')]), [
+      ['eliosCatalog', product.slug], ['eliosStock', product.slug]
+    ]);
+  }
 });

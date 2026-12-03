@@ -72,3 +72,31 @@ test('existing protected PDF path enforces ELIOS, VIEW and LA FENICE rights with
     assert.equal((await h.call(h.tariffs.getTariffPdf,{codeClient:'LRF-99998',departement:'13',tariffId})).statusCode,403);
   }
 });
+
+test('Sélections applies the private Stone Icon rate to both formats after access checks',async()=>{
+  const otherRates={
+    'stoneicon|60x120|standard':{amount:29,label:'29,00 € net HT/m²'},
+    'montblanc|30x60|standard':{amount:24,label:'24,00 € net HT/m²'}
+  };
+  const data={...fixture,elios:otherRates,eliosExact:{'04N3D01':40}};
+  const h=localServices(['ELIOS CERAMICA'],data,{ELIOS_STONE_ICON_NET_HT:'13.40'});
+  const tariffId='elios-2026-rates';
+  assert.equal((await h.call(h.tariffs.getTariffPdf,{tariffId})).statusCode,401);
+  const {sessionToken}=(await h.login()).body;
+  const allowed=await h.call(h.tariffs.getTariffPdf,{tariffId,sessionToken});
+  assert.equal(allowed.statusCode,200);
+  assert.match(allowed.headers['Cache-Control'],/private.*no-store/);
+  const newRate={amount:13.4,label:'13,40 € net HT/m²'};
+  assert.deepEqual(allowed.body.elios,{
+    ...otherRates,
+    'stoneicon|30x60|standard':newRate,
+    'stoneicon|60x60|standard':newRate
+  });
+  assert.deepEqual(allowed.body.eliosExact,data.eliosExact);
+  assert.deepEqual(Object.keys(data.elios),Object.keys(otherRates));
+  assert.deepEqual((await h.bootstrap(sessionToken)).body.elios,allowed.body.elios);
+  h.setPartners(['VIEW']);
+  const denied=await h.call(h.tariffs.getTariffPdf,{tariffId,sessionToken});
+  assert.equal(denied.statusCode,403);
+  assert.equal(denied.body.elios,undefined);
+});

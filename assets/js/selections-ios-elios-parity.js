@@ -4,6 +4,7 @@
   window.__LRF_IOS_ELIOS_PARITY__ = true;
 
   const norm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const collections = document.currentScript?.dataset.collections?.split(/\s+/);
 
   function hasEliosAccess() {
     try {
@@ -59,7 +60,7 @@
     const product=(window.ELIOS_CATALOGUE||[]).find(p=>[p.name,p.catalogueLabel,p.collection].some(name=>name&&norm(name)===norm(title)));
     if (!title || !product) {existing?.remove();return;}
     const slug = slugFromId(product.slug||product.id);
-    if (!slug) {existing?.remove();return;}
+    if (!slug || (collections && !collections.includes(slug))) {existing?.remove();return;}
     if(existing?.dataset.collection===slug)return;
     existing?.remove();
 
