@@ -121,10 +121,12 @@
         const {viewTariffWithNotice} = await import('./view-tariff-notice.mjs?v=20261121-1');
         blob = await viewTariffWithNotice(blob);
       }
-      const {showSecurePdf}=await import('./secure-pdf-viewer.mjs?v=20261101-compact1');
+      const {showSecurePdf}=await import('./secure-pdf-viewer.mjs?v=20261203-elios-print');
       await showSecurePdf(blob,{
         title:anchor.dataset.secureTariffId==='saxso-distributeurs-2026'?'SAXSO · Tarif rendu – 4 palettes mix':anchor.closest('.card-premium')?.querySelector('h3')?.textContent?.trim()||'Tarif professionnel',
         filename:anchor.dataset.secureTariffId==='elios-2026'?'ELIOS-Tarifs-nets-2026-10-20.pdf':anchor.dataset.secureTariffId+'.pdf',
+        portraitPrint:anchor.dataset.secureTariffId==='elios-2026',
+        printOnOpen:anchor.dataset.tariffPrint !== undefined,
         trigger:anchor
       });
     }catch(e){

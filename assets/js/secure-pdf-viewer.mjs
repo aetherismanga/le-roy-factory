@@ -98,9 +98,42 @@ export function pdfZoomTarget(page, anchor, viewport) {
   };
 }
 
+// Print whole authorized PDF pages at paper resolution, independently of the
+// reader's zoom, scroll position and disposable screen tiles.
+async function renderPortraitPrint(frame, pdf, title) {
+  const doc = frame.contentDocument;
+  doc.title = title;
+  doc.documentElement.lang = 'fr';
+  const style = doc.createElement('style');
+  style.textContent = `
+    @page { size: A4 portrait; margin: 0 }
+    html, body { margin: 0; padding: 0 }
+    canvas { display: block; width: 100%; height: 296.8mm; object-fit: contain; break-inside: avoid }
+    canvas + canvas { break-before: page }
+  `;
+  doc.head.append(style);
+  const a4Width = 210 * 72 / 25.4, a4Height = 297 * 72 / 25.4;
+  for (let number = 1; number <= pdf.numPages; number++) {
+    const page = await pdf.getPage(number);
+    if (!frame.isConnected) return;
+    const natural = page.getViewport({scale: 1});
+    const scale = Math.min(a4Width / natural.width, a4Height / natural.height) * 300 / 72;
+    const viewport = page.getViewport({scale});
+    const canvas = doc.createElement('canvas');
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    doc.body.append(canvas);
+    await page.render({
+      canvasContext: canvas.getContext('2d', {alpha: false}), viewport, intent: 'print', background: '#fff'
+    }).promise;
+    if (!frame.isConnected) return;
+  }
+}
+
 const css = `
 :host{all:initial;position:fixed;inset:0;z-index:2147483647;color:#252c30;font:14px/1.4 Arial,sans-serif}
 *{box-sizing:border-box}dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#dddcd8;color:#252c30;font:inherit}dialog::backdrop{background:#dddcd8}
+.print-frame{position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;pointer-events:none}
 .reader{position:relative;display:flex;flex-direction:column;height:100%;height:100dvh;overflow:hidden}
 header{position:relative;z-index:4;flex:none;display:flex;align-items:center;gap:6px;height:48px;padding:2px max(6px,env(safe-area-inset-right)) 2px max(12px,env(safe-area-inset-left));background:#fff;border-bottom:1px solid #dedbd4}
 h1{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:1.2;margin:0;font-weight:650}
@@ -115,7 +148,7 @@ button,input{font:inherit}button{display:inline-flex;align-items:center;justify-
 `;
 
 /** Private bytes remain in memory. Opening never downloads or changes origin. */
-export async function showSecurePdf(blob, {title='Tarif professionnel',filename='Tarif-LE-ROY-FACTORY.pdf',trigger=document.activeElement}={}) {
+export async function showSecurePdf(blob, {title='Tarif professionnel',filename='Tarif-LE-ROY-FACTORY.pdf',trigger=document.activeElement,portraitPrint=false,printOnOpen=false}={}) {
   const opening=++openingSequence;
   if(!blob || typeof blob.arrayBuffer!=='function' || !blob.size)throw Error('Le document tarifaire est vide. Réessayez.');
   if(await blob.slice(0,5).text()!=='%PDF-')throw Error('Le document reçu n’est pas un PDF valide. Réessayez.');
@@ -126,10 +159,13 @@ export async function showSecurePdf(blob, {title='Tarif professionnel',filename=
   pendingHistoryMarker=null;
   const host=document.createElement('div');host.dataset.lrfSecurePdfViewer='';
   const shadow=host.attachShadow({mode:'open'});
-  shadow.innerHTML=`<style>${css}</style><dialog aria-labelledby="pdf-title"><div class="reader"><header><h1 id="pdf-title"></h1><button class="icon-button" type="button" data-tools-toggle aria-label="Outils du PDF" aria-expanded="false" aria-controls="pdf-tools"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="icon-button" type="button" data-close aria-label="Fermer le tarif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></header><section class="tools" id="pdf-tools" aria-label="Outils du PDF" hidden><h2>Rechercher dans le tarif</h2><form class="search" role="search"><input data-query type="search" placeholder="Collection, référence…" aria-label="Rechercher dans le tarif" disabled><button data-search type="submit" disabled>Chercher</button></form><div class="tools-row"><label>Page <input data-page type="number" inputmode="numeric" min="1" value="1" aria-label="Numéro de page" disabled></label><span data-total>/ —</span></div><div class="tools-row"><button type="button" data-out aria-label="Réduire le zoom" disabled>−</button><span data-zoom>100 %</span><button type="button" data-in aria-label="Agrandir le zoom" disabled>+</button><button type="button" data-fit disabled>Adapter</button></div><p class="tools-hint">Écartez deux doigts pour agrandir. Touchez deux fois pour zoomer. Faites défiler pour changer de page.</p><button type="button" data-download>Télécharger le PDF original</button><p class="status" role="status" aria-live="polite"></p></section><main class="stage" tabindex="0" aria-label="Pages du tarif : faites défiler et zoomez avec deux doigts"><div class="pages-stack"></div></main><button class="page-indicator" type="button" data-page-indicator aria-label="Aller à une page" hidden>1 / —</button><div class="message" role="status"><p data-message>Chargement du tarif…</p><button type="button" data-retry hidden>Réessayer</button></div></div></dialog>`;
+  shadow.innerHTML=`<style>${css}</style><dialog aria-labelledby="pdf-title"><div class="reader"><header><h1 id="pdf-title"></h1><button type="button" data-print hidden disabled title="Imprimer en A4 portrait">Imprimer</button><button class="icon-button" type="button" data-tools-toggle aria-label="Outils du PDF" aria-expanded="false" aria-controls="pdf-tools"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button><button class="icon-button" type="button" data-close aria-label="Fermer le tarif"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></header><section class="tools" id="pdf-tools" aria-label="Outils du PDF" hidden><h2>Rechercher dans le tarif</h2><form class="search" role="search"><input data-query type="search" placeholder="Collection, référence…" aria-label="Rechercher dans le tarif" disabled><button data-search type="submit" disabled>Chercher</button></form><div class="tools-row"><label>Page <input data-page type="number" inputmode="numeric" min="1" value="1" aria-label="Numéro de page" disabled></label><span data-total>/ —</span></div><div class="tools-row"><button type="button" data-out aria-label="Réduire le zoom" disabled>−</button><span data-zoom>100 %</span><button type="button" data-in aria-label="Agrandir le zoom" disabled>+</button><button type="button" data-fit disabled>Adapter</button></div><p class="tools-hint">Écartez deux doigts pour agrandir. Touchez deux fois pour zoomer. Faites défiler pour changer de page.</p><button type="button" data-download>Télécharger le PDF original</button><p class="status" role="status" aria-live="polite"></p></section><main class="stage" tabindex="0" aria-label="Pages du tarif : faites défiler et zoomez avec deux doigts"><div class="pages-stack"></div></main><button class="page-indicator" type="button" data-page-indicator aria-label="Aller à une page" hidden>1 / —</button><div class="message" role="status"><p data-message>Chargement du tarif…</p><button type="button" data-retry hidden>Réessayer</button></div></div></dialog>`;
   document.body.append(host);
   const $=s=>shadow.querySelector(s),dialog=$('dialog'),stage=$('.stage'),stack=$('.pages-stack'),message=$('.message'),retry=$('[data-retry]'),status=$('.status'),tools=$('.tools');
   $('#pdf-title').textContent=String(title);
+  const printButton = $('[data-print]');
+  printButton.hidden = !portraitPrint;
+  let printFrame = null, preparingPrint = false;
   const priorOverflow=document.documentElement.style.overflow,priorBodyOverflow=document.body.style.overflow,priorHistory=history.state;
   const marker='lrf-pdf-'+Math.random().toString(36).slice(2);
   let historyAdded=false;
@@ -151,6 +187,7 @@ export async function showSecurePdf(blob, {title='Tarif professionnel',filename=
     $('[data-zoom]').textContent=Math.round(zoom*100)+' %';
     $('[data-page-indicator]').textContent=pageNumber+' / '+(pdf?.numPages||'—');$('[data-page-indicator]').hidden=!pdf;
     $('[data-download]').disabled=!blob||closed;
+    printButton.disabled=unavailable||preparingPrint;
     stage.classList.toggle('zoomed',zoom>1.05);
   }
   function announce(text,error=false){if(closed)return;message.hidden=false;$('[data-message]').textContent=text;retry.hidden=!error;}
@@ -173,6 +210,9 @@ export async function showSecurePdf(blob, {title='Tarif professionnel',filename=
     if(!records.length)return;
     const gutter=6,maxNatural=Math.max(...records.map(p=>p.naturalWidth));
     fitScale=Math.max(1,stage.clientWidth-gutter*2)/maxNatural;
+    if(portraitPrint && records.length===1 && stage.clientWidth>=768){
+      fitScale=Math.min(fitScale,Math.max(1,stage.clientHeight-2*gutter)/records[0].naturalHeight);
+    }
     const maxWidth=maxNatural*fitScale*zoom,width=Math.max(stage.clientWidth,maxWidth+gutter*2);
     let top=gutter;
     for(const p of records){
@@ -202,6 +242,7 @@ export async function showSecurePdf(blob, {title='Tarif professionnel',filename=
   function close({fromHistory=false}={}){
     if(closed)return;closed=true;++loadSequence;++renderSequence;++searchSequence;
     clearTimeout(resizeTimer);clearTimeout(renderTimer);renderTask?.cancel();destroyPdf();
+    printFrame?.remove();printFrame=null;
     if(downloadURL)URL.revokeObjectURL(downloadURL);downloadURL=null;blob=null;
     window.removeEventListener('popstate',onPop);window.removeEventListener('resize',onResize);
     dialog.close();host.remove();document.documentElement.style.overflow=priorOverflow;document.body.style.overflow=priorBodyOverflow;
@@ -321,6 +362,42 @@ export async function showSecurePdf(blob, {title='Tarif professionnel',filename=
     if(e.key==='+'||e.key==='='){e.preventDefault();setZoom(zoom+.25);}else if(e.key==='-'){e.preventDefault();setZoom(zoom-.25);}
     else if(e.key==='PageDown'||e.key==='PageUp'){e.preventDefault();stage.scrollTop+=(e.key==='PageDown'?1:-1)*stage.clientHeight*.9;}
   });
+  async function printPortrait() {
+    if (!portraitPrint || !pdf || closed || preparingPrint) return;
+    preparingPrint = true;
+    printButton.disabled = true;
+    printButton.textContent = 'Préparation…';
+    try {
+      if (!printFrame) {
+        printFrame = document.createElement('iframe');
+        printFrame.className = 'print-frame';
+        printFrame.title = 'Impression du tarif en A4 portrait';
+        printFrame.tabIndex = -1;
+        printFrame.setAttribute('aria-hidden', 'true');
+        dialog.append(printFrame);
+        await renderPortraitPrint(printFrame, pdf, title);
+      }
+      if (!closed) {
+        message.hidden = true;
+        printFrame.contentWindow.print();
+      }
+    } catch {
+      printFrame?.remove();
+      printFrame = null;
+      announce('Impossible de lancer l’impression. Réessayez ou téléchargez le PDF depuis les outils.');
+    } finally {
+      preparingPrint = false;
+      printButton.textContent = 'Imprimer';
+      printButton.disabled = !pdf || closed;
+    }
+  }
+  printButton.addEventListener('click', printPortrait);
+  dialog.addEventListener('keydown', event => {
+    if (portraitPrint && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+      event.preventDefault();
+      printPortrait();
+    }
+  });
   retry.addEventListener('click',()=>pdf?requestRender():load());
   $('[data-download]').addEventListener('click',()=>{if(closed||!blob)return;if(!downloadURL)downloadURL=URL.createObjectURL(blob);const link=document.createElement('a');link.href=downloadURL;link.download=String(filename).replace(/[\\/\u0000-\u001f]/g,'_');shadow.append(link);link.click();link.remove();});
   const normalize=text=>String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr');
@@ -360,5 +437,7 @@ export async function showSecurePdf(blob, {title='Tarif professionnel',filename=
       announce(error?.name==='PasswordException'?'Ce PDF est protégé par un mot de passe. Contactez votre agent.':error?.message?.startsWith('Ce navigateur')?error.message:'Le tarif n’a pas pu être affiché. Réessayez.',true);
     }
   }
-  controls();await load();return Object.freeze({close});
+  controls();await load();
+  if (printOnOpen) await printPortrait();
+  return Object.freeze({close});
 }

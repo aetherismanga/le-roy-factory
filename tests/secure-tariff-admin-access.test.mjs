@@ -70,6 +70,21 @@ for(const email of ['jerome@leroyfactory.fr','coryne@leroyfactory.fr'])test(emai
   assert.equal(h.order.filter(step=>step==='view-notice').length,1);
 });
 
+test('Elios offers portrait printing after authorization on both its open and direct-print links',async()=>{
+  const h=harness({session:{codeClient:'LRF-99998',departement:'34'}});
+  await h.open('elios-2026');
+  const direct=h.anchor();direct.dataset.tariffPrint='';
+  await h.window.openTestTariff(direct);
+  assert.equal(h.requests.length,2);
+  assert.deepEqual(h.viewers.map(({options})=>[options.portraitPrint,options.printOnOpen]),[[true,false],[true,true]]);
+  await h.open('view-2026');
+  assert.equal(h.viewers[2].options.portraitPrint,false);
+  const locked=h.anchor('elios-2026',{locked:true});locked.dataset.tariffPrint='';
+  await h.window.openTestTariff(locked);
+  assert.equal(h.requests.length,3);
+  assert.equal(h.viewers.length,3);
+});
+
 test('a Firebase agent takes precedence over a stale client session',async()=>{
   const h=harness({email:'jerome@leroyfactory.fr',session:{codeClient:'LRF-99998',departement:'34'}});
   await h.open();assert.deepEqual(h.requests[0].body,{tariffId:'elios-2026'});assert.equal(h.requests[0].headers.Authorization,'Bearer synthetic-firebase-token');assert.equal(h.viewers.length,1);

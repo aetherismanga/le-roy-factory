@@ -31,6 +31,9 @@
   <style>
     body,html{background:#fbf9f5;color:#1A2530}
     .pro-info-row{background:#F8F6F2;padding:.75rem 1rem;border-radius:4px;display:flex;justify-content:space-between;align-items:center;gap:1rem;border-left:3px solid #1A2530}
+    .pro-print-row{flex-wrap:wrap}
+    .pro-print-actions{display:flex;flex-wrap:wrap;gap:.45rem}
+    .pro-print-actions .btn{font-size:.75rem;padding:.4rem .8rem;white-space:nowrap}
     .pro-info-row.condition-row{border-left-color:#D4AF37}.pro-info-row.contact-row{border-left-color:#047857}
     .contact-link{color:#1A2530;font-weight:700;text-decoration:none}.contact-link:hover{color:#D4AF37;text-decoration:underline}
     .contact-person{padding:.25rem 0}.contact-person+.contact-person{border-top:1px solid #e6e0d5;margin-top:.45rem;padding-top:.55rem}.contact-role{font-weight:700}
@@ -96,7 +99,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
 
   <script>
     const partenairesTarifs=[
-      {nom:"Elios Ceramica",pays:"Italie",presentation:"Fabricant italien spécialisé dans les petits formats et la céramique décorative haut de gamme.",fichiers:[{titre:"Tarifs nets ELIOS du 20 octobre 2026",desc:"Prix nets HT. Plinthes à la pièce.",lien:"assets/pdf/elios2026.pdf",bouton:"Ouvrir le PDF"},{titre:"DYNASTY · tarifs nets par finition",desc:"Consultez les variantes et les finitions tarifées. Remise de 50 % réservée aux box d’exposition.",lien:"univers.html?partner=Elios%20Ceramica&search=Dynasty&open=1",bouton:"Voir Dynasty"},{titre:"Merchandising Elios 2027",desc:"PDF fabricant · 136 pages · présentoirs, panneaux, kits et outils d’exposition.",lien:"assets/pdf/elios-merchandising-2027.pdf",bouton:"Ouvrir le PDF"}],conditions:"",contacts:[{nom:"Ghislaine Lebreton",role:"Area Manager",email:"glebreton@eliosceramica.it",tel:"+39 348 248 36 50"},{nom:"Caterina Toni",role:"Commandes",email:"ctoni@eliosceramica.it",tel:"+39 0536 842481"}]},
+      {nom:"Elios Ceramica",pays:"Italie",presentation:"Fabricant italien spécialisé dans les petits formats et la céramique décorative haut de gamme.",fichiers:[{titre:"Tarifs nets ELIOS du 20 octobre 2026",desc:"A4 portrait · Prix nets HT. Plinthes à la pièce.",impressionPortrait:true,lien:"assets/pdf/elios2026.pdf",bouton:"Ouvrir le PDF"},{titre:"DYNASTY · tarifs nets par finition",desc:"Consultez les variantes et les finitions tarifées. Remise de 50 % réservée aux box d’exposition.",lien:"univers.html?partner=Elios%20Ceramica&search=Dynasty&open=1",bouton:"Voir Dynasty"},{titre:"Merchandising Elios 2027",desc:"PDF fabricant · 136 pages · présentoirs, panneaux, kits et outils d’exposition.",lien:"assets/pdf/elios-merchandising-2027.pdf",bouton:"Ouvrir le PDF"}],conditions:"",contacts:[{nom:"Ghislaine Lebreton",role:"Area Manager",email:"glebreton@eliosceramica.it",tel:"+39 348 248 36 50"},{nom:"Caterina Toni",role:"Commandes",email:"ctoni@eliosceramica.it",tel:"+39 0536 842481"}]},
       {nom:"Life Cerámica",pays:"Espagne",presentation:"Faïences et céramiques décoratives LIFE : collections et finitions 2026.",fichiers:[{titre:"Tarif LIFE 2026 · Document fabricant",desc:"Grille officielle transmise par Estela Martí : prix palette et picking, formats, collections et pièces spéciales. Nature des prix d’achat à confirmer auprès du fabricant. Accès réservé aux comptes LIFE autorisés.",lien:"assets/pdf/life-ceramica-2026-tarif-pro.pdf"}],conditions:"Tarif usine 2026 : prix palette et picking, modalités commerciales à confirmer.",contacts:[{nom:"Estela Martí",role:"Export Manager",email:"estela@lifeceramica.com",tel:""}]},
       {nom:"View Ceramica",pays:"Italie",presentation:"Design contemporain et solutions céramiques innovantes pour les professionnels exigeants.",fichiers:[{titre:"Grille Tarifaire 2026",desc:"Prix nets de la grille VIEW : majoration de 5 % à appliquer. Les lots et les promotions sont exclus.",lien:"assets/pdf/view2026.pdf"}],conditions:"",contacts:[{nom:"Alessio Garetti",role:"Area Manager",email:"alessio@viewceramiche.com",tel:"+39 345 384 5024"},{nom:"Maura",role:"Commandes",email:"maura@viewceramiche.com",tel:"+39 0536 80 80 29"}]},
       {nom:"La Fenice",pays:"Italie",presentation:"Tradition et modernité italienne au service de l'architecture intérieure.",fichiers:[{titre:"Prix nets France 2027",desc:"Grille de décembre 2026, nouveautés Cersaie incluses. Prix toutes quantités et prix stock au-delà de 5 palettes.",lien:"assets/pdf/lafenice2027.pdf",bouton:"Ouvrir le PDF"}],conditions:"Surcharge énergie et matières premières de 7 % en pied de facture. Elle s’applique aux commandes enregistrées à partir du 1er décembre 2026 et à toute commande enlevée après le 31 décembre 2026, même enregistrée avant le 1er décembre.",contacts:[]},
@@ -115,6 +118,13 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
       {nom:"Bilt",pays:"International",presentation:"Croisillons autonivelants et accessoires de pose professionnels.",fichiers:[{titre:"Grille Tarifaire",desc:"Systèmes de nivellement et accessoires.",lien:"assets/pdf/bilt.pdf"}],conditions:"",contacts:[]}
     ];
 
+    function renderTariffRow(file){
+      const openLink = `<a href="${file.lien}" target="_blank" rel="noopener" class="btn btn-outline" style="font-size:.75rem;padding:.4rem .8rem;white-space:nowrap">${file.bouton||'Tarifs'}</a>`;
+      const actions = file.impressionPortrait
+        ? `<div class="pro-print-actions">${openLink}<a href="${file.lien}" data-tariff-print class="btn btn-outline" aria-label="Imprimer le tarif Elios en A4 portrait">Imprimer</a></div>`
+        : openLink;
+      return `<div class="pro-info-row${file.impressionPortrait ? ' pro-print-row' : ''}"><div><strong style="display:block;font-size:.85rem;color:#1A2530">${file.titre}</strong><span style="font-size:.75rem;color:#666">${file.desc}</span></div>${actions}</div>`;
+    }
     function renderTarifs(){
       const grid=document.getElementById('grid-tarifs');
       grid.innerHTML=partenairesTarifs.map(fab=>{
@@ -123,12 +133,12 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         const logoStyle=logoFile?`background-image:url('${n.includes('saxso')?'assets/img/'+logoFile:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/'+logoFile}');`:'';
         const contacts=(fab.contacts||[]).filter(c=>c.nom&&(c.email||c.tel));
         const contactRow=contacts.length?`<div class="pro-info-row contact-row"><div style="width:100%"><strong style="display:block;font-size:.85rem;color:#1A2530;margin-bottom:.25rem">Contacts usine</strong>${contacts.map(c=>`<div class="contact-person"><strong>${c.nom}</strong>${c.role?` — <span class="contact-role">${c.role}</span>`:''}${c.email?`<br><a href="mailto:${c.email}" class="contact-link">✉ ${c.email}</a>`:''}${c.tel?`<br><a href="tel:${c.tel.replace(/[^+\d]/g,'')}" class="contact-link">☎ ${c.tel}</a>`:''}</div>`).join('')}</div></div>`:'';
-        return `<div ${n === 'saxso' ? 'id="saxso"' : n === 'elios ceramica' ? 'id="elios"' : ''} class="card-premium" style="padding:2rem;display:flex;flex-direction:column;justify-content:space-between;position:relative;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:18px;box-shadow:0 4px 20px rgba(0,0,0,.03)"><div style="position:absolute;top:1.5rem;right:1.5rem;width:110px;height:50px;${logoStyle}background-repeat:no-repeat;background-position:right top;background-size:contain;pointer-events:none"></div><div style="padding-right:90px"><span style="font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:#708273;font-weight:600">${fab.pays}</span><h3 style="font-size:1.25rem;margin:.5rem 0 1rem;color:#1A2530">${fab.nom}</h3><p style="font-size:.9rem;color:#555;margin-bottom:1.5rem">${fab.presentation}</p></div><div style="display:flex;flex-direction:column;gap:.75rem">${n==='elios ceramica'?'<p class="pro-info-row">'+ 'Taxe énergétique en sus des tarifs : actuellement 1,20 €/m² pour les carreaux de 10 mm d’épaisseur.' +'</p>':''}${fab.fichiers.map(file=>`<div class="pro-info-row"><div><strong style="display:block;font-size:.85rem;color:#1A2530">${file.titre}</strong><span style="font-size:.75rem;color:#666">${file.desc}</span></div><a href="${file.lien}" target="_blank" rel="noopener" class="btn btn-outline" style="font-size:.75rem;padding:.4rem .8rem;white-space:nowrap">${file.bouton||'Tarifs'}</a></div>`).join('')}<div class="pro-info-row condition-row"><div><strong style="display:block;font-size:.85rem;color:#1A2530">Conditions</strong>${fab.conditionsListe?`<ul class="pro-conditions-list">${fab.conditionsListe.map(condition=>`<li>${condition}</li>`).join('')}</ul>`:`<span style="font-size:.78rem;color:#444">${fab.conditions}</span>`}</div></div>${contactRow}</div></div>`;
+        return `<div ${n === 'saxso' ? 'id="saxso"' : n === 'elios ceramica' ? 'id="elios"' : ''} class="card-premium" style="padding:2rem;display:flex;flex-direction:column;justify-content:space-between;position:relative;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:18px;box-shadow:0 4px 20px rgba(0,0,0,.03)"><div style="position:absolute;top:1.5rem;right:1.5rem;width:110px;height:50px;${logoStyle}background-repeat:no-repeat;background-position:right top;background-size:contain;pointer-events:none"></div><div style="padding-right:90px"><span style="font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:#708273;font-weight:600">${fab.pays}</span><h3 style="font-size:1.25rem;margin:.5rem 0 1rem;color:#1A2530">${fab.nom}</h3><p style="font-size:.9rem;color:#555;margin-bottom:1.5rem">${fab.presentation}</p></div><div style="display:flex;flex-direction:column;gap:.75rem">${n==='elios ceramica'?'<p class="pro-info-row">'+ 'Taxe énergétique en sus des tarifs : actuellement 1,20 €/m² pour les carreaux de 10 mm d’épaisseur.' +'</p>':''}${fab.fichiers.map(renderTariffRow).join('')}<div class="pro-info-row condition-row"><div><strong style="display:block;font-size:.85rem;color:#1A2530">Conditions</strong>${fab.conditionsListe?`<ul class="pro-conditions-list">${fab.conditionsListe.map(condition=>`<li>${condition}</li>`).join('')}</ul>`:`<span style="font-size:.78rem;color:#444">${fab.conditions}</span>`}</div></div>${contactRow}</div></div>`;
       }).join('');
     }
-    if (location.hash === '#saxso') {
+    if (['#saxso', '#elios'].includes(location.hash)) {
       const observer = new MutationObserver(() => {
-        const card = document.getElementById('saxso');
+        const card = document.getElementById(location.hash.slice(1));
         if (card && card.getClientRects().length) {
           card.scrollIntoView({block:'start'});
           observer.disconnect();
@@ -140,7 +150,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
   </script>
   <script defer src="assets/js/pecchioli-access.js?v=20261101-pecchioli1"></script>
   <script defer src="assets/js/bulbo-access.js?v=20261101-bulbo1"></script>
-  <script id="lrf-secure-tariff-links" defer src="assets/js/secure-tariff-links.js?v=20261201-fenice"></script>
+  <script id="lrf-secure-tariff-links" defer src="assets/js/secure-tariff-links.js?v=20261203-elios-print"></script>
   <script src="assets/js/app.js?v=20261107-bathroom-group2"></script>
 <script type="module" src="assets/js/agent-tariffs.js?v=20261101-compact1"></script>
 <script type="module" src="assets/js/elios-samples-entry.js?v=20261112-1"></script>
