@@ -67,7 +67,7 @@
   </style>
   <link rel="stylesheet" href="assets/css/crm-sidebar-sage.css?v=20260918-sage-global1">
   <link rel="stylesheet" href="assets/css/crm-apple-forms.css?v=20261113-save1">
-  <link rel="stylesheet" href="assets/css/crm-elios-turnover.css?v=20261126-elios-search">
+  <link rel="stylesheet" href="assets/css/crm-elios-turnover.css?v=20261203-client-ca">
   <script defer src="assets/js/crm-form-viewport.js?v=20261113-save1"></script>
 </head>
 <body class="crm-body">
@@ -217,7 +217,7 @@
         <h2 id="modal-title">Fiche Client / Prospect</h2>
         <span id="modal-status-badge" class="badge badge-client">Client</span>
       </div>
-      <section id="elios-client-turnover" aria-live="polite" hidden></section>
+      <section id="elios-client-turnover" hidden></section>
 
       <form id="client-form">
         <div class="modal-grid-edit">
@@ -322,7 +322,7 @@
     import { db, auth, verifiedAgentProfile } from "./assets/js/firebase.js";
     import "./assets/js/client-facade.js?v=20261105-audit2";
     import "./assets/js/crm-moovago.js?v=20261125-contacts5";
-    import "./assets/js/crm-ui-modern.js?v=20261125-contacts4";
+    import "./assets/js/crm-ui-modern.js?v=20261203-client-ca";
     import "./assets/js/crm-client-enhancements.js?v=20261202-client-pricing1";
     import "./assets/js/client-direct-email.js?v=20261106-crm-unified2";
     import "./assets/js/crm-client-partner-access.js?v=20261119-partners1";
@@ -331,8 +331,9 @@
     import { active as isActiveClient } from "./assets/js/crm-client-integrity-core.mjs?v=20261105-audit1";
     import { clientFollowup, matchesFollowup, portfolioType } from "./assets/js/client-activity-core.mjs?v=20261120-suivi1";
     import { cloneExtra } from "./assets/js/crm-extra-save-core.mjs";
-    import { loadEliosCrmRevenue } from "./assets/js/elios-crm-revenue.js?v=20261126-elios-sales";
-    import { eliosClientMetric, eliosClientDetails, eliosLinkedSearch, eliosUnmatchedSearch } from "./assets/js/elios-crm-revenue-ui.js?v=20261126-elios-search2";
+    import { loadEliosCrmRevenue } from "./assets/js/elios-crm-revenue.js?v=20261203-client-ca";
+    import { eliosClientMetric, eliosLinkedSearch, eliosUnmatchedSearch } from "./assets/js/elios-crm-revenue-ui.js?v=20261126-elios-search2";
+    import { mountClientTurnover } from "./assets/js/crm-client-turnover-ui.js?v=20261203-client-ca";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
     import { collection, doc, setDoc, getDocs, runTransaction, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
@@ -348,7 +349,11 @@
       });
       if (!profile) return;
       await integrityReady;
+      if (auth.currentUser?.uid !== profile.uid) return;
       const currentAgent = profile.name;
+      const salesAgent = profile.uid;
+      const clientTurnover = mountClientTurnover(document.getElementById("elios-client-turnover"));
+      let turnoverData, turnoverLoading, turnoverError = false;
       document.getElementById("user-greeting").textContent = `Connecté en tant que ${currentAgent}`;
       document.getElementById("cr-author-input").value = currentAgent;
 
@@ -537,11 +542,22 @@
         requestAnimationFrame(resetEditorScroll);
       }
 
-      function renderClientEliosSales() {
-        const slot = document.getElementById("elios-client-turnover");
+      function renderClientRevenue() {
         const id = modal.dataset.clientId;
-        slot.hidden = !id || modal.style.display === "none";
-        slot.innerHTML = slot.hidden ? "" : eliosSalesReady ? eliosClientDetails(eliosSales,id) : "<p>Chargement de l’arrêté Elios…</p>";
+        const client = modal.style.display !== 'none' && id && salesAgent && auth.currentUser?.uid === salesAgent
+          ? clientsData.find(item => item.id === id) : null;
+        if (!client) { clientTurnover.update(); return; }
+        if (!turnoverData && !turnoverError) {
+          turnoverLoading ??= import('./assets/js/crm-client-turnover-data.mjs?v=20261203-client-ca')
+            .then(module => { turnoverData = module; })
+            .catch(error => { turnoverError = true; console.warn('Chargement des relevés par usine',error); })
+            .finally(renderClientRevenue);
+        }
+        const pending = !turnoverError && (!eliosSalesReady || !turnoverData);
+        const data = pending || turnoverError ? [] : turnoverData.clientTurnoverSources(client,{
+          eliosReport:eliosSales,clients:clientsData,mappings:eliosSales?.mappings
+        });
+        clientTurnover.update({clientId:id,data,aggregate:turnoverData?.clientTurnoverTotal(data),pending,unavailable:turnoverError});
       }
 
       function closeModal() {
@@ -907,20 +923,20 @@
             if (slot) slot.innerHTML = eliosClientMetric(eliosSales,row.dataset.clientId);
           }
         }
-        renderClientEliosSales();
+        renderClientRevenue();
       }
-      window.addEventListener("lrf-client-opened", renderClientEliosSales);
-      window.addEventListener("lrf-client-closed", renderClientEliosSales);
+      window.addEventListener("lrf-client-opened", renderClientRevenue);
+      window.addEventListener("lrf-client-closed", renderClientRevenue);
       async function refreshEliosSales() {
         const request = ++eliosSalesRequest;
         const uid = auth.currentUser?.uid;
+        if (!uid || uid !== salesAgent) return;
         const report = await loadEliosCrmRevenue({clients:clientsData}).catch(() => null);
         if (request !== eliosSalesRequest || auth.currentUser?.uid !== uid) return;
         eliosSales = report;
         eliosSalesReady = true;
         showEliosSales();
       }
-      const salesAgent = auth.currentUser?.uid;
       onAuthStateChanged(auth,user => {
         if (user?.uid === salesAgent) return;
         eliosSalesRequest++;

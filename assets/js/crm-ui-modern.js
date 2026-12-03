@@ -157,7 +157,9 @@ function buildShell(){
   const modal=document.getElementById("client-modal"),content=modal?.querySelector(".modal-content"),form=document.getElementById("client-form"),header=modal?.querySelector(".modal-header");
   if(!modal||!content||!form||!header)return;
   if(!document.getElementById("lrf-client-summary")){
-    const summary=document.createElement("div");summary.id="lrf-client-summary";summary.className="lrf-client-summary";header.insertAdjacentElement("afterend",summary);
+    const summary=document.createElement("div");summary.id="lrf-client-summary";summary.className="lrf-client-summary";
+    const anchor=document.getElementById("elios-client-turnover")||header;
+    anchor.insertAdjacentElement("afterend",summary);
   }
   if(!document.getElementById("lrf-client-tabs")){
     const tabs=document.createElement("nav");tabs.id="lrf-client-tabs";tabs.className="lrf-tabs";tabs.innerHTML=`

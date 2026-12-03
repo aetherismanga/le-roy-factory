@@ -27,5 +27,5 @@ export async function loadEliosCrmRevenue({clients} = {}) {
   }
   const [population,mappings] = await Promise.all([clients || sources.clients,sources.mappings]);
   if (auth.currentUser?.uid !== uid) return null;
-  return {...sales,...reconcileEliosCrmSales(sales.rows,population,mappings),uid};
+  return {...sales,...reconcileEliosCrmSales(sales.rows,population,mappings),mappings,uid};
 }
