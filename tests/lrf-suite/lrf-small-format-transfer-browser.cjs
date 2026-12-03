@@ -2,19 +2,20 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium}=require('playwright');
+const {responseFor:anonymousCommercial}=require('./anonymous-commercial-fixture.cjs');
 
 const root=path.resolve(__dirname,'../..');
 const dist=path.join(root,'studio-one/dist');
 const site='https://leroyfactory.fr';
 const studio='https://studio-one-beta-test-v2.vercel.app';
+const endpoint='https://us-central1-le-roy-factory.cloudfunctions.net/eliosSamples';
 const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};
 
-const host=`<!doctype html><meta charset="utf-8"><iframe style="width:100%;height:940px;border:0" id="box" src="${studio}/elios-box.html"></iframe><script>
-const box=document.querySelector('#box').contentWindow;
+const host=`<!doctype html><meta charset="utf-8"><style>body{margin:0}iframe{border:0;width:100vw;height:100vh}</style><iframe id="box" src="${studio}/elios-box.html"></iframe><script>
 addEventListener('message',event=>{
- if(event.origin!=='${studio}'||event.source!==box)return;
- if(event.data?.type==='lrf-elios-box-session-needed'||event.data?.type==='lrf-configurator-session-needed')box.postMessage({type:'lrf-configurator-session',sessionToken:'small-formats-fixture'},'${studio}');
- if(event.data?.type==='lrf-elios-box-ready')box.postMessage({type:'lrf-elios-box-load',bridgeId:'small-formats-qa',fresh:true},'${studio}');
+ if(event.origin!=='${studio}'||event.source!==document.querySelector('iframe').contentWindow)return;
+ if(event.data?.type==='lrf-configurator-session-needed')event.source.postMessage({type:'lrf-configurator-session',sessionToken:'small-formats-fixture'},'${studio}');
+ if(event.data?.type==='lrf-elios-box-ready')event.source.postMessage({type:'lrf-elios-box-load',bridgeId:'small-formats-qa',targetClientId:'fixture',fresh:true},'${studio}');
 });</script>`;
 
 function read(dir,relative){
@@ -28,26 +29,33 @@ function read(dir,relative){
  try{
   const context=await browser.newContext({viewport:{width:1440,height:960},acceptDownloads:true});
   await context.addInitScript(()=>{
-   window.__LRF_STANDALONE_PREVIEW__=true;
-   localStorage.setItem('studio-one-render-quality','fluid');
+   if(location.pathname==='/atelier.html'){
+    window.__LRF_STANDALONE_PREVIEW__=true;
+    localStorage.setItem('studio-one-render-quality','fluid');
+   }
   });
   await context.route('**/*',async route=>{
    const url=new URL(route.request().url()),headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*'};
    if(url.origin===site&&url.pathname==='/qa-box-transfers')return route.fulfill({body:host,contentType:'text/html',headers});
-   if(url.pathname==='/eliosSamples'){
+   if(url.href===endpoint){
     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-    return route.fulfill({json:{success:true,customer:{societe:'Fixture'},quote:{subtotalHT:123.45,incomplete:false}},headers});
+    const request=route.request().postDataJSON();
+    return route.fulfill({json:{success:true,customer:{societe:'Fixture'},quote:{subtotalHT:123.45,incomplete:false,rows:request.items||[]}},headers});
    }
-   if(url.pathname.startsWith('/api/'))return route.fulfill({status:401,json:{success:false},headers});
-   const dir=url.origin===studio?dist:url.origin===site?root:null;
-   const asset=dir&&read(dir,decodeURIComponent(url.pathname));
+   const pathname=decodeURIComponent(url.pathname);
+   const commercial=anonymousCommercial(route.request().method(),pathname,route.request().postData());
+   if(url.origin===studio&&commercial)return route.fulfill(commercial);
+   const asset=url.origin===studio?read(dist,pathname):url.origin===site?
+    read(root,pathname)||(pathname.startsWith('/review-studio/assets/')?read(dist,pathname.slice('/review-studio'.length)):null):null;
    return asset?route.fulfill({...asset,headers}):route.abort();
   });
   const page=await context.newPage();
   page.setDefaultTimeout(45000);
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto(site+'/qa-box-transfers');
   const box=page.frameLocator('#box'),guide=box.locator('#elios-box-setup');
-  await guide.getByRole('heading',{name:'Les dimensions de votre box'}).waitFor({timeout:90000});
+  try{await guide.getByRole('heading',{name:'Les dimensions de votre box'}).waitFor({timeout:40000});}
+  catch(error){const body=await box.locator('body').evaluate(node=>node.innerText.slice(0,600));throw Error(body+' '+errors.join(' | '),{cause:error});}
   await guide.getByRole('button',{name:'1 mur',exact:true}).click();
   await guide.getByRole('radio',{name:'Sans sol'}).check();
   await guide.locator('[data-next]').click();
@@ -78,7 +86,7 @@ function read(dir,relative){
 
   const workshop=await context.newPage();workshop.setDefaultTimeout(45000);
   await workshop.goto(studio+'/atelier.html?standalone=1');
-  await workshop.waitForFunction(()=>window.studioOnePrototype?.exportProject);
+  await workshop.waitForFunction(()=>window.studioOnePrototype?.getState().ready);
   await workshop.waitForFunction(()=>!document.querySelector('.randal-workshop-check'));
   const project=()=>workshop.evaluate(()=>studioOnePrototype.exportProject());
   const prior=await project();

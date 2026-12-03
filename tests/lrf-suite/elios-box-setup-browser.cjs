@@ -77,12 +77,15 @@ let browser,page;const checks=[],errors=[],quotes=[],missingMedia=new Set();
    assert(await frame.locator('#room-calepinage-wall').isVisible());
    await placement.click();
    await frame.locator('.workspace-nav [data-workspace=finishes]').click();
+   let columnId;
    for(const width of [1440,390]){
     await page.setViewportSize({width,height:width===390?844:1000});
-    await frame.locator('body').evaluate(()=>studioOnePrototype.handleObjectTap({editTarget:'wall:0'}));
-    await frame.locator('#context-add-zone').click();
+    await frame.locator('body').evaluate((body,target)=>studioOnePrototype.handleObjectTap({editTarget:target}),columnId?'zone:'+columnId:'wall:0');
+    if(!columnId)await frame.locator('#context-add-zone').click();
     const zone=frame.locator(width===390?'#renovation-dialog':'#tile-zone-editor'),main=zone.locator('.eb-zone-fields');
     await main.waitFor();
+    if(width===1440){columnId=await zone.getAttribute('data-zone-id');assert(columnId);}
+    assert.equal(await zone.evaluate(el=>el.parentElement.id),'settings');
     const fields=await main.evaluate(grid=>{
      const area=grid.getBoundingClientRect();
      return Array.from(grid.querySelectorAll('label.eb-zone-full')).map(label=>{
@@ -96,7 +99,7 @@ let browser,page;const checks=[],errors=[],quotes=[],missingMedia=new Set();
     assert.equal(await zone.locator('[name=profile-left]').isVisible(),false);
     const color=main.locator('[data-zone-visual="color"]');
     await color.locator('[data-visual-choice-trigger]').click();
-    const choice=frame.locator('[data-visual-choice-value="francese"]');
+    const choice=frame.locator('[data-visual-choice-value='+JSON.stringify(width===390?'leccese':'francese')+']');
     if(width===1440)await choice.hover();
     await choice.click();
     assert.equal(await frame.locator('[data-visual-hover]').count(),0);
