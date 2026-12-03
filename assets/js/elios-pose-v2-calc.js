@@ -12,6 +12,7 @@ function rows(){
  if(state.group==='small'){
   const palette=S.smallRows?.();if(palette!==undefined)return palette;
   const f=S.small(),c=S.smallChoice();
+  if(f===D.dust)throw Error('Choisissez une composition Dust pour calculer ses finitions.');
   return [{share:100,series:f.series,color:c.color,key:f.format,label:f.formatLabel,pcs:f.pcs,boxM2:f.boxM2,ref:c.ref,finish:''}];
  }
  if(state.group==='segmento')return S.segmentoRows();
@@ -23,7 +24,7 @@ function rows(){
   return {share,series:D.sedimentiSelected.series,color,...format,finish:'Selected · R10 · 8,5 mm'};
  });
 }
-function tariff(r){const api=window.LRF_INSPIRATIONS_PRICING;if(!api?.getPrice)return {unavailable:true};const exact=window.LRF_AGENT_TARIFFS?.eliosSkuPrice(r.ref);const p=Number.isFinite(exact?.amount)?exact:api.getPrice('elios-ceramica',{slug:S.productSlugs[r.series]||S.slug(r.series),finishes:[r.finish||'']},r.key||r.label);return !p||p.locked||p.unavailable||!Number.isFinite(Number(p.amount))?{unavailable:true,locked:!!p?.locked}:{amount:Number(p.amount),unit:p.unit||'net/m²',label:p.label||''};}
+function tariff(r){const api=window.LRF_INSPIRATIONS_PRICING;if(!api?.getPrice)return {unavailable:true};const exact=window.LRF_AGENT_TARIFFS?.eliosSkuPrice(r.ref);const p=Number.isFinite(exact?.amount)?exact:r.series==='Dust'?null:api.getPrice('elios-ceramica',{slug:S.productSlugs[r.series]||S.slug(r.series),finishes:[r.finish||'']},r.key||r.label);return !p||p.locked||p.unavailable||!Number.isFinite(Number(p.amount))?{unavailable:true,locked:!!p?.locked}:{amount:Number(p.amount),unit:p.unit||'net/m²',label:p.label||''};}
 function lineTotal(r,p){if(!p||p.unavailable)return null;const u=String(p.unit||'').toLowerCase();if(u.includes('m²')||u.includes('m2')||u.includes('/mq'))return r.ordered*p.amount;if(u.includes('pièce')||u.includes('piece'))return r.pieces*p.amount;return null;}
 function unavailable(message){
  state.last=null;const order=$('#ep-order');if(order){order.disabled=true;order.title=message;}
@@ -53,7 +54,7 @@ S.calculate=()=>{
   }
   // Merge every colour/slot using the same SKU before rounding whole boxes.
   for(const r of grouped){
-   r.boxes=Math.max(1,Math.ceil((r.need-1e-9)/r.boxM2));r.ordered=r.boxes*r.boxM2;r.surplus=r.ordered-r.need;r.pieces=r.boxes*r.pcs;
+   r.boxes=Math.max(1,Math.ceil((r.need-1e-9)/r.boxM2));r.ordered=r.boxes*r.boxM2;r.surplus=Math.max(0,r.ordered-r.need);r.pieces=r.boxes*r.pcs;
    if(!Number.isSafeInteger(r.boxes)||!Number.isSafeInteger(r.pieces)||!Number.isFinite(r.ordered))throw Error('La quantité demandée est trop élevée.');
    r.price=tariff(r);r.lineTotal=lineTotal(r,r.price);
   }

@@ -20,6 +20,7 @@ on:
           - elios-samples
           - elios-merchandising-stone-icon
           - elios-configurators
+          - elios-pose-order
           - elios-tariffs
           - client-pricing
 
@@ -64,7 +65,7 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Verify existing Elios agent roles before activation
-        if: (inputs.function_group == 'elios-merchandising-stone-icon' || inputs.function_group == 'elios-samples' || inputs.function_group == 'elios-configurators' || inputs.function_group == 'elios-tariffs' || inputs.function_group == 'client-pricing')
+        if: (inputs.function_group == 'elios-merchandising-stone-icon' || inputs.function_group == 'elios-samples' || inputs.function_group == 'elios-configurators' || inputs.function_group == 'elios-pose-order' || inputs.function_group == 'elios-tariffs' || inputs.function_group == 'client-pricing')
         working-directory: functions
         run: |
           node - <<'JS'
@@ -91,6 +92,7 @@ jobs:
           node --test test/fenice-request.test.cjs
           node --test test/biopietra-request.test.cjs
           node --test test/elios-samples.test.cjs test/elios-expo-budget.test.cjs
+          node --test test/elios-pose-order-data.test.cjs
           node --test test/cerastone-request.test.cjs
           node --test test/bulbo-tariff.test.cjs test/saxso-tariff.test.cjs
           node --test test/opal-catalog.test.cjs
@@ -149,6 +151,8 @@ jobs:
               target='functions:biltOrder,functions:biltDecision,functions:biltAutoReleaseSweep'
           if os.environ['FUNCTION_GROUP']=='elios-configurators':
               target='functions:eliosSamples,functions:planPoseApplication,functions:neobathAnimaApplication'
+          if os.environ['FUNCTION_GROUP']=='elios-pose-order':
+              target='functions:eliosPoseOrder'
           if os.environ['FUNCTION_GROUP']=='elios-samples':
               target='functions:eliosSamples,functions:eliosExpoBudget'
           if os.environ['FUNCTION_GROUP']=='elios-merchandising-stone-icon':

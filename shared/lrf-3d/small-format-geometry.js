@@ -108,7 +108,7 @@
     const partAreas=[0,0,0,0],pad=Math.ceil(long/short)+1;
     for(let row=-1;row<rows+1;row++)for(let col=-pad;col<columns+pad;col++)for(let direction=0;direction<2;direction++){
       const tile=chevronTile(short,long,variant,col,row,direction);
-      if(row>=0&&row<rows&&col>=0&&col<columns)partAreas[tile.role]+=long*short;
+      if(row>=0&&row<rows&&col>=0&&col<columns)partAreas[tile.role]=(partAreas[tile.role]||0)+long*short;
       tiles.push(tile);
     }
     return {width,height,tiles,partAreas};
@@ -154,7 +154,7 @@
 
   function shares(geometry) {
     const areas=geometry.partAreas||[0,0,0,0];
-    if(!geometry.partAreas)for(const tile of geometry.tiles)areas[tile.role]+=tile.width*tile.height;
+    if(!geometry.partAreas)for(const tile of geometry.tiles)areas[tile.role]=(areas[tile.role]||0)+tile.width*tile.height;
     const sum=geometry.width*geometry.height;
     if(!(sum>0)||Math.abs(areas.reduce((total,area)=>total+area,0)-sum)>sum*1e-8){
       throw Error('Le module de pose est incomplet.');

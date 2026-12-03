@@ -34,5 +34,12 @@ for(let index=0;index<11;index++){
  const suffix=String(index).padStart(2,'0');
  add(['04Q55'+suffix],.50,66);add(['04Q10'+suffix],.60,60);
 }
+// Dust: only the 5 × 20 wall tiles are used in monochrome layouts.
+// Take the SKU and its own carton from the stock catalogue; exclude Exa and trims.
+const {publicCollection}=require('./elios-catalog');
+for(const tile of publicCollection('dust').rows){
+ if(tile.kind==='Carreau' && /(?:^| )5 × 20 cm$/.test(tile.format))
+  add([tile.ref],tile.sqmBox,tile.pcsBox);
+}
 function get(ref){return M.get(String(ref||'').trim().toUpperCase())||null}
-module.exports={get,version:'20261202-elios-pose-couleurs-4'};
+module.exports={get,version:'20261203-elios-pose-dust-1'};

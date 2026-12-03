@@ -10,12 +10,12 @@
  function render(){
   previous();if(S.state.group!=='small')return;
   const family=S.small(),host=S.$('#ep-product-controls'),selected=S.smallChoice();
-  const panel=document.createElement('details');panel.className='ep-real-samples';panel.innerHTML='<summary>Voir les couleurs et leurs références</summary>';
+  const panel=document.createElement('details');panel.className='ep-real-samples';const dust=family===S.D.dust;panel.innerHTML=dust?'<summary>Voir les huit couleurs Dust</summary>':'<summary>Voir les couleurs et leurs références</summary>';
   const grid=document.createElement('div');grid.className='ep-real-samples-grid';
   for(const color of family.colors){
-   const source=window.LRF_ELIOS_SMALL_DESIGNS?.mediaFor(family,color.color)||S.tileSampleFor(family.series,color.color),button=document.createElement('button');button.type='button';button.dataset.sampleColor=color.color;button.setAttribute('aria-label',color.color+' · '+color.ref);button.setAttribute('aria-pressed',String(color.ref===selected?.ref));
+   const source=window.LRF_ELIOS_SMALL_DESIGNS?.mediaFor(family,color.color)||S.tileSampleFor(family.series,color.color),button=document.createElement('button');button.type='button';button.dataset.sampleColor=color.color;button.setAttribute('aria-label',dust?color.color:color.color+' · '+color.ref);button.setAttribute('aria-pressed',String(color.ref===selected?.ref));
    if(source){const img=document.createElement('img');img.src=source;img.alt='';img.loading='lazy';img.decoding='async';img.onerror=()=>{img.hidden=true;};button.append(img);}
-   const name=document.createElement('b'),reference=document.createElement('small');name.textContent=color.color;reference.textContent=color.ref;button.append(name,reference);button.onclick=()=>{S.state.smallColor=color.color;S.renderSelection();};grid.append(button);
+   const name=document.createElement('b'),reference=document.createElement('small');name.textContent=color.color;reference.textContent=color.ref;button.append(name);if(!dust)button.append(reference);button.onclick=()=>{S.state.smallColor=color.color;S.renderSelection();};grid.append(button);
   }
   panel.append(grid);host.append(panel);
  }

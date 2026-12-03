@@ -68,6 +68,32 @@ window.ELIOS_POSE_V1 = (() => {
     series:'Azuli Mood',format,formatLabel,pcs,boxM2,finish,
     colors:azuliColors.map((color,index)=>({color,ref:prefix+String(index).padStart(2,'0')}))
   }));
+  // Elios Dust, catalogue « Contemporary Ceramic Design », pp. 84–86 :
+  // références murales 5 × 20 et boîtages par finition ; le format Exa est distinct.
+  // Photos produit : eliosceramica.com/wp-content/uploads/2023/05/Dust_schema_<teinte>.jpg,
+  // extraites par référence (faces complètes horizontales), dans le même ordre que le catalogue.
+  const dustVariants = [
+    ['soft','Uni Soft (mat)',50,.50], ['gloss','Uni Gloss (brillant)',50,.50],
+    ['duna-soft','Duna Soft (mat)',44,.44], ['duna-gloss','Duna Gloss (brillant)',44,.44],
+    ['line-soft','Line Soft (mat)',44,.44], ['chevron-soft','Chevron Soft (mat)',44,.44]
+  ];
+  const dust = {
+    series:'Dust', format:'5x20', formatLabel:'5 × 20 cm',
+    colors:[
+      ['Terrae','03E5080','03E5081','03E5D80','03E5D81','03E5L80','03E5C80'],
+      ['Blush','03E5030','03E5031','03E5D30','03E5D31','03E5L30','03E5C30'],
+      ['Dove','03E5040','03E5041','03E5D40','03E5D41','03E5L40','03E5C40'],
+      ['Ice','03E5000','03E5001','03E5D00','03E5D01','03E5L00','03E5C00'],
+      ['Sage','03E5060','03E5061','03E5D60','03E5D61','03E5L60','03E5C60'],
+      ['Pine','03E5070','03E5071','03E5D70','03E5D71','03E5L70','03E5C70'],
+      ['Niagara','03E5050','03E5051','03E5D50','03E5D51','03E5L50','03E5C50'],
+      ['Ink','03E5090','03E5091','03E5D90','03E5D91','03E5L90','03E5C90']
+    ].map(([color,...refs])=>({
+      color,ref:refs[0],variants:dustVariants.map(([id,label,pcs,boxM2],index)=>({
+        id,label,ref:refs[index],pcs,boxM2,image:'assets/img/elios-pose-dust/'+color.toLowerCase()+'/'+id+'.webp'
+      }))
+    }))
+  };
   const segmento = {
     series:'Segmento', format:'15x15', formatLabel:'15 × 15 cm', pcs:46, boxM2:1.04,
     colors:[
@@ -160,6 +186,6 @@ window.ELIOS_POSE_V1 = (() => {
 
   return {
     version:'1.0.0', catalogue:'Elios Ceramica — Catalogue Général 2026',
-    modularOptions, tropical, domus, glow, golden, azuliMood, segmento, sedimentiSelected, patterns
+    modularOptions, tropical, domus, glow, golden, azuliMood, dust, segmento, sedimentiSelected, patterns
   };
 })();
