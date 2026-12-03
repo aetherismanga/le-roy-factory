@@ -41,6 +41,7 @@ let browser,page;const checks=[],errors=[],quotes=[],missingMedia=new Set();
  const choose=async p=>{for(const [field,value]of [['collection',p.collection],['color',p.colorId],['format',p.format],['reference',p.key]]){await panel.locator('[data-'+field+'] + [data-visual-choice] [data-visual-choice-trigger]').click();const popup=frame.locator('[data-visual-choice-popup]:visible');await popup.locator('[data-visual-choice-value='+JSON.stringify(value)+']').click();}};
  for(const count of [1,2,3]){
   if(count>1){await page.evaluate(count=>{window.bridgeId='qa-opening-'+count;window.loadBox({fresh:true});},count);await panel.getByRole('heading',{name:'Les dimensions de votre box',exact:true}).waitFor();}
+  await panel.getByLabel('Nom du projet',{exact:true}).fill('Box test · '+count+' pan(s)');
   await panel.getByRole('button',{name:count===1?'1 mur':count+' pans',exact:true}).click();
   await panel.locator('[name=width]').fill('260');await panel.locator('[name=depth]').fill('200');if(count===3)await panel.locator('[name=left]').fill('180');
   let p=await project();assert.equal(p.room.expoWalls.filter(w=>w.enabled).length,count);assert.equal(p.room.points[1][0],260);

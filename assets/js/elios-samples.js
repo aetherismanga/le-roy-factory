@@ -7,7 +7,7 @@ const config={apiKey:'AIzaSyA3iuK5Ua8kFccURSqLihLshHnhA4rm2is',authDomain:'le-ro
 const auth=getAuth(getApps().length?getApp():initializeApp(config));
 const $=s=>document.querySelector(s),frame=$('#es-box-frame'),state={mode:'vrac',limit:30,catalogue:null,items:[],box:null,customer:null,owner:'guest',installationRequested:false,quote:null,requestId:crypto.randomUUID(),reviewRevision:null,revision:0,details:null,prepared:null,removedItems:[]};
 let catalogueFlight=null,clientTurn=0,clientTimer=null,projectBusy=false,projectTurn=0,pendingDraft=null,saveProjectContext=null,deleteProjectContext=null;
-let agent=null,identityTurn=0,boxDraft=null,boxSession=null,draftWrites=Promise.resolve(),sendPending=false,quoteTurn=0,merchChoices=[],merchPickedKey=null;
+let agent=null,identityTurn=0,boxDraft=null,boxSession=null,draftWrites=Promise.resolve(),archiveWrites=Promise.resolve(),sendPending=false,quoteTurn=0,merchChoices=[],merchPickedKey=null;
 const storageKey=()=>selectionStorageKey(state.owner);
 const allItems=()=>combinedSampleLines([...state.items,...(state.box?.items||[])]);
 const hasBox=()=>allItems().some(item=>item.type==='box');
@@ -28,7 +28,9 @@ function renderRestorationWarning(){
 }
 $('#es-dismiss-restoration').onclick=()=>{state.removedItems=[];renderRestorationWarning();persist();};
 function saveDraft(project,metadata={}){
- const owner=state.owner,session=boxSession,title=String(metadata.title||session?.projectTitle||project.title||'Mon box expo').slice(0,100),record={id:boxDraftKey(owner),owner,project:{...project,title},title,projectId:metadata.projectId??(session?session.projectId:state.draft?.projectId)??null,sourceBoxId:metadata.sourceBoxId??(session?session.sourceBoxId:state.draft?.sourceBoxId)??null,updatedAt:new Date().toISOString()};
+ const owner=state.owner,session=boxSession;
+ const projectTitle=String(metadata.title??project.title??session?.projectTitle??'').slice(0,100),title=projectTitle||'Mon box expo';
+ const record={id:boxDraftKey(owner),owner,project:{...project,title:projectTitle},title,projectId:metadata.projectId??(session?session.projectId:state.draft?.projectId)??null,sourceBoxId:metadata.sourceBoxId??(session?session.sourceBoxId:state.draft?.sourceBoxId)??null,...(typeof metadata.dirty==='boolean'?{dirty:metadata.dirty}:{}),updatedAt:new Date().toISOString()};
  state.draft=record;$('#es-save-box-draft').textContent='Sauvegarder';renderDraftButton();draftWrites=draftWrites.catch(()=>{}).then(()=>boxStore('put',record.id,record)).then(()=>record).catch(()=>{if(state.owner===owner)projectStatus('Le brouillon n’a pas pu être sauvegardé. Sauvegardez le projet avant de quitter.');return null;});return draftWrites;
 }
 function renderDraftButton(){const current=!!(state.draft?.project||state.box?.project);$('#es-open-box').textContent=current?'Reprendre mon box expo':'Créer mon box expo';$('#es-save-box-project').disabled=projectBusy||!current;$('#es-new-box').disabled=projectBusy;$('#es-new-box').hidden=!current;$('#es-box-projects').disabled=projectBusy;}
@@ -45,7 +47,7 @@ function renderProjects(){
  for(const record of records){
   const card=document.createElement('article');card.className='es-project-card';const date=record.updatedAt?new Date(record.updatedAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'',walls=record.project.room?.expoWalls?.filter(w=>w.enabled).length;
   card.innerHTML=`${record.visual?`<img src="${esc(record.visual)}" alt="Aperçu du box" loading="lazy">`:''}<div><h3>${esc(record.title||record.project.title||'Mon box expo')}</h3><p>${record.isDraft?'Brouillon en cours':record.project.room?.expoComplete?'Projet sauvegardé':'Projet en cours · sauvegardé'}${walls?' · '+walls+' pan(s)':''}${date?' · '+esc(date):''}</p><div class="es-box-project-actions"><button type="button" class="es-button es-primary" data-open>Reprendre</button><button type="button" class="es-button es-danger" data-delete>Supprimer</button></div></div>`;
-  card.querySelector('[data-open]').onclick=()=>runProjectAction(async()=>{const active=record.id===state.draft?.projectId,project=active?state.draft.project:record.project;if(!record.isDraft&&!active)await preserveCurrentProject();$('#es-projects-dialog').close();await openBox({project,projectId:record.kind==='saved-box'?record.id:record.projectId||null,sourceBoxId:record.kind==='saved-box'?record.sourceBoxId:record.isDraft?record.sourceBoxId:record.id});});
+  card.querySelector('[data-open]').onclick=()=>runProjectAction(async()=>{const active=record.id===state.draft?.projectId,project=active?state.draft.project:record.project;if(!record.isDraft&&!active&&!await confirmChangingBox('Les modifications non sauvegardées seront perdues si vous ouvrez un autre box. Continuer ?'))return;$('#es-projects-dialog').close();await openBox({project,projectId:record.kind==='saved-box'?record.id:record.projectId||null,sourceBoxId:record.kind==='saved-box'?record.sourceBoxId:record.isDraft?record.sourceBoxId:record.id});});
   card.querySelector('[data-delete]').onclick=()=>{deleteProjectContext={owner:state.owner,record};$('#es-project-delete-name').textContent=record.title||record.project.title||'Mon box expo';$('#es-project-delete-status').textContent='';$('#es-project-delete-dialog').showModal();};host.append(card);
  }
  $('#es-project-list-status').textContent=records.length?'':'Aucun projet sauvegardé pour ce compte sur cet appareil.';
@@ -59,24 +61,56 @@ function currentBoxProject(){
  timer=setTimeout(()=>pendingDraft?.session===session&&pendingDraft.reject(Error('Le box n’a pas répondu. Attendez la fin de son chargement puis réessayez.')),10000);requestDraft();return promise;
 }
 const sameProject=(a,b)=>a&&b&&JSON.stringify({...a,title:''})===JSON.stringify({...b,title:''});
-async function archiveProject(project,title=project.title){
- const owner=state.owner,session=boxSession,draft=state.draft,id=(session?session.projectId:draft?.projectId||(!draft?state.box?.projectId:null))||'project:'+crypto.randomUUID();
- const sourceBoxId=(session?session.sourceBoxId:draft?.sourceBoxId||(!draft?state.box?.id:null))||null,previous=await boxStore('get',id);
- if(owner!==state.owner||session!==boxSession)throw Error('Le compte ou le box a changé. Recommencez.');if(previous&&previous.owner!==owner)throw Error('Ce projet appartient à un autre compte.');
- const name=String(title||'Mon box expo').trim().slice(0,100),snapshot={...project,title:name},selected=state.box;
- const visual=sameProject(previous?.project,snapshot)?previous.visual:sameProject(selected?.project,snapshot)?selected.visual:'';
- const record={id,owner,kind:'saved-box',title:name,project:snapshot,sourceBoxId,visual:visual||'',createdAt:previous?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
- await boxStore('put',id,record);if(owner!==state.owner||session!==boxSession)throw Error('Le projet a été sauvegardé pour le compte précédent.');
- if(session){session.projectId=id;session.projectTitle=name;session.sourceBoxId=sourceBoxId;}await saveDraft(snapshot,{projectId:id,sourceBoxId,title:name});if(owner!==state.owner||session!==boxSession)throw Error('Le projet a été sauvegardé pour le compte précédent.');await refreshProjects();return record;
+function archiveProject(project,title=project.title){
+ const owner=state.owner,session=boxSession;
+ const write=archiveWrites.catch(()=>{}).then(async()=>{
+  if(owner!==state.owner||session!==boxSession)throw Error('Le compte ou le box a changé. Recommencez.');
+  const draft=state.draft,id=(session?session.projectId:draft?.projectId||(!draft?state.box?.projectId:null))||'project:'+crypto.randomUUID();
+  const sourceBoxId=(session?session.sourceBoxId:draft?.sourceBoxId||(!draft?state.box?.id:null))||null,previous=await boxStore('get',id);
+  if(owner!==state.owner||session!==boxSession)throw Error('Le compte ou le box a changé. Recommencez.');if(previous&&previous.owner!==owner)throw Error('Ce projet appartient à un autre compte.');
+  const name=String(title||'Mon box expo').trim().slice(0,100),snapshot={...project,title:name},selected=state.box;
+  const visual=sameProject(previous?.project,snapshot)?previous.visual:sameProject(selected?.project,snapshot)?selected.visual:'';
+  const record={id,owner,kind:'saved-box',title:name,project:snapshot,sourceBoxId,visual:visual||'',createdAt:previous?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  await boxStore('put',id,record);
+  if(owner!==state.owner||session!==boxSession)throw Error('Le projet a été sauvegardé pour le compte précédent.');
+  if(session){session.projectId=id;session.projectTitle=name;session.sourceBoxId=sourceBoxId;}
+  const newerDraft=state.draft!==draft?state.draft:null;
+  await saveDraft(newerDraft?.project||snapshot,{projectId:id,sourceBoxId,...(newerDraft?{dirty:newerDraft.dirty}:{title:name,dirty:false})});
+  if(owner!==state.owner||session!==boxSession)throw Error('Le projet a été sauvegardé pour le compte précédent.');
+  await refreshProjects();return record;
+ });
+ archiveWrites=write;return write;
 }
-async function preserveCurrentProject(){const project=await currentBoxProject();if(project)await archiveProject(project,state.draft?.title||project.title);}
-$('#es-new-box').onclick=()=>runProjectAction(async()=>{const previous=!!(state.draft?.project||state.box?.project);await preserveCurrentProject();await openBox({fresh:true});projectStatus('Nouveau box créé.'+(previous?' Votre projet précédent reste dans Mes projets.':''));});
+function postBox(type,session,fields={}){
+ if(session&&session===boxSession&&session.owner===state.owner)frame.contentWindow.postMessage({type,bridgeId:session.bridgeId,...fields},ELIOS_ORIGIN);
+}
+function confirmBoxSave(session,record,{requestId,review=false}={}){
+ postBox('lrf-elios-box-saved',session,{requestId,review,title:record.title,project:record.project});
+}
+async function savedBoxProject(owner,source){
+ const archived=source?.projectId?await boxStore('get',source.projectId):null;
+ if(archived?.owner===owner)return archived.project;
+ return source?.sourceBoxId&&source.sourceBoxId===state.box?.id?state.box.project:null;
+}
+async function confirmChangingBox(question){
+ const owner=state.owner,session=boxSession,project=await currentBoxProject();
+ if(!project)return true;
+ const source=session||state.draft||(state.box?{projectId:state.box.projectId,sourceBoxId:state.box.id}:null);
+ const saved=await savedBoxProject(owner,source);
+ if(owner!==state.owner||session!==boxSession)throw Error('Le compte ou le box a changé.');
+ const dirty=saved?project.title!==saved.title||!sameProject(project,saved):state.draft?.dirty!==false;
+ return !dirty||window.confirm(question);
+}
+$('#es-new-box').onclick=()=>runProjectAction(async()=>{
+ if(!await confirmChangingBox('Les modifications non sauvegardées seront perdues si vous créez un nouveau box. Continuer ?'))return;
+ await openBox({fresh:true});projectStatus('Nouveau box créé.');
+});
 $('#es-box-projects').onclick=()=>runProjectAction(async()=>{await refreshProjects();$('#es-projects-dialog').showModal();});
-function showProjectSave(){if(!state.draft?.project&&!state.box?.project&&!$('#es-box-dialog').open)return;saveProjectContext={owner:state.owner,session:boxSession};$('#es-project-name').value=state.draft?.title||state.box?.title||'Mon box expo Elios';$('#es-project-save-status').textContent='';$('#es-project-save-dialog').showModal();}
+function showProjectSave(){if(!state.draft?.project&&!state.box?.project&&!$('#es-box-dialog').open)return;saveProjectContext={owner:state.owner,session:boxSession};$('#es-project-name').value=state.draft?.project?.title??state.box?.title??'';$('#es-project-save-status').textContent='';$('#es-project-save-dialog').showModal();}
 $('#es-save-box-project').onclick=showProjectSave;$('#es-save-box-draft').onclick=showProjectSave;
 $('#es-project-save-form').onsubmit=async event=>{
  event.preventDefault();const button=$('#es-project-save-submit'),context=saveProjectContext;button.disabled=true;$('#es-project-save-status').textContent='Sauvegarde…';
- try{if(!context||context.owner!==state.owner||context.session!==boxSession)throw Error('Le compte ou le box a changé.');const name=$('#es-project-name').value.trim();if(!name)throw Error('Donnez un nom au projet.');const project=await currentBoxProject();if(!project)throw Error('Créez un box avant de le sauvegarder.');if(context.owner!==state.owner||context.session!==boxSession)throw Error('Le compte ou le box a changé.');await archiveProject(project,name);$('#es-project-save-dialog').close();$('#es-save-box-draft').textContent='Sauvegardé';projectStatus('Projet « '+name+' » sauvegardé dans Mes projets sur cet appareil.');}
+ try{if(!context||context.owner!==state.owner||context.session!==boxSession)throw Error('Le compte ou le box a changé.');const name=$('#es-project-name').value.trim();if(!name)throw Error('Donnez un nom au projet.');const project=await currentBoxProject();if(!project)throw Error('Créez un box avant de le sauvegarder.');if(context.owner!==state.owner||context.session!==boxSession)throw Error('Le compte ou le box a changé.');const record=await archiveProject(project,name);confirmBoxSave(context.session,record);$('#es-project-save-dialog').close();$('#es-save-box-draft').textContent='Sauvegardé';projectStatus('Projet « '+name+' » sauvegardé dans Mes projets sur cet appareil.');}
  catch(error){$('#es-project-save-status').textContent=error.message;}finally{button.disabled=false;}
 };
 $('#es-project-delete-confirm').onclick=async()=>{
@@ -193,28 +227,90 @@ async function review(){
  try{const q=await quote();state.reviewRevision=state.revision;$('#es-review-summary').innerHTML=selectionPictures()+`${sampleChargesSummary(q)}${q.incomplete?'<p>Certains tarifs restent à confirmer par Elios.</p>':''}<details class="es-recap-details"><summary>Détail des ${q.rows.length} références${hasBox()?' et du chiffrage':''}</summary>${reviewTable(q)}</details>`;$('#es-send-status').textContent='';$('#es-send').disabled=false;$('#es-print').disabled=false;$('#es-send').textContent='Préparer le mail depuis mon compte';status('Projet et sélection enregistrés.');}
  catch(error){$('#es-send-status').textContent=error.message+' Votre projet et vos choix sont conservés.';$('#es-retry-quote').hidden=false;status('Projet enregistré · chiffrage à réessayer.');}finally{b.disabled=!allItems().length;}
 }
+function newBoxSession(owner){return {owner,bridgeId:crypto.randomUUID(),projectId:null,sourceBoxId:null,projectTitle:''};}
+async function clearBoxDraft(owner,session){
+ if(session?.restarting)throw Error('Un nouveau box est déjà en cours de création.');
+ if(session)session.restarting=true;
+ try{
+  await draftWrites;
+  if(owner!==state.owner||session!==boxSession)throw Error('Le compte ou le box a changé.');
+  await boxStore('delete',boxDraftKey(owner));
+  if(owner!==state.owner||session!==boxSession)throw Error('Le compte ou le box a changé.');
+  pendingDraft?.reject(Error('Un nouveau box a été créé.'));
+  state.draft=null;renderDraftButton();
+ }finally{if(session)session.restarting=false;}
+}
 async function openBox(options={}){
  if(!state.customer||!await refreshIdentity()){ $('#es-login').showModal();return;}
  const owner=state.owner,c=await credential();if(owner!==state.owner)return;
- const source=options.project?options:state.draft||state.box||{};
- boxSession={owner,bridgeId:crypto.randomUUID(),projectId:options.fresh?null:source.projectId||null,sourceBoxId:options.fresh?null:source.sourceBoxId||(!state.draft?state.box?.id:null)||null,projectTitle:options.fresh?'':source.project?.title||source.title||''};const session=boxSession,project=options.fresh?null:options.project||state.draft?.project||state.box?.project;
- if(options.fresh){await draftWrites;await boxStore('delete',boxDraftKey(owner));if(owner!==state.owner||session!==boxSession)return;state.draft=null;renderDraftButton();}else if(project)await saveDraft(project);if(owner!==state.owner||session!==boxSession)return;
- boxDraft={...(project?{project}:{}),targetClientId:state.targetClientId||'',bridgeId:boxSession.bridgeId,fresh:!project,...(options.productKey?{productKey:options.productKey}:{})};
- $('#es-box-dialog').showModal();if(!frame.src)frame.src=ELIOS_ORIGIN+'/elios-box.html?lang=fr';else{frame.contentWindow.postMessage({type:'lrf-configurator-session',...c},ELIOS_ORIGIN);frame.contentWindow.postMessage({type:'lrf-elios-box-load',...boxDraft},ELIOS_ORIGIN);}
+ const source=options.project?options:state.draft||state.box||{},session=newBoxSession(owner);
+ const project=options.fresh?null:options.project||state.draft?.project||state.box?.project;
+ if(options.fresh)await clearBoxDraft(owner,boxSession);
+ else{
+  session.projectId=source.projectId||null;
+  session.sourceBoxId=source.sourceBoxId||(!options.project&&!state.draft?state.box?.id:null)||null;
+  session.projectTitle=project?.title||source.title||'';
+ }
+ boxSession=session;
+ if(project)await saveDraft(project,{dirty:source.dirty});
+ const savedProject=await savedBoxProject(owner,session);
+ if(owner!==state.owner||session!==boxSession)return;
+ boxDraft={...(project?{project}:{}),...(savedProject?{savedProject}:{}),...(typeof source.dirty==='boolean'?{dirty:source.dirty}:{}),targetClientId:state.targetClientId||'',bridgeId:session.bridgeId,fresh:!project,...(options.productKey?{productKey:options.productKey}:{})};
+ $('#es-box-dialog').showModal();if(!frame.src)frame.src=ELIOS_ORIGIN+'/elios-box.html?lang=fr';else{frame.contentWindow.postMessage({type:'lrf-configurator-session',...c},ELIOS_ORIGIN);postBox('lrf-elios-box-load',session,boxDraft);}
+}
+async function createBoxFromMenu(session,requestId){
+ const owner=session.owner;
+ await clearBoxDraft(owner,session);
+ boxSession=newBoxSession(owner);
+ boxDraft={bridgeId:boxSession.bridgeId,fresh:true,targetClientId:state.targetClientId||'',requestId};
+ postBox('lrf-elios-box-load',boxSession,boxDraft);
+ projectStatus('Nouveau box créé.');
+}
+async function saveBoxFromMenu(message,session){
+ const owner=session.owner,b=message.box,project=b?.project;
+ if(project?.version!==2||!Array.isArray(project.items)||!Array.isArray(project.room?.points))throw Error('Ce box n’est pas compatible.');
+ const title=String(project.title||'').trim();
+ if(message.review===false&&!b.visual){
+  if(!title)throw Error('Donnez un nom au projet.');
+  const record=await archiveProject(project,title);
+  if(owner!==state.owner||session!==boxSession)return;
+  $('#es-save-box-draft').textContent='Sauvegardé';
+  projectStatus('Projet « '+record.title+' » sauvegardé dans Mes projets sur cet appareil.');
+  confirmBoxSave(session,record,{requestId:message.requestId});
+  return;
+ }
+ if(typeof b.visual!=='string'||b.visual.length>MAX_BOX_VISUAL_CHARS||!b.visual.startsWith('data:image/png;base64,'))throw Error('Le visuel HD du box n’a pas été transmis.');
+ const legacyTitle=message.requestId?'':session.projectTitle;
+ const items=linesForBox(b.report),saved=await archiveProject(project,legacyTitle||title||b.title),record={id:state.box?.projectId===saved.id?state.box.id:crypto.randomUUID(),projectId:saved.id,owner,title:saved.title,project:saved.project,visual:b.visual,items,profiles:b.report.profiles||0};
+ await boxStore('put',record.id,record);
+ await boxStore('put',saved.id,{...saved,sourceBoxId:record.id,visual:b.visual});
+ if(owner!==state.owner||session!==boxSession)return;
+ session.sourceBoxId=record.id;state.box=record;await saveDraft(saved.project);await refreshProjects();
+ if(owner!==state.owner||session!==boxSession)return;
+ markChanged();$('#es-box-dialog').close();status('Box et visuel HD enregistrés dans votre sélection.');
+ confirmBoxSave(session,saved,{requestId:message.requestId,review:message.review===true});
+ if(message.review)await review();else quote().catch(error=>status('Projet enregistré · '+error.message));
 }
 addEventListener('message',async event=>{
  if(event.source!==frame.contentWindow||event.origin!==ELIOS_ORIGIN)return;
  const message=event.data;
  if(['lrf-configurator-session-needed','lrf-configurator-ready'].includes(message?.type)){const session=boxSession,c=await credential();frame.contentWindow.postMessage(session&&session===boxSession&&session.owner===state.owner&&(c.idToken||c.sessionToken)?{type:'lrf-configurator-session',...c}:{type:'lrf-configurator-session-absent'},ELIOS_ORIGIN);}
- if(message?.type==='lrf-elios-box-ready'&&boxSession?.owner===state.owner)frame.contentWindow.postMessage({type:'lrf-elios-box-load',...(boxDraft||{})},ELIOS_ORIGIN);
- if(!boxBridgeMatches(message,boxSession,state.owner))return;
+ if(message?.type==='lrf-elios-box-ready'&&boxSession?.owner===state.owner)postBox('lrf-elios-box-load',boxSession,boxDraft||{});
+ const session=boxSession;
+ if(!boxBridgeMatches(message,session,state.owner)||session.restarting)return;
  if(message.type==='lrf-elios-box-draft'&&message.project?.version===2&&Array.isArray(message.project.items)){
-  const pending=pendingDraft,session=boxSession;await saveDraft(message.project);if(pending&&pendingDraft===pending&&pending.session===session&&session===boxSession)pending.resolve(state.draft.project);
+  const pending=pendingDraft,legacyTitle=typeof message.dirty!=='boolean'?session.projectTitle:undefined;
+  await saveDraft(message.project,{dirty:message.dirty,...(legacyTitle?{title:legacyTitle}:{})});if(pending&&pendingDraft===pending&&pending.session===session&&session===boxSession)pending.resolve(state.draft.project);
  }
  if(message.type==='lrf-elios-box-close')$('#es-box-dialog').close();
- if(message.type==='lrf-elios-box-save'){
-  const owner=state.owner,session=boxSession;
-  try{const b=message.box;if(!b?.project||typeof b.visual!=='string'||b.visual.length>MAX_BOX_VISUAL_CHARS||!b.visual.startsWith('data:image/png;base64,'))throw Error('Le visuel HD du box n’a pas été transmis.');const items=linesForBox(b.report),saved=await archiveProject(b.project,session.projectTitle||b.title),record={id:state.box?.projectId===saved.id?state.box.id:crypto.randomUUID(),projectId:saved.id,owner,title:saved.title,project:saved.project,visual:b.visual,items,profiles:b.report.profiles||0};await boxStore('put',record.id,record);await boxStore('put',saved.id,{...saved,sourceBoxId:record.id,visual:b.visual});if(owner!==state.owner||session!==boxSession)return;session.sourceBoxId=record.id;state.box=record;await saveDraft(saved.project);await refreshProjects();markChanged();$('#es-box-dialog').close();status('Box et visuel HD enregistrés dans votre sélection.');frame.contentWindow.postMessage({type:'lrf-elios-box-saved',bridgeId:session.bridgeId},ELIOS_ORIGIN);if(message.review)await review();else quote().catch(error=>status('Projet enregistré · '+error.message));}catch(e){frame.contentWindow.postMessage({type:'lrf-elios-box-error',bridgeId:session.bridgeId,error:e.message},ELIOS_ORIGIN);if(owner===state.owner)status(e.message);}
+ if(message.type==='lrf-elios-box-save'||message.type==='lrf-elios-box-new'){
+  try{
+   if(message.type==='lrf-elios-box-new')await createBoxFromMenu(session,message.requestId);
+   else await saveBoxFromMenu(message,session);
+  }catch(error){
+   postBox('lrf-elios-box-error',session,{error:error.message,requestId:message.requestId});
+   if(session.owner===state.owner)projectStatus(error.message);
+  }
  }
 });
 function requestDraft(){if(boxSession?.owner===state.owner)frame.contentWindow.postMessage({type:'lrf-elios-box-draft-request',bridgeId:boxSession.bridgeId},ELIOS_ORIGIN);}

@@ -36,22 +36,22 @@ export function exhibitionProject(settings,selection,base={}){
  const activeWalls=exhibitionWallIndices(settings);
  const layouts={floor:tileLayout(floor,base.floor,base.layouts?.floor,selection.poses?.floor,'floor'),
   walls:walls.map((f,i)=>tileLayout(f,base.walls?.[sourceIndex(i)],base.layouts?.walls?.[sourceIndex(i)],selection.poses?.walls[activeWalls.indexOf(i)],'wall'))};
- return {...base,version:2,title:base.title||'Mon box expo Elios',room,floor:{...floor,expoEnabled:withFloor,zones:withFloor?base.floor?.zones||[]:[],jointProfiles:withFloor?base.floor?.jointProfiles||[]:[]},walls,items:base.items||[],renovation:base.renovation||{locked:false},plinths:{enabled:false,...base.plinths,walls:{...base.plinths?.walls,...Object.fromEntries(room.expoWalls.flatMap((w,i)=>w.enabled?[]:[['boundary-'+i,false]]))}},profiles:base.profiles||{enabled:false,internalCorners:false,color:'Argent',walls:[]},tileLoss:loss,lighting:base.lighting||'day',brightness:base.brightness??100,temperature:base.temperature||4700,layouts};
+ return {...base,version:2,title:base.title??'Mon box expo Elios',room,floor:{...floor,expoEnabled:withFloor,zones:withFloor?base.floor?.zones||[]:[],jointProfiles:withFloor?base.floor?.jointProfiles||[]:[]},walls,items:base.items||[],renovation:base.renovation||{locked:false},plinths:{enabled:false,...base.plinths,walls:{...base.plinths?.walls,...Object.fromEntries(room.expoWalls.flatMap((w,i)=>w.enabled?[]:[['boundary-'+i,false]]))}},profiles:base.profiles||{enabled:false,internalCorners:false,color:'Argent',walls:[]},tileLoss:loss,lighting:base.lighting||'day',brightness:base.brightness??100,temperature:base.temperature||4700,layouts};
 }
 export function exhibitionSurfaceStep(settings,target){
  const wall=typeof target==='string'&&/^wall:\d+$/.test(target)?Number(target.slice(5)):null;
  return exhibitionSteps(settings).findIndex(part=>target==='floor'?part.kind==='floor':wall!==null&&part.kind==='wall'&&part.wall===wall);
 }
-export function mountBoxSetup({api,load,requestQuote,onFinish,onFocus}){
+export function mountBoxSetup({api,load,requestQuote,onFinish,onFocus,getTitle,setTitle}){
  const panel=document.createElement('section');panel.id='elios-box-setup';panel.className='setting-section';document.querySelector('#settings').prepend(panel);
  const initialSettings=()=>({count:3,returnSide:'right',includeFloor:true,width:240,depth:200,left:200,height1:240,height2:240,height3:240,loss:10});
- let settings=initialSettings(),selection=emptySelection(),step=0,active=false,quoteTimer=null,revision=0,pickers=[];
+ let settings=initialSettings(),selection=emptySelection(),step=0,active=false,quoteTimer=null,revision=0,pickers=[],dimensionsValid=true;
  function choose(kind,index,key,pose=null){if(kind==='floor'){selection.floor=key;selection.poses.floor=pose;}else{selection.walls[index]=key;selection.poses.walls[index]=pose;}}
  const sampleByKey=new Map(samples.products.map(p=>[p.key,p]));
  const eligible=kind=>products.products.filter(p=>{const c=COLLECTIONS[p.collection],co=c?.colors.find(c=>c.id===p.colorId);return !p.legacy&&p.brand==='ELIOS'&&p.packVerified&&co?.available3d&&(!c.surfaces||c.surfaces.includes(kind))&&(!co.formats?.length||co.formats.includes(p.format));});
  const current=()=>exhibitionSteps(settings)[step];
  function focus(){const part=current();api.boxScene?.frame(part.kind==='floor'?'floor':part.kind==='wall'?'wall':'all',part.wall??null);}
- function update(){const next=exhibitionProject(settings,selection,api.exportProject());if(!load(next))throw Error('Le box ne peut pas être affiché avec ces dimensions.');revision++;focus();renderQuantities();}
+ function update(){const next=exhibitionProject(settings,selection,api.exportProject());if(!load(next))throw Error('Le box ne peut pas être affiché avec ces dimensions.');dimensionsValid=true;revision++;focus();renderQuantities();}
  function scheduleQuote(){clearTimeout(quoteTimer);const turn=revision;quoteTimer=setTimeout(async()=>{try{if(!api.quantityReport().groups.length)return;const q=await requestQuote();if(turn===revision&&active){const el=panel.querySelector('[data-setup-total]');if(el)el.textContent=(q.incomplete?'Sous-total HT connu : ':'Total HT : ')+money(q.subtotalHT);}}catch(error){if(turn===revision&&active){const el=panel.querySelector('[data-setup-total]');if(el)el.textContent=error.message;}}},600);}
  function renderQuantities(){const host=panel.querySelector('[data-setup-quantities]');if(!host)return;const groups=api.quantityReport().groups;host.innerHTML=groups.length?groups.map(g=>`<div class="eb-metric"><strong>${esc(g.collection+' · '+g.color+' · '+g.format)}</strong><span>${Number(g.area).toFixed(2)} m² nets · ${Number(g.cutWaste||0).toFixed(2)} m² de chutes</span><b>${g.boxes??'À confirmer'} boîte(s) · ${Number(g.orderArea||0).toFixed(2)} m² à commander</b></div>`).join(''):'<p>Les quantités apparaissent avec vos premiers choix.</p>';scheduleQuote();}
  function number(label,key){return `<label>${label}<input type="number" inputmode="numeric" name="${key}" value="${settings[key]}" min="${key==='loss'?0:key.startsWith('height')?180:50}" max="${key==='loss'?30:key.startsWith('height')?400:1000}" step="1" required></label>`;}
@@ -77,24 +77,55 @@ export function mountBoxSetup({api,load,requestQuote,onFinish,onFocus}){
   function changed(level){refill(level);choose(kind,index,reference.value);try{update();panel.querySelector('[data-setup-status]').textContent='';}catch(error){panel.querySelector('[data-setup-status]').textContent=error.message;}showPoses();renderButtons();}
   collection.onchange=()=>changed(0);color.onchange=()=>changed(1);format.onchange=()=>changed(2);reference.onchange=()=>changed(3);for(const [name,select,label]of [['collection',collection,'Collection'],['color',color,'Coloris'],['format',format,'Format disponible'],['reference',reference,'Référence / finition']]){visual[name]=enhance(select,label);pickers.push(visual[name]);}refill();showPoses();
  }
- function ready(){const part=current();return part.kind==='dimensions'||part.kind==='floor'?part.kind==='dimensions'||!!selection.floor:part.kind==='wall'?!!selection.walls[part.index]:(settings.includeFloor===false||!!selection.floor)&&selection.walls.slice(0,Number(settings.count)).every(Boolean);}
- function renderButtons(){panel.querySelector('[data-next]').disabled=!ready();}
+ function ready(){
+  const part=current();
+  if(!getTitle().trim())return false;
+  if(part.kind==='dimensions')return dimensionsValid;
+  if(part.kind==='floor')return !!selection.floor;
+  if(part.kind==='wall')return !!selection.walls[part.index];
+  return (settings.includeFloor===false||!!selection.floor)&&selection.walls.slice(0,Number(settings.count)).every(Boolean);
+ }
+ function syncTitle(){
+  const input=panel.querySelector('#eb-project-title');
+  if(input&&input.value!==getTitle())input.value=getTitle();
+  if(active)renderButtons();
+ }
+ function focusTitle(){
+  if(!active)return false;
+  if(current().kind!=='dimensions'){step=0;render();}
+  panel.querySelector('#eb-project-title')?.focus();
+  panel.querySelector('[data-setup-status]').textContent='Indiquez le nom du projet.';
+  return true;
+ }
+ function renderButtons(){const next=panel.querySelector('[data-next]');if(next)next.disabled=!ready();}
  function render(){pickers.forEach(p=>p.destroy());pickers=[];const parts=exhibitionSteps(settings),part=parts[step],title=part.kind==='dimensions'?'Les dimensions de votre box':part.kind==='floor'?'Choisissez votre sol':part.kind==='wall'?'Choisissez le mur '+(part.index+1):'Votre base est prête';
-  panel.innerHTML=`<p class="commerce-label">ÉTAPE ${step+1} / ${parts.length}</p><h2>${title}</h2>${part.kind==='dimensions'?`<fieldset class="eb-types"><legend>Nombre de pans</legend>${[1,2,3].map(n=>`<button type="button" data-pans="${n}" aria-pressed="${Number(settings.count)===n}">${n===1?'1 mur':n+' pans'}</button>`).join('')}</fieldset>${Number(settings.count)===2?`<fieldset class="eb-types"><legend>Position du mur 2</legend><button type="button" data-return="left" aria-pressed="${settings.returnSide==='left'}">Retour à gauche</button><button type="button" data-return="right" aria-pressed="${settings.returnSide!=='left'}">Retour à droite</button></fieldset>`:''}<fieldset class="eb-floor-choice"><legend>Revêtement au sol</legend><label><input type="radio" name="includeFloor" value="yes" ${settings.includeFloor?'checked':''}> Avec sol</label><label><input type="radio" name="includeFloor" value="no" ${!settings.includeFloor?'checked':''}> Sans sol</label></fieldset><form id="eb-dimensions" class="eb-dimensions">${number('Mur 1 · largeur (cm)','width')}${number('Mur 1 · hauteur (cm)','height1')}${Number(settings.count)>1||settings.includeFloor?number(Number(settings.count)>1?'Mur 2 · longueur (cm)':'Profondeur du sol (cm)','depth'):''}${Number(settings.count)>1?number('Mur 2 · hauteur (cm)','height2'):''}${Number(settings.count)===3?number('Mur 3 · longueur (cm)','left')+number('Mur 3 · hauteur (cm)','height3'):''}<details class="eb-margin"><summary>Marge pour les chutes · ${settings.loss} %</summary>${number('Marge de sécurité (%)','loss')}</details></form>`:part.kind!=='summary'?picker(part.kind,part.index):`<p>${settings.count} pan${settings.count>1?'s':''} · ${settings.includeFloor?'avec sol':'sans sol'}. Vous pouvez ajouter les niches, colonnes, tapis et autres finitions.</p>`}<p data-setup-status role="status"></p><div class="eb-navigation"><button data-back ${step===0?'hidden':''}>← Précédent</button><button data-next class="primary">${part.kind==='summary'?'Accéder aux finitions →':'Continuer →'}</button></div><p data-setup-total class="eb-total" role="status">Chiffrage au fil de vos choix</p><details class="eb-quantity-details"><summary>Métré, chutes et boîtage</summary><div data-setup-quantities class="eb-quantities"></div></details>`;
+  panel.innerHTML=`<p class="commerce-label">ÉTAPE ${step+1} / ${parts.length}</p><h2>${title}</h2>${part.kind==='dimensions'?`<label class="eb-project-title">Nom du projet<input id="eb-project-title" type="text" maxlength="80" value="${esc(getTitle())}" placeholder="Ex. Box Elios Lyon" autocomplete="off" required></label><fieldset class="eb-types"><legend>Nombre de pans</legend>${[1,2,3].map(n=>`<button type="button" data-pans="${n}" aria-pressed="${Number(settings.count)===n}">${n===1?'1 mur':n+' pans'}</button>`).join('')}</fieldset>${Number(settings.count)===2?`<fieldset class="eb-types"><legend>Position du mur 2</legend><button type="button" data-return="left" aria-pressed="${settings.returnSide==='left'}">Retour à gauche</button><button type="button" data-return="right" aria-pressed="${settings.returnSide!=='left'}">Retour à droite</button></fieldset>`:''}<fieldset class="eb-floor-choice"><legend>Revêtement au sol</legend><label><input type="radio" name="includeFloor" value="yes" ${settings.includeFloor?'checked':''}> Avec sol</label><label><input type="radio" name="includeFloor" value="no" ${!settings.includeFloor?'checked':''}> Sans sol</label></fieldset><form id="eb-dimensions" class="eb-dimensions">${number('Mur 1 · largeur (cm)','width')}${number('Mur 1 · hauteur (cm)','height1')}${Number(settings.count)>1||settings.includeFloor?number(Number(settings.count)>1?'Mur 2 · longueur (cm)':'Profondeur du sol (cm)','depth'):''}${Number(settings.count)>1?number('Mur 2 · hauteur (cm)','height2'):''}${Number(settings.count)===3?number('Mur 3 · longueur (cm)','left')+number('Mur 3 · hauteur (cm)','height3'):''}<details class="eb-margin"><summary>Marge pour les chutes · ${settings.loss} %</summary>${number('Marge de sécurité (%)','loss')}</details></form>`:part.kind!=='summary'?picker(part.kind,part.index):`<p>${settings.count} pan${settings.count>1?'s':''} · ${settings.includeFloor?'avec sol':'sans sol'}. Vous pouvez ajouter les niches, colonnes, tapis et autres finitions.</p>`}<p data-setup-status role="status"></p><div class="eb-navigation"><button data-back ${step===0?'hidden':''}>← Précédent</button><button data-next class="primary">${part.kind==='summary'?'Accéder aux finitions →':'Continuer →'}</button></div><p data-setup-total class="eb-total" role="status">Chiffrage au fil de vos choix</p><details class="eb-quantity-details"><summary>Métré, chutes et boîtage</summary><div data-setup-quantities class="eb-quantities"></div></details>`;
   for(const b of panel.querySelectorAll('[data-pans]'))b.onclick=()=>{settings.count=Number(b.dataset.pans);try{update();render();}catch(error){panel.querySelector('[data-setup-status]').textContent=error.message;}};
   for(const b of panel.querySelectorAll('[data-return]'))b.onclick=()=>{settings.returnSide=b.dataset.return;try{update();render();}catch(error){panel.querySelector('[data-setup-status]').textContent=error.message;}};
   for(const b of panel.querySelectorAll('[name=includeFloor]'))b.onchange=()=>{settings.includeFloor=b.value==='yes';update();render();};
-  if(part.kind==='dimensions')panel.querySelector('#eb-dimensions').oninput=event=>{settings[event.target.name]=Number(event.target.value);try{update();panel.querySelector('[data-setup-status]').textContent='';panel.querySelector('[data-next]').disabled=false;}catch(error){panel.querySelector('[data-setup-status]').textContent=error.message;panel.querySelector('[data-next]').disabled=true;}};
+  if(part.kind==='dimensions'){
+   const titleInput=panel.querySelector('#eb-project-title');
+   titleInput.oninput=()=>{setTitle(titleInput.value);if(dimensionsValid)panel.querySelector('[data-setup-status]').textContent='';};
+   panel.querySelector('#eb-dimensions').oninput=event=>{
+    settings[event.target.name]=Number(event.target.value);
+    const status=panel.querySelector('[data-setup-status]');
+    try{update();dimensionsValid=true;status.textContent='';}
+    catch(error){dimensionsValid=false;status.textContent=error.message;}
+    renderButtons();
+   };
+  }
   else if(part.kind!=='summary')wirePicker(part.kind,part.index);
   panel.querySelector('[data-back]').onclick=()=>{step--;render();panel.parentElement.scrollTop=0;};
-  panel.querySelector('[data-next]').onclick=()=>{try{update();if(!ready())return;if(part.kind==='summary'){finish();api.setQualityMode('auto');onFinish?.();}else{step++;render();panel.parentElement.scrollTop=0;}}catch(error){panel.querySelector('[data-setup-status]').textContent=error.message;}};
+  panel.querySelector('[data-next]').onclick=()=>{try{if(!ready())return;setTitle(getTitle().trim());update();if(part.kind==='summary'){finish();api.setQualityMode('auto');onFinish?.();}else{step++;render();panel.parentElement.scrollTop=0;}}catch(error){panel.querySelector('[data-setup-status]').textContent=error.message;}};
   renderButtons();renderQuantities();focus();
  }
- function start(project){onFocus?.();active=true;step=0;panel.hidden=false;document.body.classList.add('elios-setup-active');document.dispatchEvent(new Event('elios-setup-change'));if(project?.room?.expoWalls){const r=project.room,indices=r.expoWalls.filter(w=>w.enabled).length===2&&r.expoWalls[3].enabled?[0,3]:WALLS;settings={...initialSettings(),returnSide:indices[1]===3?'left':'right',includeFloor:project.floor?.expoEnabled!==false,count:r.expoWalls.filter(w=>w.enabled).length,width:r.points[1][0],depth:r.points[2][1],left:r.points[3][1],height1:r.expoWalls[0].height,height2:r.expoWalls[indices[1]].height,height3:r.expoWalls[3].height,loss:project.tileLoss||0};selection={floor:project.floor?.catalogueKey||'',walls:indices.map(i=>project.walls[i]?.catalogueKey||''),poses:{floor:smallFormatSelection(project.layouts?.floor),walls:indices.map(i=>smallFormatSelection(project.layouts?.walls?.[i]))}};}else{settings=initialSettings();selection=emptySelection();}update();render();}
+ function start(project){onFocus?.();active=true;step=0;dimensionsValid=true;panel.hidden=false;document.body.classList.add('elios-setup-active');document.dispatchEvent(new Event('elios-setup-change'));if(project?.room?.expoWalls){const r=project.room,indices=r.expoWalls.filter(w=>w.enabled).length===2&&r.expoWalls[3].enabled?[0,3]:WALLS;settings={...initialSettings(),returnSide:indices[1]===3?'left':'right',includeFloor:project.floor?.expoEnabled!==false,count:r.expoWalls.filter(w=>w.enabled).length,width:r.points[1][0],depth:r.points[2][1],left:r.points[3][1],height1:r.expoWalls[0].height,height2:r.expoWalls[indices[1]].height,height3:r.expoWalls[3].height,loss:project.tileLoss||0};selection={floor:project.floor?.catalogueKey||'',walls:indices.map(i=>project.walls[i]?.catalogueKey||''),poses:{floor:smallFormatSelection(project.layouts?.floor),walls:indices.map(i=>smallFormatSelection(project.layouts?.walls?.[i]))}};}else{settings=initialSettings();selection=emptySelection();}update();render();}
  function finish(){active=false;clearTimeout(quoteTimer);pickers.forEach(p=>p.close());panel.hidden=true;document.body.classList.remove('elios-setup-active');document.dispatchEvent(new Event('elios-setup-change'));}
- panel.hidden=true;return {start,finish,isActive:()=>active,inspectSurface(target){
+ panel.hidden=true;return {start,finish,syncTitle,focusTitle,validDimensions:()=>!active||dimensionsValid,isActive:()=>active,inspectSurface(target){
   if(!active)return false;const index=exhibitionSurfaceStep(settings,target);
   if(index<0)return target==='floor'||typeof target==='string'&&target.startsWith('wall:');
+  if(!getTitle().trim()){focusTitle();return true;}
+  if(!dimensionsValid)return true;
   onFocus?.();step=index;render();panel.parentElement.scrollTop=0;return true;
  },chooseProduct(key){const p=products.products.find(p=>p.key===key);if(!p)return;if(current().kind==='wall'&&eligible('wall').some(p=>p.key===key))choose('wall',current().index,key);else if(settings.includeFloor&&eligible('floor').some(p=>p.key===key))choose('floor',0,key);else choose('wall',0,key);update();render();}};
 }

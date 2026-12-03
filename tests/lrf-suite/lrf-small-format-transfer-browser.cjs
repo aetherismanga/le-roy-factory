@@ -56,6 +56,7 @@ function read(dir,relative){
   const box=page.frameLocator('#box'),guide=box.locator('#elios-box-setup');
   try{await guide.getByRole('heading',{name:'Les dimensions de votre box'}).waitFor({timeout:40000});}
   catch(error){const body=await box.locator('body').evaluate(node=>node.innerText.slice(0,600));throw Error(body+' '+errors.join(' | '),{cause:error});}
+  await guide.getByLabel('Nom du projet',{exact:true}).fill('Box expo Azuli · QA');
   await guide.getByRole('button',{name:'1 mur',exact:true}).click();
   await guide.getByRole('radio',{name:'Sans sol'}).check();
   await guide.locator('[data-next]').click();
