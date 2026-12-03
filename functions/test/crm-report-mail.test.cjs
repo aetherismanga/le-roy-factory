@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { sendCrmReportMail } = require('../crm-report-mail.cjs');
 const config = {smtpUser:'coryne@example.test',smtpPass:'stub',fromHeader:'Coryne <coryne@example.test>'};
-const team = ['jerome@leroyfactory.fr','coryne@leroyfactory.fr'];
+const team = ['jerome@leroyfactory.fr','coryneleroyfactory@gmail.com'];
 const report = {mailKind:'crm-report',crmReportCount:2,bccRecipients:['one@example.test','two@example.test'],
   subject:'Comptes rendus La Fenice',htmlContent:'<p>Notes confidentielles</p>',
   attachments:[{filename:'report.pdf',content:'c3R1Yg==',contentType:'application/pdf'}]};

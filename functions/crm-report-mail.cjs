@@ -2,7 +2,7 @@
 
 const { sendClientMail } = require('./account-invitation-mail.cjs');
 
-const TEAM = Object.freeze(['jerome@leroyfactory.fr', 'coryne@leroyfactory.fr']);
+const TEAM = Object.freeze(['jerome@leroyfactory.fr', 'coryneleroyfactory@gmail.com']);
 const cleanAddress = value => String(value ?? '').trim().toLowerCase();
 const countFor = value => Number.isSafeInteger(value) && value > 0 && value <= 10000 ? value : null;
 
