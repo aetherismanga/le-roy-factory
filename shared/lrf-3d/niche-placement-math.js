@@ -2,13 +2,14 @@ import {wallSlots,validateNiches} from './niches.js';
 
 // Positions and dimensions are centimetres, just like the persisted room.
 // Use the same thickness source as validation (not a renderer approximation).
-export function nichePlacement(config,wallKey,x,y,{id='niche-preview',openings=[],zones=[]}={}){
+export function nichePlacement(config,wallKey,x,y,{id='niche-preview',openings=[],zones=[],wallHeight}={}){
  const wall=wallSlots(config).find(w=>w.key===wallKey);
  if(!wall||![x,y].every(Number.isFinite))return {error:'Choisissez la face intérieure d’un mur.'};
- const width=Math.min(60,wall.length-4),height=Math.min(30,wall.height-4),depth=Math.min(10,wall.thickness-2);
+ const heightOfWall=Number.isFinite(wallHeight)?Math.min(wall.height,wallHeight):wall.height;
+ const width=Math.min(60,wall.length-4),height=Math.min(30,heightOfWall-4),depth=Math.min(10,wall.thickness-2);
  if(width<10||height<10||depth<2)return {error:'Cette paroi est trop petite ou trop fine pour une niche.'};
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(v*10)/10));
- const niche={id,wallKey,u:clamp(x,width/2+2,wall.length-width/2-2),bottom:clamp(y-height/2,2,wall.height-height-2),width,height,depth,covering:{mode:'inherit'}};
+ const niche={id,wallKey,u:clamp(x,width/2+2,wall.length-width/2-2),bottom:clamp(y-height/2,2,heightOfWall-height-2),width,height,depth,covering:{mode:'inherit'}};
  const error=validateNiches({...config,niches:[...(config.niches||[]),niche]});
  if(error)return {niche,error};
  const a={left:niche.u-width/2,right:niche.u+width/2,bottom:niche.bottom,top:niche.bottom+height};

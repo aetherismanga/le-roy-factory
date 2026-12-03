@@ -103,6 +103,7 @@ export function attachVisualPreview(element,source,{urlFor=value=>value}={}){
  let figure=null,unwatch=()=>{};
  const hide=()=>{unwatch();unwatch=()=>{};remove(figure);figure=null;};
  const show=event=>{
+  if(doc.body.dataset.lrfHoverPreviews==='off')return;
   const win=windowFor(doc),view=viewport(doc),entry=resolveEntry(source);
   if(!entry||(!entry.image&&!entry.swatch)||view.width<700||event?.pointerType==='touch'||event?.type==='pointerenter'&&win.matchMedia&&!win.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
   hide();styles(doc);figure=doc.createElement('figure');figure.className='lrf-visual-hover';figure.dataset.visualHover='true';figure.setAttribute('aria-hidden','true');const caption=doc.createElement('figcaption');caption.textContent=[entry.label,entry.detail].filter(Boolean).join(' · ');figure.append(sample(doc,entry,urlFor),caption);portalFor(element,doc).append(figure);

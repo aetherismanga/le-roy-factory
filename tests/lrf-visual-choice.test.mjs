@@ -133,6 +133,26 @@ test('the Box Expo configuration keeps explicit photos while restoring focus wit
  choice.destroy();
 });
 
+test('a document can keep all manual previews while disabling floating previews on existing controls',t=>{
+ const {document,host}=setup(t);
+ const choice=renderVisualChoice(host,{entries,value:'sku-a'});
+ document.body.dataset.lrfHoverPreviews='off';
+ choice.trigger.focus();
+ fire(choice.trigger,'pointerenter',{pointerType:'mouse'});
+ assert.equal(document.querySelector('[data-visual-hover]'),null);
+ choice.open();
+ const entry=document.querySelector('[data-visual-choice-value="sku-b"]');
+ fire(entry.parentElement,'pointerenter',{pointerType:'mouse'});
+ entry.click();
+ assert.equal(choice.value,'sku-b');
+ assert.equal(document.querySelector('[data-visual-hover]'),null);
+ choice.element.querySelector('[data-visual-choice-preview="current"]').click();
+ assert(document.querySelector('[data-visual-preview]'));
+ document.querySelector('.lrf-visual-preview-close').click();
+ assert.equal(document.querySelector('[data-visual-hover]'),null);
+ choice.destroy();
+});
+
 test('outside press and Escape restore ordinary browsing; photo-free filters use the whole trigger width',t=>{
  const {document,host,element}=setup(t),choice=renderVisualChoice(host,{entries:[{value:'',label:'Tous les motifs'},...entries],value:'',label:'Motif'});
  assert(choice.element.classList.contains('lrf-visual-choice-no-preview'));assert.equal(choice.element.querySelector('[data-visual-choice-preview="current"]').hidden,true);

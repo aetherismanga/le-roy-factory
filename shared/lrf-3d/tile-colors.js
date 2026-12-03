@@ -1,8 +1,19 @@
 import {COLLECTIONS} from './surface-catalog.js';
 import {quantityForSurface} from './quantities.js';
-import {resolveSurfaceTexture,finishForSurface} from './surface-texture-selection.js';
+import {resolveSurfaceTexture,finishForSurface,smallFormatTextureFinishes} from './surface-texture-selection.js';
 import {segmentoSelection} from './segmento.js';
-export function validTileColors(surface,finish){const cells=surface.tiles.geometry.userData.cells,keys=new Set(cells.map(c=>c.key)),colors=new Set(COLLECTIONS[finish.collection]?.colors.map(c=>c.id)||[]),pattern=finish.collection==='Segmento'&&segmentoSelection(surface.layout)?Object.fromEntries(cells.filter(c=>c.segmentoColor).map(c=>[c.key,c.segmentoColor])):{};return Object.fromEntries(Object.entries({...pattern,...finish.tiles}).slice(0,12000).filter(([key,color])=>keys.has(key)&&colors.has(color)&&color!==finish.color));}
+import {smallFormatCellProduct,smallFormatOptions,smallFormatSelection} from './small-format.js';
+
+export function validTileColors(surface,finish){
+ const cells=surface.tiles.geometry.userData.cells,small=smallFormatSelection(surface.layout);
+ if(small){
+  const options=smallFormatOptions(small.collection,small.format),result={};
+  for(const cell of cells){const product=smallFormatCellProduct(cell,finish.tiles,options);if(product&&product.colorId!==finish.color)result[cell.key]=product.colorId;}
+  return result;
+ }
+ const keys=new Set(cells.map(c=>c.key)),colors=new Set(COLLECTIONS[finish.collection]?.colors.map(c=>c.id)||[]),pattern=finish.collection==='Segmento'&&segmentoSelection(surface.layout)?Object.fromEntries(cells.filter(c=>c.segmentoColor).map(c=>[c.key,c.segmentoColor])):{};
+ return Object.fromEntries(Object.entries({...pattern,...finish.tiles}).slice(0,12000).filter(([key,color])=>keys.has(key)&&colors.has(color)&&color!==finish.color));
+}
 const positiveModulo=(value,period)=>((value%period)+period)%period;
 const decorDimension=value=>Number.isInteger(value)&&value>0&&value<=64?value:1;
 function decorQuarterTurn(definition,col,row){
@@ -43,17 +54,20 @@ export function applyTileColors(surface,finish,createMaterial){
  for(const m of surface.tileMaterials||[]){m.lrfTileMapClone?.dispose();m.dispose();}surface.tileMaterials=[];
  const colors=validTileColors(surface,finish),g=surface.tiles.geometry,source=g.userData.sourceFaceCells||g.userData.faceCells||[];g.userData.sourceFaceCells=source;
  const materials=[],buckets=[],lookup=new Map(),faceCounts=new Map();
- const countFor=color=>{if(!faceCounts.has(color)){const definition=COLLECTIONS[finish.collection]?.colors.find(c=>c.id===color),selection=resolveSurfaceTexture(finish.collection,color,'max',finishForSurface(finish.collection,color,surface.layout,finish));faceCounts.set(color,Math.min(40,(color===finish.color&&surface.material.userData.lrfTextureFaceCount)||(selection.mapped?selection.files.length:definition?.faces?.length)||1));}return faceCounts.get(color);};
+ const small=smallFormatSelection(surface.layout);
+ const exactFinishes=new Map(smallFormatTextureFinishes({...finish,smallFormat:small}).map(item=>[item.color,{...finish,...item}]));
+ const finishFor=color=>exactFinishes.get(color)||finish;
+ const countFor=color=>{if(!faceCounts.has(color)){const definition=COLLECTIONS[finish.collection]?.colors.find(c=>c.id===color),selection=resolveSurfaceTexture(finish.collection,color,'max',finishForSurface(finish.collection,color,surface.layout,finishFor(color)));faceCounts.set(color,Math.min(40,(color===finish.color&&surface.material.userData.lrfTextureFaceCount)||(selection.mapped?selection.files.length:definition?.faces?.length)||1));}return faceCounts.get(color);};
  for(let face=0;face<source.length;face++){
   const key=source[face],color=colors[key]||finish.color,faceCount=countFor(color),[col=0,row=0,part=0]=key.split(':').map(Number),variant=((col+row*3+part*7)%faceCount+faceCount)%faceCount,id=color+'|'+variant;
-  if(!lookup.has(id)){const m=color===finish.color&&variant===0?surface.material:createMaterial(color,variant);lookup.set(id,materials.length);materials.push(m);buckets.push([]);if(m!==surface.material)surface.tileMaterials.push(m);}
+  if(!lookup.has(id)){const m=color===finish.color&&variant===0?surface.material:createMaterial(color,variant,finishFor(color));lookup.set(id,materials.length);materials.push(m);buckets.push([]);if(m!==surface.material)surface.tileMaterials.push(m);}
   buckets[lookup.get(id)].push(face);
  }
  if(!materials.length){surface.tiles.material=surface.material;return colors;}
  const indices=[],faces=[];g.clearGroups();buckets.forEach((bucket,index)=>{const start=indices.length;for(const face of bucket){indices.push(face*3,face*3+1,face*3+2);faces.push(source[face]);}g.addGroup(start,indices.length-start,index);});g.setIndex(indices);g.userData.faceCells=faces;surface.tiles.material=materials.length>1?materials:materials[0];return colors;
 }
 export function coloredQuantityRows(surface,finish,layout,loss,label){
- if(finish.collection==='Segmento'&&segmentoSelection(layout))return [quantityForSurface(surface,finish,layout,loss,label)];
+ if(finish.collection==='Segmento'&&segmentoSelection(layout)||smallFormatSelection(layout))return [quantityForSurface(surface,finish,layout,loss,label)];
  const colors=validTileColors(surface,finish);if(!Object.keys(colors).length||finish.collection==='Peinture')return [quantityForSurface(surface,finish,layout,loss,label)];
  const cells=surface.tiles.geometry.userData.cells,base=quantityForSurface(surface,finish,layout,loss,label),sum=cells.reduce((n,c)=>n+c.area,0),groups=new Map();for(const cell of cells){const color=colors[cell.key]||finish.color;if(!groups.has(color))groups.set(color,[]);groups.get(color).push(cell);}
  return [...groups].map(([color,group])=>quantityForSurface({...surface,quantityAreaOverride:base.area*group.reduce((n,c)=>n+c.area,0)/sum,tiles:{geometry:{userData:{cells:group}}}},{...finish,color},layout,loss,label+' · '+(COLLECTIONS[finish.collection].colors.find(c=>c.id===color)?.name||color)));

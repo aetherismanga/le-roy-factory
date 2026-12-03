@@ -13,8 +13,23 @@ const find=(root,key,value)=>descendants(root).find(element=>element.dataset?.[k
 const snapshot=value=>structuredClone(value);
 const geometry=value=>Object.fromEntries(['x','y','width','height','direction','pattern','locked','positionUnlocked'].map(key=>[key,value[key]]));
 
-function fixture(kind){
+function fixture(kind,{boxExpo=false,desktop=true}={}){
  const dom=createVisualChoiceDOM(),{document,element}=dom;
+ if(boxExpo){
+  document.body.classList.add('elios-box');
+  document.body.dataset.lrfHoverPreviews='off';
+ }
+ if(!desktop){
+  globalThis.matchMedia=()=>({matches:false});
+  document.defaultView.innerWidth=390;
+  document.defaultView.CustomEvent=globalThis.CustomEvent;
+  const createElement=document.createElement.bind(document);
+  document.createElement=tag=>{
+   const node=createElement(tag);
+   if(tag==='dialog')node.show=()=>node.showModal();
+   return node;
+  };
+ }
  const section=element('section'),primary=element('button'),rail=element('aside'),stage=element('div'),canvas=element('canvas');
  primary.id='room-open';rail.id='settings';section.append(primary);document.body.append(section,rail,stage);stage.append(canvas);
  const room=makeRoom(DEFAULT_ROOM,0),product=commercialSurfaces.products.find(product=>product.reference==='04S6902');assert(product);
@@ -26,9 +41,35 @@ function fixture(kind){
  const composition={locked:false,items:[]},controls={enabled:true};let checkpoints=0,readonly=false,controller;
  const api={canvas,camera,scene,stage,controls,getRoom:()=>room,getWallFinish:index=>walls[index],getFloorFinish:()=>floor,getComposition:()=>composition,getSelectedWall:()=>0,readonly:()=>readonly,status(){},wallLabel:index=>'Mur '+(index+1),refresh(){controller.sync();},invalidate(){},checkpoint(){checkpoints++;},applySurface(){}};
  controller=mountRenovation(api);controller.sync();controller.showZone(kind,0,target.zones[0].id);
- const panel=document.getElementById('tile-zone-editor');assert(panel,'The real compact editor opens');
+ const panel=document.getElementById(desktop||kind==='floor'?'tile-zone-editor':'renovation-dialog');assert(panel,'The real zone editor opens');
  return {document,controller,panel,target,composition,readonly:value=>{readonly=value;controller.sync();},checkpoints:()=>checkpoints,widget:name=>{const value=find(panel,'zoneVisual',name);assert(value,'Illustrated '+name+' control exists');return value;},cleanup(){controller.restore({locked:false},{sync:false});room.dispose();dom.restore();}};
 }
+
+test('the Box Expo column keeps material, pose and dimensions visible in both editors',()=>{
+ for(const desktop of [true,false]){
+  const h=fixture('wall',{boxExpo:true,desktop});
+  try{
+   const core=h.panel.querySelector('.eb-zone-fields'), options=h.panel.querySelector('.eb-zone-options');
+   assert(core&&options);
+   assert.equal(options.open===true,false);
+   const control=name=>descendants(h.panel).find(el=>el.name===name);
+   for(const name of ['collection','color','format','pattern']){
+    assert(core.contains(control(name)));
+    assert(control(name).parentElement.classList.contains('eb-zone-full'));
+   }
+   for(const name of ['width','height'])assert(core.contains(control(name)));
+   for(const name of ['x','y','profile-left','profile-right'])assert(options.contains(control(name)));
+   assert.equal(control('brand').parentElement.hidden,true);
+   const photo=find(h.widget('color'),'visualChoicePreview','current');
+   fire(photo,'pointerenter',{pointerType:'mouse'});
+   assert.equal(find(h.document.body,'visualHover','true'),undefined);
+   photo.click();
+   const preview=find(h.document.body,'visualPreview','true');
+   assert(preview,'Explicit enlargement is still available');
+   preview.querySelector('button').click();
+  }finally{h.cleanup();}
+ }
+});
 
 for(const kind of ['wall','floor']){
  test(kind+' tiled-zone preview uses the saved SKU and never changes the saved scene',()=>{

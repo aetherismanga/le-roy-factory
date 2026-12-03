@@ -502,14 +502,14 @@
       "bytes": 9166,
       "originalsIdentical": true,
       "current": {
-        "sha256": "a297880af559b3613f404dc87f38498db24c3d688bdc6618f64cbdaecbb7abe9",
-        "bytes": 12560,
-        "changeType": "functional-update-20261107",
-        "reason": "Integrate the official Elios Segmento physical layouts in both shared 3D ateliers: retain colour and rotation through clipped geometry, split quantities and boxes by manufacturer reference, and expose synchronized visual composition choices. Preserve original extraction provenance.",
+        "changeType": "functional-update-20261203",
+        "reason": "The shared atelier layout now repeats the original Elios small-format geometry with exact rectangular texture coordinates and clipped area per SKU.",
+        "sha256": "eaa046d4d61a42f38ecd6ab463857e3c02b92ee4be8c5bfcdf8a670e59d382b3",
+        "bytes": 14194,
         "validation": [
-          "shared/lrf-3d/qa/segmento-check.mjs",
-          "shared/lrf-3d/qa/tile-layout-acceptance.mjs",
-          "shared/lrf-3d/qa/shared-graph-check.mjs"
+          "tests/lrf-small-format-geometry.test.mjs",
+          "tests/lrf-small-format-ux.test.mjs",
+          "tests/elios-pose-small-designs.test.mjs"
         ]
       },
       "history": [

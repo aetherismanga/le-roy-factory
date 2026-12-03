@@ -13,8 +13,8 @@ const studioRoot=process.env.LRF_STUDIO_SOURCE?pathToFileURL(resolve(process.env
 const provenance=JSON.parse(await readFile(new URL('../extraction-provenance.json',import.meta.url),'utf8'));
 for(const record of provenance.modules){
  const canonicalURL=new URL('../'+record.module,import.meta.url);
- const source=await readFile(canonicalURL);
- if(['functional-update-20261024','functional-update-20261025','functional-update-20261029','functional-update-20261101','functional-update-20261102','functional-update-20261104','functional-update-20261105','functional-update-20261107','functional-update-20261108','functional-update-20261119'].includes(record.current?.changeType)){
+ const source=Buffer.from((await readFile(canonicalURL,'utf8')).replaceAll('\r\n','\n'));
+ if(['functional-update-20261024','functional-update-20261025','functional-update-20261029','functional-update-20261101','functional-update-20261102','functional-update-20261104','functional-update-20261105','functional-update-20261107','functional-update-20261108','functional-update-20261119','functional-update-20261203'].includes(record.current?.changeType)){
   assert(record.current.reason?.length>40,'Functional changes are documented');
   assert.equal(createHash('sha256').update(source).digest('hex'),record.current.sha256,'Documented current shared source: '+record.module);
   assert.equal(source.length,record.current.bytes);

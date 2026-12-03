@@ -3,6 +3,7 @@ import {surfaceColorIssue} from './surface-quality.js';
 import {RAL_SCREEN_NOTE} from './ral-colors.js';
 import {SEGMENTO,segmentoSelection,segmentoCompositions,segmentoPreview,segmentoComposition} from './segmento.js';
 import {enhanceVisualSelect,openVisualPreview,attachVisualPreview} from './visual-choice.js';
+import {renderSmallFormatPicker} from './small-format-picker.js';
 
 const collator=new Intl.Collator('fr',{sensitivity:'base',numeric:true});
 // The inspector replaces its picker element after applying a composition.
@@ -77,7 +78,7 @@ export function surfacePreviewNote(color){
 
 // Every entry point uses the same manufacturer → series → colour → size flow.
 // Only the current series' thumbnails load; full tile faces remain on demand.
-export function renderSurfacePicker(parent,{kind,collection,color,format,urlFor,onCollection,onColor,onFormat,onPaint,paintHex,layout={},onSegmento,allowPaint=kind==='wall',previews=false}){
+export function renderSurfacePicker(parent,{kind,collection,color,format,urlFor,onCollection,onColor,onFormat,onPaint,paintHex,layout={},onSegmento,onSmallFormat,allowPaint=kind==='wall',previews=false}){
  installStyle();
  const root=document.createElement('div');root.className='surface-picker';root.dataset.surfacePicker=kind;
  let draft={brand:COLLECTIONS[collection]?.brand||'ELIOS',collection,color,format};
@@ -137,10 +138,13 @@ export function renderSurfacePicker(parent,{kind,collection,color,format,urlFor,
   for(const pattern of SEGMENTO.patterns){const variants=filtered.filter(item=>item.patternId===pattern.id);if(!variants.length)continue;const group=document.createElement('section'),heading=document.createElement('h4'),grid=document.createElement('div');group.className='segmento-group';group.dataset.segmentoGroup=pattern.id;heading.textContent=(pattern.name||pattern.label||pattern.id)+' · '+variants.length+' composition'+(variants.length>1?'s':'');grid.className='segmento-composition-grid';grid.setAttribute('role','group');grid.setAttribute('aria-label',heading.textContent);for(const variant of variants)grid.append(makeChoice(variant,variant.label||variant.id,composition?.id===variant.id,'segmentoComposition',()=>chooseSegmento(variant.id),variant.description));group.append(heading,grid);segmentoVariants.append(group);}
   if(!filtered.length){const empty=document.createElement('p');empty.className='segmento-empty';empty.textContent='Aucune composition ne correspond. Modifiez la recherche ou réinitialisez les filtres.';segmentoVariants.append(empty);}
  }
+ const smallFormats=document.createElement('section');root.append(smallFormats);
  const paint=document.createElement('label');paint.className='surface-picker-step surface-paint-custom';paint.textContent='Votre couleur de peinture';const input=document.createElement('input');input.type='color';input.value=paintHex||'#eeeae0';input.setAttribute('aria-label','Couleur personnalisée de peinture');input.oninput=()=>onPaint?.(input.value);paint.append(input);root.append(paint);
  const note=document.createElement('p');note.className='surface-picker-note';note.setAttribute('role','status');root.append(note);
  const source=document.createElement('a');source.textContent='Consulter la collection fabricant ↗';source.target='_blank';source.rel='noopener noreferrer';root.append(source);
- function populateFormats(){const eligible=availableColors(draft.collection).some(c=>c.id===draft.color),fs=eligible?formatsForColor(draft.collection,draft.color):[];sizes.replaceChildren(...fs.map(f=>new Option(f.label||f.id.replace('x',' × ')+' cm',f.id)));if(!fs.some(f=>f.id===draft.format))draft.format=fs[0]?.id||'';sizes.value=draft.format;sizes.disabled=!availableColors(draft.collection).some(c=>c.id===draft.color);formatStep.hidden=draft.collection==='Peinture'||draft.collection==='Segmento'&&!!onSegmento||!draft.collection||!eligible;const selected=fs.find(f=>f.id===draft.format);formatNote.hidden=!selected?.note;formatNote.textContent=selected?.note||'';}
+ function populateFormats(){const eligible=availableColors(draft.collection).some(c=>c.id===draft.color),fs=eligible?formatsForColor(draft.collection,draft.color):[];sizes.replaceChildren(...fs.map(f=>new Option(f.label||f.id.replace('x',' × ')+' cm',f.id)));if(!fs.some(f=>f.id===draft.format))draft.format=fs[0]?.id||'';sizes.value=draft.format;sizes.disabled=!availableColors(draft.collection).some(c=>c.id===draft.color);formatStep.hidden=draft.collection==='Peinture'||draft.collection==='Segmento'&&!!onSegmento||!draft.collection||!eligible;const selected=fs.find(f=>f.id===draft.format);formatNote.hidden=!selected?.note;formatNote.textContent=selected?.note||'';
+  renderSmallFormatPicker(smallFormats,{kind,collection:draft.collection,format:draft.format,color:draft.color,layout,urlFor,onApply:onSmallFormat});
+ }
  function populateRal(){
   const choices=availableColors(draft.collection).filter(c=>c.id.startsWith('ral-'));ralStep.hidden=draft.collection!=='Peinture'||!choices.length;if(ralStep.hidden)return;
   const query=ralSearch.value.trim().toLocaleLowerCase('fr'),filtered=choices.filter(c=>(c.name+' '+(c.code||'')).toLocaleLowerCase('fr').includes(query));

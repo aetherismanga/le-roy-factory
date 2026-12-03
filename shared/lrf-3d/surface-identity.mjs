@@ -1,5 +1,6 @@
 import contract from './surface-contract.mjs';
 import commercialSurfaces from './commercial-surfaces.json' with {type:'json'};
+import {smallFormatLayout,smallFormatProduct,smallFormatSelection} from './small-format.js';
 
 export const SURFACE_CONTRACT_VERSION=contract.version;
 const norm=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -71,7 +72,7 @@ function childZoneFinish(parent,zone){
 // saved project and produces an explicit error instead of a first-colour fallback.
 export function normalizeProjectSurfaceIdentities(project){
  const data=structuredClone(project),notices=[];
- const resolve=(finish,layout,label,zone=false)=>{
+ const resolve=(finish,layout,label,zone=false,usage)=>{
   if(!finish?.collection||!finish?.color)return finish;
   const definition=surfaceDefinition(finish.collection);
   const format=finish.format||definition?.formats.find(item=>Math.abs(item.width-Number(layout?.width))<.001&&Math.abs(item.height-Number(layout?.height))<.001)?.id||'';
@@ -81,13 +82,21 @@ export function normalizeProjectSurfaceIdentities(project){
   const product=zone?commercialSurfaceProduct(selected,commercialSurfaces.products):null,key=selected.catalogueKey||selected.key;
   const exact=product&&(!key&&!selected.reference||product.key===key||product.reference===selected.reference);
   const identity=canonicalSurfaceIdentity(exact?{...selected,catalogueKey:product.key,reference:product.reference,finish:product.finish}:selected,exact?{products:commercialSurfaces.products}:undefined);
+  if(layout?.pattern==='small-format'){
+   const selection=smallFormatSelection(layout),primary=smallFormatProduct(selection?.palette[0]);
+   if(!primary||primary.collection!==identity.collection||primary.format!==identity.format||primary.colorId!==identity.color||
+    (identity.catalogueKey&&primary.key!==identity.catalogueKey)||(identity.reference&&primary.reference!==identity.reference)){
+    throw Error(label+' : la composition de petits formats ne correspond pas au carreau enregistré.');
+   }
+   smallFormatLayout(layout,selection,usage);
+  }
   if(identity.fidelity==='color-preview')notices.push(label+' : référence et finition conservées, aperçu de la couleur fabricant '+identity.color+'.');
   if(identity.fidelity==='catalogue-preview')notices.push(label+' : échantillon fabricant de définition limitée ; référence et finition conservées.');
   if(identity.fidelity==='ai-reconstruction')notices.push(label+' : reconstitution visuelle à partir du visuel officiel ; teinte indicative, tampons non originaux du fabricant.');
   return {...finish,...identity,zones:finish.zones?.map((zone,index)=>resolve(childZoneFinish({...finish,...identity},zone),zone,'Zone '+(index+1),true))};
  };
- if(data.floor)data.floor=resolve(data.floor,data.layouts?.floor,'Sol');
- if(Array.isArray(data.walls))data.walls=data.walls.map((finish,index)=>resolve(finish,data.layouts?.walls?.[index],'Mur '+(index+1)));
+ if(data.floor)data.floor=resolve(data.floor,data.layouts?.floor,'Sol',false,'floor');
+ if(Array.isArray(data.walls))data.walls=data.walls.map((finish,index)=>resolve(finish,data.layouts?.walls?.[index],'Mur '+(index+1),false,'wall'));
  for(const [index,item] of (data.items||[]).entries())if(item.type==='shower'&&item.settings?.trayType==='tile'){
   const covering=item.settings.trayCovering;
   if(covering&&['all','split'].includes(covering.mode)){

@@ -1,6 +1,6 @@
 // Catalogue presence, visual definition and technical availability are separate.
 // Reviewed limited samples stay selectable with an honest label in the picker.
-const reviewedExclusions=Object.freeze({'Glow|washington':'framed-blank-image','Marechiaro|amalfi':'floral-panel-excluded'});
+const reviewedExclusions=Object.freeze({'Marechiaro|amalfi':'floral-panel-excluded'});
 function reviewedNativeDecor(collection,color){
  const p=color.textureProvenance,size=color.resolution,official=/^https:\/\/eliosceramica\.com\/wp-content\/uploads\/.+\.(?:jpe?g|png)$/i;
  if(!['Deco','D_esign Evo'].includes(collection)||color.definitionLimited!==true||color.previewReviewed!==true||color.nativeFaces!==false||p?.kind!=='manufacturer-catalogue-sample'||!official.test(p.source||'')||!/^([a-f0-9]{64})$/.test(p.sourceSha256||'')||p.generated!==false||p.upscaled!==false||p.referenceAssignmentVerified!==true||!color.references?.includes(p.reference)||color.formats?.length!==1||color.formats[0]!=='20x20'||!Array.isArray(size)||size.length!==2||!Array.isArray(p.nativeDimensions)||p.nativeDimensions.length!==2||p.nativeDimensions.some((v,i)=>v!==size[i]))return false;
@@ -17,6 +17,18 @@ function reviewedMysteriumSlab(collection,color){
   const p=mapping.textureProvenance;
   return /^LB120[1-6]$/.test(reference)&&mapping.reference===reference&&mapping.colorId===color.id&&mapping.format==='120x278'&&mapping.verified===true&&mapping.nativeFaces===true&&mapping.resolution?.[0]===2780&&mapping.resolution?.[1]===1200&&p?.kind==='manufacturer-portal-original'&&p.manufacturerOriginal===true&&p.reference===reference&&p.format===mapping.format&&p.referenceAssignmentVerified===true&&p.generated===false&&p.upscaled===false&&p.sourceFiles?.length===4&&p.sourceFiles.every((f,i)=>f.filename===reference+'@'+(i+1)+'.jpg'&&/^[a-f0-9]{64}$/.test(f.sha256))&&['fluid','balanced','max'].every(tier=>mapping.textureVariants?.[tier]?.length===4&&mapping.textureVariants[tier].every(file=>typeof file==='string'&&file.startsWith('https://leroyfactory.fr/assets/img/elios-mysterium-20261113/')));
  });
+}
+function reviewedSmallFormatSample(collection,color){
+ const p=color.textureProvenance,paths=color.faces||[];
+ if(color.definitionLimited!==true||color.previewReviewed!==true||color.nativeFaces!==false||
+  p?.kind!=='manufacturer-catalogue-sample'||p.referenceAssignmentVerified!==true||p.generated!==false||p.upscaled!==false||
+  paths.length!==1||!color.resolution?.every((value,index)=>value===p.nativeDimensions?.[index]))return false;
+ if(collection==='Tropical'&&p.format==='6x25'&&/^0996B(?:00|10|40|50|70|75|80)$/.test(p.reference)){
+  return /^https:\/\/firebasestorage\.googleapis\.com\/.+#page=208$/.test(p.source||'')&&/^[a-f0-9]{64}$/.test(p.sourceSha256||'')&&
+   paths[0]==='https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/'+color.id+'-catalogue-native.webp';
+ }
+ return collection==='Glow'&&color.id==='washington'&&p.reference==='04D4500'&&p.format==='4.8x45'&&p.pdfPage===39&&
+  p.source==='https://eliosceramica.com/collezione/glow/'&&paths[0]==='https://leroyfactory.fr/assets/img/elios-pose-small-hd/glow/washington.webp';
 }
 export function surfaceColorIssue(collection,color){
  if(!color||color.available3d===false)return 'no-usable-manufacturer-face';
@@ -35,7 +47,7 @@ export function surfaceColorIssue(collection,color){
  // pixels are preserved, and neither this exception nor a larger derivative
  // marks them as original manufacturer HD faces.
  if(color.definitionLimited===true&&color.previewReviewed===true&&color.nativeFaces===false&&color.textureProvenance?.kind==='manufacturer-catalogue-sample'&&/^https:\/\/eliosceramica\.com\/wp-content\/uploads\/.+\.pdf(?:#.*)?$/i.test(color.textureProvenance.source||''))return null;
- if(reviewedNativeDecor(collection,color)||reviewedSegmentoFace(collection,color))return null;
+ if(reviewedNativeDecor(collection,color)||reviewedSegmentoFace(collection,color)||reviewedSmallFormatSample(collection,color))return null;
  if(Math.max(width,height)<700||width*height<150000)return 'insufficient-source-definition';
  return null;
 }

@@ -48,6 +48,11 @@ test('reviewed native decor references stay selectable and exportable while unre
   const identity=canonicalSurfaceIdentity({collection:name,color:p.colorId,format:p.format,catalogueKey:p.key,reference:p.reference},{products:commercial.products,usage:'wall'});assert.equal(identity.reference,p.reference);assert.equal(identity.color,p.colorId);assert.equal(identity.fidelity,'catalogue-preview');
   assert.equal(surfaceColorIssue(name,{...color,previewReviewed:false}),'insufficient-source-definition');assert.equal(surfaceColorIssue(name,{...color,textureProvenance:{...color.textureProvenance,upscaled:true}}),'insufficient-source-definition');
  }
- assert(!availableColors('Glow').some(c=>c.id==='washington'));
- assert.throws(()=>canonicalSurfaceIdentity({collection:'Glow',color:'washington',format:'4.8x45'},{usage:'wall'}),/n’est pas validé/);
+ const washington=availableColors('Glow').find(c=>c.id==='washington');
+ assert.equal(washington.textureProvenance.kind,'manufacturer-catalogue-sample');
+ assert.equal(washington.textureProvenance.reference,'04D4500');
+ assert.deepEqual(webpSize(washington.file),[699,75]);
+ assert.equal(surfaceColorIssue('Glow',{...washington,previewReviewed:false}),'insufficient-source-definition');
+ const finish={collection:'Glow',color:'washington',format:'4.8x45',reference:'04D4500',catalogueKey:'ELIOS|04D4500'};
+ assert.equal(canonicalSurfaceIdentity(finish,{products:commercial.products,usage:'wall'}).fidelity,'catalogue-preview');
 });

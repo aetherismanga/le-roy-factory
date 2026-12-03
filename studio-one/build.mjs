@@ -3,6 +3,7 @@ import {cpSync} from 'node:fs';
 import {build} from 'esbuild';
 import {readFileSync,writeFileSync,copyFileSync,rmSync,readdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
 await build({entryPoints:['src/app.js'],bundle:true,format:'esm',target:['es2020'],minify:true,outfile:'dist/app.js',legalComments:'eof'});
 // Give updated assets a distinct URL so mobile caches cannot retain old
 // controls after the user opens the new publication.
@@ -58,7 +59,7 @@ writeFileSync('dist/randal.html',portal);
 // Real photographic sky used only during an exhibition visit.
 cpSync('../shared/lrf-3d/media/showroom','dist/assets/showroom',{recursive:true});
 copyFileSync('../assets/img/logo03lrf.png','dist/assets/showroom/lrf-logo.png');
-await (await import('../scripts/build-elios-box.mjs')).buildEliosBox(new URL('..',import.meta.url).pathname);
+await (await import('../scripts/build-elios-box.mjs')).buildEliosBox(fileURLToPath(new URL('..',import.meta.url)));
 
 // Shared native bath geometry for the staged showroom vignettes.
 cpSync('../review-studio/assets/bathroom','dist/assets/bathroom',{recursive:true});

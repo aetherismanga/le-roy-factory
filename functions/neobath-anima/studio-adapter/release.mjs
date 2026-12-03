@@ -1,3 +1,3 @@
 // Public release metadata only. The private bundles are built in the existing
 // authenticated Firebase deployment job and are not committed for this release.
-export const ANIMA_STUDIO_RELEASE_ID='20261119-neobath-anima-studio-one-lineo-partitions-32';
+export const ANIMA_STUDIO_RELEASE_ID='20261203-neobath-anima-poses-petits-formats';

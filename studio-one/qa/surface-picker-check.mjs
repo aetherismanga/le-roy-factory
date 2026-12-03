@@ -27,7 +27,10 @@ assert.equal(availableColors('Azuli Mood').length,11,'All eleven colours use the
 assert.equal(availableColors('Allure').length,9,'All nine Allure colours and decors stay selectable');
 for(const color of availableColors('Azuli Mood')){assert.deepEqual(color.resolution,[1200,400]);assert.equal(color.faces.length,1);assert.equal(color.textureProvenance.kind,'manufacturer-swatch-crop');assert(color.textureVariants.max[0].endsWith('-1200x400.webp'));assert.equal(color.nativeFaces,false);}
 for(const id of ['eden','safari','fenix-blueberry','fenix-juniper'])assert(availableColors('Allure').some(c=>c.id===id));
-assert.equal(availableColors('Glow').some(c=>c.id==='washington'),false,'Framed blank image is not a tile texture');
+const washington=availableColors('Glow').find(c=>c.id==='washington');
+assert.equal(washington.textureProvenance.kind,'manufacturer-catalogue-sample');
+assert.equal(washington.textureVariantsByReference['04D4500'].format,'4.8x45');
+assert(washington.file.endsWith('/elios-pose-small-hd/glow/washington.webp'));
 assert.equal(availableColors('Skultura').length,0,'Prelit surface photographs are not selectable flat textures');
 assert(availableColors('Domus').some(c=>c.id==='clay-red'),'Genuine narrow tile faces stay usable');
 assert(availableColors('Shell').some(c=>c.id==='beige'));

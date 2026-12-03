@@ -62,7 +62,7 @@ export function withNichePlacement(api,mount){
   if(normal.dot(camera.getWorldPosition(new T.Vector3()).sub(hit.point))<=0)return {error:'Choisissez la face intérieure d’un mur.'};
   const local=wall.group.worldToLocal(hit.point.clone());
   if(Math.abs(local.z)>.03)return {error:'Choisissez la face intérieure d’un mur.'};
-  return {...nichePlacement(api.getRoomConfig(),wall.key,local.x*100,local.y*100,{openings:wall.openings,zones:api.getWallFinish(walls.indexOf(wall))?.zones}),wall};
+  return {...nichePlacement(api.getRoomConfig(),wall.key,local.x*100,local.y*100,{openings:wall.openings,zones:api.getWallFinish(walls.indexOf(wall))?.zones,wallHeight:wall.height*100}),wall};
  }
  function move(event){
   const r=stage.getBoundingClientRect(),pointer={x:event.clientX,y:event.clientY};
@@ -115,7 +115,9 @@ export function withNichePlacement(api,mount){
   if(multi){if(!pointers.size)active.multi=false;return;}
   move(e);if(!preview?.niche||preview.error)return;
   try{
-   const value={...preview.niche,id:'niche-'+crypto.randomUUID()};controller.saveNiche(value);stop();api.status('Niche posée. Cliquez dessus pour régler ses dimensions, son fond et ses profilés.');
+   const value={...preview.niche,id:'niche-'+crypto.randomUUID()};controller.saveNiche(value);stop();
+   if(api.liveNiches)controller.showNiche(value.id);
+   else api.status('Niche posée. Cliquez dessus pour régler ses dimensions, son fond et ses profilés.');
   }catch(error){say(error.message);}
  },true);
  stage.addEventListener('pointercancel',e=>{if(active&&pointers.has(e.pointerId)){consume(e);stop();}},true);

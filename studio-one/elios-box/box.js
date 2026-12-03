@@ -1,5 +1,6 @@
 import {mountBoxMobileControls} from './mobile-controls.js';
 import {mountBoxSetup} from './box-setup.js';
+import {mountBoxExports} from '../src/box-pose-transfer.js';
 import {COLLECTIONS} from '../../shared/lrf-3d/surface-catalog.js';
 import data from '../../shared/lrf-3d/commercial-surfaces.json' with {type:'json'};
 import {createIdentity} from '../src/commerce/identity.js';
@@ -8,12 +9,35 @@ import {localStorage} from '../../shared/lrf-3d/demo-session.js';
 import {API,esc,money,linesForBox,MAX_BOX_VISUAL_CHARS} from '../../assets/js/elios-samples-core.mjs';
 
 const PARENTS=new Set(['https://leroyfactory.fr','https://www.leroyfactory.fr']);
+
+function collapseRoomActions(actions, label) {
+ const options=document.createElement('details'), summary=document.createElement('summary');
+ options.className='eb-room-options';
+ summary.textContent=label;
+ actions.before(options);
+ options.append(summary,actions);
+}
+
+function simplifyRoomSidebar() {
+ const start=document.querySelector('#room-open'), intro=start?.closest('.setting-section');
+ if(start&&intro){
+  start.textContent='Dimensions du box';
+  intro.classList.add('eb-room-start');
+ }
+ const layout=document.querySelector('#room-layout-controls'), layoutActions=layout?.querySelector('.renovation-actions');
+ if(layoutActions)collapseRoomActions(layoutActions,'Réglages de pose');
+ const room=document.querySelector('#room-open-panel')?.closest('.room-section'), inserts=room?.querySelector('.room-inserts');
+ if(inserts)collapseRoomActions(inserts,'Ouvertures et cloisons');
+}
+
 export function defaultBox(){
  const pick=(collection,color,format)=>{const p=data.products.find(p=>p.brand==='ELIOS'&&p.collection===collection&&p.colorId===color&&p.format===format);if(!p)throw Error('La référence de départ du box est indisponible.');return {collection,color,format,catalogueKey:p.key,reference:p.reference,finish:p.finish,groutColor:'Beige'};};
  const floor=pick('Creta','caramello','60x120'),wall=pick('Stone Icon','leccese','60x90'),paint={collection:'Peinture',color:'white',paintHex:'#eeeae0'},layout={width:1.2,height:.6,direction:'horizontal',pattern:'straight',x:0,y:0,groutWidth:2,shape:'rectangle'};
  return {version:2,title:'Mon box expo Elios',room:{height:240,points:[[0,0],[240,0],[240,200],[0,200]]},floor:{...floor,zones:[],jointProfiles:[]},walls:[{...wall},{...paint},{...paint},{...paint}],items:[],renovation:{locked:false},plinths:{enabled:false},profiles:{enabled:false,internalCorners:false,color:'Argent',walls:[]},tileLoss:10,lighting:'day',brightness:115,temperature:4700,layouts:{floor:{...layout},walls:[{...layout,width:.9},layout,layout,layout]}};
 }
 export function mountEliosBox(api,{closeInspector=()=>{}}={}){
+ document.body.classList.add('elios-box');
+ document.body.dataset.lrfHoverPreviews='off';
  const $=s=>document.querySelector(s),panel=document.createElement('section');let prior='',quote=null,flight=0,parentOrigin='',ready=false,sampleCredential={},targetClientId='',verified=false,setup=null,accessTurn=0,bridgeId='',draftTimer=null,pendingSave=null,saveBusy=false;
  try{const origin=new URL(document.referrer).origin;if(PARENTS.has(origin))parentOrigin=origin;}catch{}
  panel.id='elios-box-panel';panel.className='setting-section';panel.innerHTML='<h2>Votre box expo</h2><strong id="elios-box-total">Chiffrage au récapitulatif</strong><small id="elios-box-price-note"></small><div class="elios-box-actions"><button class="primary" id="elios-box-save">Enregistrer le projet et voir le récapitulatif →</button></div><details class="eb-edit-base"><summary>Modifier les dimensions et les revêtements de base</summary><button type="button" id="elios-box-edit">Modifier la base du box</button></details><p id="elios-box-status" role="status"></p>';
@@ -46,10 +70,14 @@ export function mountEliosBox(api,{closeInspector=()=>{}}={}){
  // These controls remain native Studio One controls. Remove supplier choices
  // and furniture entry points only in this dedicated compiled variant.
  for(const select of [$('#floor-brand'),$('#wall-brand')])if(select)for(const option of [...select.options])if(!['ELIOS','Peinture'].includes(option.value))option.remove();
- const subtitle=$('#settings .panel-heading p');if(subtitle)subtitle.textContent='Carrelages, tapis, colonnes et profilés Elios.';
- const start=$('#room-open');if(start){start.textContent='Dimensions de mon box';start.onclick=()=>setup?.start(api.exportProject());}
+ simplifyRoomSidebar();
+ const start=$('#room-open');if(start)start.onclick=()=>setup?.start(api.exportProject());
  document.addEventListener('click',event=>{const link=event.target.closest('a');if(!link||link.classList.contains('brand'))return;const href=link.getAttribute('href')||'';if(/^(index|accueil|maison)\.html/.test(href)){event.preventDefault();save();if(parentOrigin)post({type:'lrf-elios-box-close'});else location.href='https://leroyfactory.fr/echantillons-elios.html?mode=box';}},true);
  setup=mountBoxSetup({api,load,requestQuote,onFocus:closeInspector,onFinish(){const project=api.exportProject();project.room.expoComplete=true;load(project);document.querySelector('.workspace-nav [data-workspace=room]')?.click();api.boxScene?.frame('all');}});
+ mountBoxExports($('#project-menu .project-menu-content'),{status,getProject:()=>{
+  if(!verified)throw Error('Connectez-vous avec votre code LRF.');
+  return api.exportProject();
+ }});
  const reset=$('#reset');if(reset)reset.onclick=()=>{load(defaultBox());setup.start(null);};
  $('#elios-box-edit').onclick=()=>setup.start(api.exportProject());
  const mobile=mountBoxMobileControls(api);

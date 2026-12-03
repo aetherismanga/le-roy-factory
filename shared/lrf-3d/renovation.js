@@ -24,7 +24,7 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
  function field(parent,label,value,type='number',name=null){const l=document.createElement('label'),input=document.createElement('input');l.append(document.createTextNode(label));input.type=type;input.value=value??'';if(name)input.name=name;if(type==='number'){input.step='.1';input.inputMode='decimal';}l.append(input);parent.append(l);return input;}
  function select(parent,label,values,value,name){const l=document.createElement('label'),el=document.createElement('select');if(name)el.name=name;l.append(document.createTextNode(label));for(const option of values){const o=document.createElement('option');o.value=typeof option==='string'?option:option.id;o.textContent=typeof option==='string'?option:option.name;o.disabled=!!option.disabled;el.append(o);}el.value=value;l.append(el);parent.append(l);return el;}
  function setNicheEditing(id){if(nicheEditingId===id)return;nicheEditingId=id;api.onNicheEditingChange?.({id});}
- function modal(title){setNicheEditing(null);layoutEditor?.close();if(!dialog){dialog=document.createElement('dialog');dialog.className='renovation-dialog';dialog.id='renovation-dialog';document.body.append(dialog);dialog.addEventListener?.('close',()=>{if(!dialog.open)setNicheEditing(null);});}if(dialog.open)dialog.close();dialog.replaceChildren();const close=button(dialog,'Fermer ×',()=>{setNicheEditing(null);dialog.close();});close.style.float='right';const h=document.createElement('h2');h.textContent=title;dialog.append(h);const status=document.createElement('p');status.className='renovation-status';status.setAttribute('role','status');dialog.append(status);openElementPanel(dialog);return {dialog,status};}
+ function modal(title,{dockOnMobile=false}={}){setNicheEditing(null);layoutEditor?.close();if(!dialog){dialog=document.createElement('dialog');dialog.className='renovation-dialog';dialog.id='renovation-dialog';document.body.append(dialog);dialog.addEventListener?.('close',()=>{if(!dialog.open)setNicheEditing(null);});}if(dialog.open)dialog.close();dialog.replaceChildren();const close=button(dialog,'Fermer ×',()=>{setNicheEditing(null);dialog.close();});close.style.float='right';const h=document.createElement('h2');h.textContent=title;dialog.append(h);const status=document.createElement('p');status.className='renovation-status';status.setAttribute('role','status');dialog.append(status);openElementPanel(dialog,{dockOnMobile});return {dialog,status};}
  const room=()=>api.getRoom(),comp=()=>api.getComposition(),floor=()=>api.getFloorFinish();
  function touch(){api.refresh();api.invalidate();api.checkpoint();}
  function ready(){if(api.readonly())throw Error('Cette commande est validée. Dupliquez-la pour la modifier.');if(comp().locked)throw Error('Déverrouillez la composition pour modifier son implantation.');}
@@ -159,7 +159,7 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
  function showZone(kind,index=api.getSelectedWall(),id=null){
   const surface=surfaceFor(kind,index),finish=finishFor(kind,index);if(!surface||!finish)return false;
   const prior=finish.zones?.find(z=>z.id===id),z=clone(prior||{id:'zone-'+crypto.randomUUID(),...newTiledZone(surface,finish,kind)}),desktop=typeof matchMedia==='function'?matchMedia('(min-width:761px) and (pointer:fine)').matches:(globalThis.innerWidth||0)>760;
-  const compact=desktop||kind==='floor';
+  const compact=desktop||kind==='floor',boxExpo=document.body.classList.contains('elios-box');
   closeElementPanel();layoutEditor?.close();if(zoneEditor)zoneEditor.close();if(dialog?.open)dialog.close();
   let editorClosed=false,hasCreated=!!prior;
   let d,status;if(compact){
@@ -174,8 +174,11 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
    d.close=()=>{if(editorClosed)return;editorClosed=true;if(zoneEditor?.element===d)zoneEditor=null;document.removeEventListener('fullscreenchange',dock);view?.removeEventListener?.('resize',dock);dockObserver?.disconnect();rail?.classList.remove('zone-editor-open');if(settings)settings.scrollTop=scroll;d.remove();};
   }else{const modalState=modal(z.name||'Zone de carrelage');d=modalState.dialog;status=modalState.status;}
   const fields=document.createElement('div');fields.className='renovation-fields';d.append(fields);
+  if(boxExpo)fields.classList.add('eb-zone-fields');
   const seriesValues=(brand,selected)=>{const entries=surfaceSeries(brand,kind).map(([id])=>({id,name:id}));if(COLLECTIONS[selected]&&!entries.some(o=>o.id===selected))entries.unshift({id:selected,name:selected+' · référence enregistrée',disabled:true});return entries;};
-  const name=field(fields,'Nom',z.name,'text','name'),brand=select(fields,'Usine',['ELIOS','VIEW'],COLLECTIONS[z.collection]?.brand||'ELIOS','brand'),collection=select(fields,'Série',seriesValues(brand.value,z.collection),z.collection,'collection'),color=select(fields,'Couleur',[],null,'color'),format=select(fields,'Format',[],null,'format');
+  const brands=boxExpo?['ELIOS']:['ELIOS','VIEW'];
+  const name=field(fields,'Nom',z.name,'text','name'),brand=select(fields,'Usine',brands,COLLECTIONS[z.collection]?.brand||'ELIOS','brand'),collection=select(fields,'Série',seriesValues(brand.value,z.collection),z.collection,'collection'),color=select(fields,'Couleur',[],null,'color'),format=select(fields,'Format',[],null,'format');
+  if(boxExpo)brand.parentElement.hidden=true;
   let seriesVisual,colorVisual;
   // The stored SKU illustrates only its own colour and size. Browsing another
   // entry resolves its reviewed colour face without writing a new reference.
@@ -204,8 +207,23 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
   reloadColors(z.color,z.format);
   const x=field(fields,'Position X (cm)',z.x,'number','x'),y=field(fields,kind==='floor'?'Position Y (cm)':'Départ en hauteur (cm)',z.y,'number','y'),width=field(fields,'Largeur (cm)',z.width,'number','width'),height=field(fields,kind==='floor'?'Profondeur (cm)':'Hauteur (cm)',z.height,'number','height'),direction=select(fields,'Sens du carreau',[{id:'horizontal',name:'Horizontal'},{id:'vertical',name:'Vertical'}],z.direction||surface.layout?.direction||'horizontal','direction'),pattern=select(fields,'Pose',[],z.pattern||'straight','pattern'),grout=field(fields,'Couleur du joint',z.groutColor,'color','groutColor'),joint=field(fields,'Joint (mm)',z.groutWidth||2,'number','groutWidth');
   const profile=select(fields,kind==='wall'?'Profils verticaux':'Profil de contour',[{id:'none',name:'Sans profil'},{id:'Argent',name:'Aluminium argent'},{id:'Noir',name:'Noir'},{id:'Doré',name:'Doré'},{id:'Bronze',name:'Bronze'}],z.profile?z.profileColor||'Argent':'none','profile');
-  const edges=document.createElement('div');edges.className='renovation-fields';const profileEdges={};for(const [edge,label]of (kind==='wall'?[['left','Profil gauche'],['right','Profil droit']]:[['left','Profil gauche'],['right','Profil droit'],['top','Profil haut'],['bottom','Profil bas']]))profileEdges[edge]=select(edges,label,[{id:'none',name:'Sans profil'},'Argent','Noir','Doré','Bronze'],z.profileEdges?.[edge]??(z.profile?z.profileColor||'Argent':'none'),'profile-'+edge);if(kind==='wall')d.append(edges);
-  let advanced=null;if(compact){const options=document.createElement('details');options.id='tile-zone-options';const summary=document.createElement('summary');summary.textContent='Options · position, pose et joints';options.append(summary);advanced=document.createElement('div');advanced.className='renovation-fields';options.append(advanced);for(const control of [name,x,y,direction,pattern,grout,joint,profile])advanced.append(control.parentElement);d.append(options);}
+  const edges=document.createElement('div');edges.className='renovation-fields';const profileEdges={};for(const [edge,label]of (kind==='wall'?[['left','Profil gauche'],['right','Profil droit']]:[['left','Profil gauche'],['right','Profil droit'],['top','Profil haut'],['bottom','Profil bas']]))profileEdges[edge]=select(edges,label,[{id:'none',name:'Sans profil'},'Argent','Noir','Doré','Bronze'],z.profileEdges?.[edge]??(z.profile?z.profileColor||'Argent':'none'),'profile-'+edge);
+  if(kind==='wall'&&!boxExpo)d.append(edges);
+  let advanced=null;
+  if(compact||boxExpo){
+   const options=document.createElement('details'),summary=document.createElement('summary');
+   options.id='tile-zone-options';summary.textContent=boxExpo?'Position, joints et profilés':'Options · position, pose et joints';
+   advanced=document.createElement('div');advanced.className='renovation-fields';
+   const advancedControls=boxExpo?[name,x,y,direction,grout,joint,profile]:[name,x,y,direction,pattern,grout,joint,profile];
+   for(const control of advancedControls)advanced.append(control.parentElement);
+   if(boxExpo){
+    options.className='eb-zone-options';
+    for(const control of [collection,color,format,pattern])control.parentElement.classList.add('eb-zone-full');
+    profile.parentElement.classList.add('eb-zone-full');
+    if(kind==='wall'){edges.classList.add('eb-zone-full');advanced.append(edges);}
+   }
+   options.append(summary,advanced);d.append(options);
+  }
   const allControls=[name,brand,collection,color,format,x,y,width,height,direction,pattern,grout,joint,profile,...Object.values(profileEdges)];
   const current=()=>zoneAt(z.id)?.z||z;
   function updateMutability(){const locked=api.readonly()||isItemPositionLocked(comp(),current());for(const control of allControls)control.disabled=!!locked;seriesVisual?.sync();colorVisual?.sync();return locked;}
@@ -226,13 +244,13 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
   const disposeVisualChoices=()=>{seriesVisual?.destroy();colorVisual?.destroy();};
   if(compact){const close=d.close;d.close=()=>{disposeVisualChoices();close();};}else d.addEventListener?.('close',disposeVisualChoices,{once:true});
   profile.onchange=()=>{for(const control of Object.values(profileEdges))control.value=profile.value;live();};for(const control of Object.values(profileEdges))control.onchange=live;
-  const hint=document.createElement('p');hint.className='start-project-note';hint.textContent=kind==='floor'?'Le tapis est créé au centre du sol. Glissez-le avec la souris ; sur téléphone, maintenez le doigt puis glissez. Largeur et profondeur se modifient ici. Le dernier tapis ajouté apparaît au-dessus des précédents.':desktop?'Modifications visibles immédiatement. Maintenez le clic gauche sur la colonne pour la déplacer.':'Glissez la bande dans la vue 3D, ou indiquez ses dimensions et sa position.';d.append(hint);
-  const actions=document.createElement('div');actions.className='renovation-actions';d.append(actions);const positionActions=compact?document.createElement('div'):actions;if(compact){positionActions.className='renovation-actions zone-panel-full';advanced.append(positionActions);}
+  if(!boxExpo){const hint=document.createElement('p');hint.className='start-project-note';hint.textContent=kind==='floor'?'Le tapis est créé au centre du sol. Glissez-le avec la souris ; sur téléphone, maintenez le doigt puis glissez. Largeur et profondeur se modifient ici. Le dernier tapis ajouté apparaît au-dessus des précédents.':desktop?'Modifications visibles immédiatement. Maintenez le clic gauche sur la colonne pour la déplacer.':'Glissez la bande dans la vue 3D, ou indiquez ses dimensions et sa position.';d.append(hint);}
+  const actions=document.createElement('div');actions.className='renovation-actions';d.append(actions);const positionActions=advanced?document.createElement('div'):actions;if(advanced){positionActions.className='renovation-actions zone-panel-full';advanced.append(positionActions);}
   const positionTo=(requestedX,requestedY)=>{const next=nearestZonePosition({...current(),width:Number(width.value),height:Number(height.value)},kind,index,requestedX,requestedY);if(!next){status.textContent='Pas d’emplacement libre pour cette bande.';return;}x.value=next.x;y.value=next.y;live();};
   button(positionActions,'← 5 cm',()=>positionTo(Number(x.value)-5,Number(y.value)),'zone-left');button(positionActions,'5 cm →',()=>positionTo(Number(x.value)+5,Number(y.value)),'zone-right');
   button(positionActions,'Centrer',()=>{const points=surfaceFor(kind,index).polygon,xs=points.map(p=>p[0]*100),ys=points.map(p=>p[1]*100);positionTo((Math.min(...xs)+Math.max(...xs)-Number(width.value))/2,kind==='floor'?(Math.min(...ys)+Math.max(...ys)-Number(height.value))/2:Number(y.value));},'zone-center');
   if(kind==='floor'){button(positionActions,'↑ 5 cm',()=>positionTo(Number(x.value),Number(y.value)+5),'zone-up');button(positionActions,'↓ 5 cm',()=>positionTo(Number(x.value),Number(y.value)-5),'zone-down');}
-  if(kind==='wall')button(positionActions,'Aligner sur le meuble',()=>{const item=comp().items.filter(i=>i.placement.wall===index&&i.type==='cabinet').sort((a,b)=>Math.abs(a.placement.u-(Number(x.value)+Number(width.value)/2))-Math.abs(b.placement.u-(Number(x.value)+Number(width.value)/2)))[0];if(!item){status.textContent='Placez d’abord un meuble sur ce mur.';return;}x.value=item.placement.u-item.dimensions.width*50;width.value=item.dimensions.width*100;y.value=0;height.value=surfaceFor(kind,index).height*100;z.alignFurniture=true;live();},'zone-align-furniture');
+  if(kind==='wall'&&!boxExpo)button(positionActions,'Aligner sur le meuble',()=>{const item=comp().items.filter(i=>i.placement.wall===index&&i.type==='cabinet').sort((a,b)=>Math.abs(a.placement.u-(Number(x.value)+Number(width.value)/2))-Math.abs(b.placement.u-(Number(x.value)+Number(width.value)/2)))[0];if(!item){status.textContent='Placez d’abord un meuble sur ce mur.';return;}x.value=item.placement.u-item.dimensions.width*50;width.value=item.dimensions.width*100;y.value=0;height.value=surfaceFor(kind,index).height*100;z.alignFurniture=true;live();},'zone-align-furniture');
   const apply=button(actions,compact?'Terminer':'Appliquer cette zone',()=>{if(persist())d.close();},'apply-tile-zone');
   const lock=button(actions,isItemPositionLocked(comp(),current())?'Déverrouiller':'Verrouiller',()=>{if(api.readonly())return;const saved=zoneAt(z.id)?.z;if(!saved)return;setItemPositionLock(comp(),saved,!isItemPositionLocked(comp(),saved));touch();d.close();showZone(kind,index,z.id);},'zone-position-lock');lock.disabled=!!api.readonly();
   const remove=button(actions,'Supprimer',()=>{if(api.readonly())return;const saved=zoneAt(z.id)?.z;if(isItemPositionLocked(comp(),saved))throw Error('Déverrouillez cette zone.');const finish=finishFor(kind,index);finish.zones=(finish.zones||[]).filter(item=>item.id!==z.id);sync();touch();d.close();},'remove-tile-zone');
@@ -243,65 +261,117 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
   const locked=updateMutability();apply.disabled=!!locked;remove.disabled=!!locked;refreshRugSelection();
   return true;
  }
- function saveNiche(value){
+ function saveNiche(value,{keepEditing=false,updateProfiles=true}={}){
   if(api.readonly())throw Error('Cette commande est validée. Dupliquez-la pour la modifier.');
   const config=api.getRoomConfig(),list=config.niches||[],index=list.findIndex(n=>n.id===value.id),prior=list[index];
   if(!prior)ready();else if(isItemPositionLocked(comp(),prior)&&!sameNichePosition(prior,value))throw Error('Déverrouillez cette niche pour modifier ses dimensions ou sa position.');
-  value=withDefaultNicheProfiles(value,api.getNicheMetalFinish?.({wallKey:value.wallKey,niche:value}),prior,api.getProfileSettings?.());
-  value=withNichePerimeterProfiles(value);
+  if(updateProfiles||!prior){
+   value=withDefaultNicheProfiles(value,api.getNicheMetalFinish?.({wallKey:value.wallKey,niche:value}),prior,api.getProfileSettings?.());
+   value=withNichePerimeterProfiles(value);
+  }
   if(prior){value={...value,locked:!!prior.locked};if(prior.positionUnlocked===true)value.positionUnlocked=true;else delete value.positionUnlocked;}
   if(value.covering&&!['inherit','all','split'].includes(value.covering.mode))throw Error('Revêtement de niche invalide.');
-  for(const finish of value.covering?.mode==='split'?[value.covering.back,value.covering.reveal]:value.covering?.mode==='all'?[value.covering.back]:[]){const preserved=[prior?.covering?.back,prior?.covering?.reveal].some(f=>f&&f.collection===finish?.collection&&f.color===finish?.color&&f.format===finish?.format);if(!finish||!preserved&&!availableColors(finish.collection).some(c=>c.id===finish.color)||!formatsForColor(finish.collection,finish.color).some(f=>f.id===finish.format))throw Error('Choisissez un carrelage et un format fabricant disponibles pour la niche.');}
+  for(const finish of value.covering?.mode==='split'?[value.covering.back,value.covering.reveal]:value.covering?.mode==='all'?[value.covering.back]:[]){
+   const preserved=[prior?.covering?.back,prior?.covering?.reveal].some(f=>f&&f.collection===finish?.collection&&f.color===finish?.color&&f.format===finish?.format);
+   if(preserved&&api.liveNiches)continue;
+   if(!finish||!preserved&&!availableColors(finish.collection).some(c=>c.id===finish.color)||!formatsForColor(finish.collection,finish.color).some(f=>f.id===finish.format))throw Error('Choisissez un carrelage et un format fabricant disponibles pour la niche.');
+  }
   const w=room().walls.find(w=>w.key===value.wallKey),a={x:(value.u-value.width/2)/100,y:value.bottom/100,width:value.width/100,height:value.height/100};
+  if(api.liveNiches&&!sameNichePosition(prior,value)&&(!w||w.expoEnabled===false||value.bottom+value.height>w.height*100-2+1e-8))throw Error('La niche doit rester à 2 cm des bords du pan.');
   for(const o of w?.openings||[])if(a.x<o.right&&o.left<a.x+a.width&&a.y<o.top&&o.bottom<a.y+a.height)throw Error('La niche ne peut pas croiser une porte ou une fenêtre.');
+  if(keepEditing&&JSON.stringify(prior)===JSON.stringify(value))return prior;
   if(index>=0)list[index]=value;else list.push(value);config.niches=list;const geometryError=validateNiches(config);if(geometryError)throw Error(geometryError);
-  if(!api.applyRoom(config,false,null,prior?value.id:null))throw Error('Cette niche ne convient pas au mur : vérifiez sa profondeur et ses dimensions.');setNicheEditing(null);touch();return value;
+  if(!api.applyRoom(config,false,null,prior?value.id:null))throw Error('Cette niche ne convient pas au mur : vérifiez sa profondeur et ses dimensions.');
+  if(!keepEditing)setNicheEditing(null);touch();return value;
  }
- function finishEditor(parent,title,initial,fallback){
+ function finishEditor(parent,title,initial,fallback,onChange){
   const heading=document.createElement('h3');heading.textContent=title;parent.append(heading);const host=document.createElement('div');parent.append(host);
   const base=initial?.collection&&initial.collection!=='Peinture'?initial:fallback?.collection&&fallback.collection!=='Peinture'?fallback:{collection:'Creta',color:availableColors('Creta')[0]?.id};
   let draft={...clone(base),tiles:{}};draft.format=draft.format||formatsForColor(draft.collection,draft.color)[0]?.id;
+  const clearReference=()=>{for(const key of ['catalogueKey','reference','sourceColorId','colorId','fidelity','contractVersion','finish'])delete draft[key];};
   const render=()=>renderSurfacePicker(host,{kind:'wall',allowPaint:false,collection:draft.collection,color:draft.color,format:draft.format,urlFor:surfaceAssetURL,
-   onCollection:collection=>{draft={collection,color:availableColors(collection)[0]?.id};draft.format=formatsForColor(collection,draft.color)[0]?.id;render();},
-   onColor:color=>{draft={...draft,color,format:formatsForColor(draft.collection,color).some(f=>f.id===draft.format)?draft.format:formatsForColor(draft.collection,color)[0]?.id};for(const key of ['catalogueKey','reference','sourceColorId','colorId','fidelity','contractVersion','finish'])delete draft[key];render();},
-   onFormat:format=>{draft.format=format;}});render();return {value:()=>clone(draft)};
+   onCollection:collection=>{if(onChange&&collection===draft.collection)return;draft={collection,color:availableColors(collection)[0]?.id};draft.format=formatsForColor(collection,draft.color)[0]?.id;render();onChange?.();},
+   onColor:color=>{if(onChange&&color===draft.color)return;draft={...draft,color,format:formatsForColor(draft.collection,color).some(f=>f.id===draft.format)?draft.format:formatsForColor(draft.collection,color)[0]?.id};clearReference();render();onChange?.();},
+   onFormat:format=>{if(format===draft.format)return;draft.format=format;if(onChange)clearReference();onChange?.();}});
+  render();return {value:()=>clone(draft),setReadonly:value=>{host.inert=value;}};
  }
  function showNiche(id=null,index=api.getSelectedWall(),selectedEdge=null){
   const config=api.getRoomConfig(),prior=config.niches?.find(n=>n.id===id),w=prior?room().walls.find(w=>w.key===prior.wallKey):room().walls[index];if(!w)return;
-  const draft=prior||{id:'niche-'+crypto.randomUUID(),wallKey:w.key,u:w.length*50,bottom:Math.max(0,Math.min(100,Math.round(w.height*100)-40)),width:60,height:30,depth:Math.min(10,(w.totalThickness||.1)*100-2)},profileSettings=api.getProfileSettings?.(),automaticProfiles=nicheNeedsProfileDefaults(draft,profileSettings),n=withDefaultNicheProfiles(draft,api.getNicheMetalFinish?.({wallKey:w.key,niche:draft}),prior,profileSettings),{dialog:d,status}=modal('Niche intégrée au mur'),fields=document.createElement('div');fields.className='renovation-fields';d.append(fields);
+  const live=api.liveNiches===true;
+  const initialWidth=live?Math.min(60,Math.floor(w.length*1000-40)/10):60;
+  const draft=prior||{id:'niche-'+crypto.randomUUID(),wallKey:w.key,u:w.length*50,bottom:Math.max(0,Math.min(100,Math.round(w.height*100)-40)),width:initialWidth,height:30,depth:Math.min(10,(w.totalThickness||.1)*100-2)},profileSettings=api.getProfileSettings?.(),automaticProfiles=nicheNeedsProfileDefaults(draft,profileSettings),n=withDefaultNicheProfiles(draft,api.getNicheMetalFinish?.({wallKey:w.key,niche:draft}),prior,profileSettings),{dialog:d,status}=modal(live?'Niche':'Niche intégrée au mur',{dockOnMobile:live}),fields=document.createElement('div');fields.className='renovation-fields';d.append(fields);
   const u=field(fields,'Centre depuis le début du mur (cm)',n.u,'number','u'),bottom=field(fields,'Hauteur sous la niche (cm)',n.bottom,'number','bottom'),width=field(fields,'Largeur (cm)',n.width,'number','width'),height=field(fields,'Hauteur (cm)',n.height,'number','height'),depth=field(fields,'Profondeur (cm)',n.depth,'number','depth');
-  const mode=select(fields,'Revêtement de la niche',[{id:'inherit',name:'Assorti au mur'},{id:'all',name:'Même carrelage partout'},{id:'split',name:'Fond et contours différents'}],n.covering?.mode||'inherit','niche-covering-mode');
-  const wallFinish=nicheWallFinish(n,api.getWallFinish(room().walls.indexOf(w))),backHost=document.createElement('section'),revealHost=document.createElement('section');d.append(backHost,revealHost);const back=finishEditor(backHost,'Carrelage du fond / de toute la niche',n.covering?.back,wallFinish),reveal=finishEditor(revealHost,'Carrelage des contours intérieurs',n.covering?.reveal,wallFinish);
-  const updateMode=()=>{backHost.hidden=mode.value==='inherit';revealHost.hidden=mode.value!=='split';};mode.onchange=updateMode;updateMode();
+  const dimensions={u,bottom,width,height,depth},legacyAll=live&&n.covering?.mode==='all';
+  const modes=[{id:'inherit',name:'Assorti au mur'},...(!live?[{id:'all',name:'Même carrelage partout'}]:[]),{id:'split',name:live?'Personnaliser le fond et les contours':'Fond et contours différents'}];
+  const mode=select(fields,'Revêtement de la niche',modes,legacyAll?'split':n.covering?.mode||'inherit','niche-covering-mode');
+  const wallFinish=nicheWallFinish(n,api.getWallFinish(room().walls.indexOf(w))),backHost=document.createElement('section'),revealHost=document.createElement('section');
+  d.append(backHost,revealHost);
+  const back=finishEditor(backHost,live?'Fond':'Carrelage du fond / de toute la niche',n.covering?.back,wallFinish,live?changeCovering:undefined);
+  const reveal=finishEditor(revealHost,live?'Contours':'Carrelage des contours intérieurs',legacyAll?n.covering.back:n.covering?.reveal,wallFinish,live?changeCovering:undefined);
+  const updateMode=()=>{backHost.hidden=mode.value==='inherit';revealHost.hidden=mode.value!=='split';};
+  mode.onchange=()=>{updateMode();if(live)changeCovering();};updateMode();
   const profileTitle=document.createElement('h3');profileTitle.textContent='Profilés de la niche';d.append(profileTitle);const options=document.createElement('div');options.className='renovation-fields';d.append(options);
   const installed=select(options,'Poser les profilés',[{id:'on',name:'Oui · quatre côtés'},{id:'off',name:'Non'}],nicheProfilesEnabled(n)?'on':'off','niche-profiles-enabled');
   const profileFinish=select(options,'Finition des profilés',[{id:'match',name:'Assortis au mitigeur'},...NICHE_PROFILE_FINISHES],automaticProfiles?'match':nichePerimeterFinish(n),'niche-profile-finish');
-  const currentNiche=()=>({...n,u:Number(u.value),bottom:Number(bottom.value),width:Number(width.value),height:Number(height.value),depth:Number(depth.value)});
-  const matchedFinish=()=>nicheMetalFinish(api.getNicheMetalFinish?.({wallKey:w.key,niche:currentNiche()}));
-  const resolvedFinish=()=>profileFinish.value==='match'?matchedFinish():profileFinish.value;
+  const storedNiche=()=>api.getRoomConfig().niches?.find(value=>value.id===n.id);
+  const currentNiche=()=>({...(storedNiche()||n),...Object.fromEntries(Object.entries(dimensions).map(([key,input])=>[key,Number(input.value)]))});
+  const resolvedFinish=value=>profileFinish.value==='match'?nicheMetalFinish(api.getNicheMetalFinish?.({wallKey:w.key,niche:value})):profileFinish.value;
   const refreshProfileOptions=()=>{profileFinish.disabled=api.readonly()||installed.value==='off';};
-  installed.onchange=refreshProfileOptions;refreshProfileOptions();
-  const note=document.createElement('p');note.textContent='La niche reste entièrement encastrée dans la paroi. Cliquez dessus pour modifier ses dimensions, ses carreaux ou ses profilés. Le fond peut recevoir un carrelage différent de celui des quatre contours.';d.append(note);const actions=document.createElement('div');actions.className='renovation-actions';d.append(actions);
-  // Keep validation beside the action even after scrolling past the finishes.
-  actions.after(status);status.setAttribute('role','alert');
-  const showError=e=>{status.textContent=e.message;status.scrollIntoView?.({block:'nearest'});};
-  button(actions,'Appliquer la niche',()=>{try{
-   // Resolve the single finish against the current position and tap choices.
-   const value=withNichePerimeterProfiles(currentNiche(),{enabled:installed.value==='on',finish:resolvedFinish()});
-   saveNiche({...value,covering:{mode:mode.value,...(mode.value!=='inherit'?{back:back.value()}:{}),...(mode.value==='split'?{reveal:reveal.value()}: {})}});setNicheEditing(null);d.close();
-  }catch(e){showError(e);}},'apply-niche');
-  const apply=d.querySelector('#apply-niche'),noteBase=note.textContent;let lock,remove;
-  if(prior){lock=button(actions,'',()=>{try{if(toggleNicheLock(prior.id)){d.close();showNiche(prior.id);}}catch(e){showError(e);}},'niche-position-lock');remove=button(actions,'Supprimer la niche',()=>{try{removeNiche(prior.id);d.close();}catch(e){showError(e);}});}
+  installed.onchange=()=>{refreshProfileOptions();if(live)changeProfiles();};refreshProfileOptions();
+  if(live)profileFinish.onchange=changeProfiles;
+  const note=document.createElement('p');
+  const noteBase=live?'':'La niche reste entièrement encastrée dans la paroi. Cliquez dessus pour modifier ses dimensions, ses carreaux ou ses profilés. Le fond peut recevoir un carrelage différent de celui des quatre contours.';
+  d.append(note);
+  const actions=document.createElement('div');actions.className='renovation-actions';d.append(actions);
+  if(live)fields.after(status);else actions.after(status);
+  status.hidden=live;status.setAttribute('role','alert');
+  const showError=e=>{status.hidden=false;status.textContent=e.message;if(!live)status.scrollIntoView?.({block:'nearest'});};
+  let coveringChanged=false,profilesChanged=false,hasSaved=!!prior,geometryTimer,lock,remove;
+  const active=()=>d.open&&d.contains(fields);
+  const coveringFromPicker=()=>({mode:mode.value,...(mode.value!=='inherit'?{back:back.value()}:{}),...(mode.value==='split'?{reveal:reveal.value()}: {})});
+  function candidate(){
+   let value=currentNiche();
+   if(!live||!hasSaved||profilesChanged)value=withNichePerimeterProfiles(value,{enabled:installed.value==='on',finish:resolvedFinish(value)});
+   return live&&!coveringChanged?value:{...value,covering:coveringFromPicker()};
+  }
+  function changeCovering(){coveringChanged=true;applyLive();}
+  function changeProfiles(){profilesChanged=true;applyLive();}
+  function applyLive(){
+   clearTimeout(geometryTimer);
+   if(!active()||api.readonly())return;
+   if(Object.values(dimensions).some(input=>!input.value.trim()||!Number.isFinite(Number(input.value)))){
+    showError(Error('Renseignez les dimensions de la niche.'));return;
+   }
+   try{
+    saveNiche(candidate(),{keepEditing:true,updateProfiles:profilesChanged});
+    hasSaved=true;coveringChanged=false;profilesChanged=false;status.textContent='';status.hidden=true;nicheEditorRefresh?.();
+   }catch(error){showError(error);}
+  }
+  const apply=live?null:button(actions,'Appliquer la niche',()=>{try{saveNiche(candidate());setNicheEditing(null);d.close();}catch(e){showError(e);}},'apply-niche');
+  if(prior||live){lock=button(actions,'',()=>{try{if(toggleNicheLock(n.id)){d.close();showNiche(n.id);}}catch(e){showError(e);}},'niche-position-lock');remove=button(actions,'Supprimer la niche',()=>{try{removeNiche(n.id);d.close();}catch(e){showError(e);}});}
   nicheEditorRefresh=()=>{
-   if(!d.open||d.querySelector('#apply-niche')!==apply)return;
-   const current=prior?api.getRoomConfig().niches?.find(value=>value.id===prior.id):null;if(prior&&!current){d.close();return;}
+   if(!active())return;
+   const current=storedNiche();if(hasSaved&&!current){d.close();return;}
    const locked=current?isItemPositionLocked(comp(),current):!!comp().locked,readonly=!!api.readonly();
-   for(const control of [u,bottom,width,height,depth])control.disabled=readonly||locked;
+   for(const [key,control] of Object.entries(dimensions)){
+    if(live&&locked&&current)control.value=String(current[key]);
+    control.disabled=readonly||locked;
+   }
    if(apply)apply.disabled=readonly;for(const control of [mode,installed])control.disabled=readonly;refreshProfileOptions();
-   if(lock){lock.textContent=locked?'Déverrouiller cette niche':'Verrouiller cette niche';lock.disabled=readonly;}if(remove)remove.disabled=readonly||locked;
-   note.textContent=noteBase+(locked?' Sa position est verrouillée ; vous pouvez modifier les carreaux ou déverrouiller cette niche seule pour la déplacer.':'');
+   if(live){back.setReadonly(readonly);reveal.setReadonly(readonly);}
+   if(lock){lock.hidden=!current;lock.textContent=locked?'Déverrouiller cette niche':'Verrouiller cette niche';lock.disabled=readonly;}
+   if(remove){remove.hidden=!current;remove.disabled=readonly||locked;}
+   note.textContent=noteBase+(locked?(live?'Dimensions verrouillées.':' Sa position est verrouillée ; vous pouvez modifier les carreaux ou déverrouiller cette niche seule pour la déplacer.'):'');note.hidden=live&&!locked;
   };nicheEditorRefresh();
   setNicheEditing(n.id);
+  if(live){
+   for(const input of Object.values(dimensions)){
+    input.oninput=()=>{clearTimeout(geometryTimer);geometryTimer=setTimeout(applyLive,70);};
+    input.onchange=applyLive;
+   }
+   d.addEventListener('close',()=>clearTimeout(geometryTimer),{once:true});
+   if(!prior)applyLive();
+  }
   if(selectedEdge){profileFinish.focus();profileFinish.scrollIntoView({block:'nearest'});}
  }
  function toggleNicheLock(id){if(api.readonly())return false;const next=api.getRoomConfig(),n=next.niches?.find(n=>n.id===id);if(!n)return false;setItemPositionLock(comp(),n,!isItemPositionLocked(comp(),n));if(!api.applyRoom(next,false,null,id))return false;touch();return true;}
@@ -363,6 +433,11 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
   }else drag.mesh.position.copy(drag.origin).add(new T.Vector3(delta.x,delta.y,0));
   api.invalidate(false);e.preventDefault();e.stopImmediatePropagation();},true);
  const end=e=>{if(!drag||drag.id!==e.pointerId)return;const active=drag;drag=null;resetDrag(active);e.preventDefault();e.stopImmediatePropagation();if(e.type==='pointercancel'){api.invalidate(false);return;}if(!active.moved){tap({...pickSelection(api.scene,camera,ray(e).v),editTarget:active.kind+':'+active.value.id});return;}try{if(active.kind==='niche')saveNiche({...active.value,u:Math.round((active.value.u+active.delta.x*100)*10)/10,bottom:Math.round((active.value.bottom+active.delta.y*100)*10)/10});else if(active.preview){const current=zoneAt(active.value.id)?.z||active.value;saveZone(active.surfaceKind,active.index,{...current,x:active.preview.x,y:active.preview.y});zoneEditor?.refreshPosition();}else api.status('Aucun emplacement libre : réduisez la largeur de la bande ou modifiez les zones voisines.');}catch(error){api.status(error.message);api.invalidate();}};gestureTarget.addEventListener('pointerup',end,true);gestureTarget.addEventListener('pointercancel',end,true);
- const primary=document.querySelector('#room-open');primary.classList.add('start-project-primary');primary.textContent='Créer votre pièce';const title=primary.parentElement.querySelector('h3');if(title)title.textContent='Pour commencer';const note=document.createElement('p');note.className='start-project-note';note.textContent='Dessinez votre pièce, indiquez ses dimensions et placez portes, fenêtres et cloisons.';primary.after(note);const plans=document.querySelector('#bathroom-plans');if(plans)plans.textContent='Ou choisir un plan · salle de bains / maison';const lockSection=document.createElement('section');lockSection.className='setting-section';lockSection.id='room-layout-controls';lockSection.dataset.stepSection='room';lockSection.innerHTML='<h3>Implantation & calepinage</h3><div class="renovation-actions"></div><p class="start-project-note">Verrouillez les positions pour éviter un déplacement. Le calepinage s’équilibre automatiquement ; vous pouvez ensuite l’ajuster mur par mur.</p>';primary.parentElement.after(lockSection);button(lockSection.querySelector('div'),'Verrouiller la composition',()=>setLock(!comp().locked),'composition-position-lock');button(lockSection.querySelector('div'),'Calepinage du mur',()=>showCalepinage('wall'));button(lockSection.querySelector('div'),'Calepinage du sol',()=>showCalepinage('floor'));const quick=button(api.stage,'',()=>setLock(!comp().locked),'scene-position-lock');quick.className='scene-position-lock';quick.setAttribute('aria-label','Verrouiller ou déverrouiller la composition');lockControls();
+ const primary=document.querySelector('#room-open');primary.classList.add('start-project-primary');primary.textContent='Créer votre pièce';const title=primary.parentElement.querySelector('h3');if(title)title.textContent='Pour commencer';const note=document.createElement('p');note.className='start-project-note';note.textContent='Dessinez votre pièce, indiquez ses dimensions et placez portes, fenêtres et cloisons.';primary.after(note);const plans=document.querySelector('#bathroom-plans');if(plans)plans.textContent='Ou choisir un plan · salle de bains / maison';const lockSection=document.createElement('section');lockSection.className='setting-section';lockSection.id='room-layout-controls';lockSection.dataset.stepSection='room';lockSection.innerHTML='<h3>Implantation & calepinage</h3><div class="renovation-actions"></div><p class="start-project-note">Verrouillez les positions pour éviter un déplacement. Le calepinage s’équilibre automatiquement ; vous pouvez ensuite l’ajuster mur par mur.</p>';primary.parentElement.after(lockSection);
+ const layoutActions=lockSection.querySelector('div');
+ button(layoutActions,'Verrouiller la composition',()=>setLock(!comp().locked),'composition-position-lock');
+ button(layoutActions,'Calepinage du mur',()=>showCalepinage('wall'),'room-calepinage-wall');
+ button(layoutActions,'Calepinage du sol',()=>showCalepinage('floor'),'room-calepinage-floor');
+ const quick=button(api.stage,'',()=>setLock(!comp().locked),'scene-position-lock');quick.className='scene-position-lock';quick.setAttribute('aria-label','Verrouiller ou déverrouiller la composition');lockControls();
  return {sync,contextActions,updateVisibility(){refreshRugSelection();for(const o of profileGroup?.children||[])o.visible=o.userData.sourceSurface?.visible!==false;},renderContext,tap,setLock,calepinage,autoCalepinage,showCalepinage,addJointProfile,showNiche,saveNiche,showZone,saveZone,quantities,getDiagnostics:()=>({niches:room().walls.flatMap(w=>(w.nicheSurfaces||[]).map(f=>({id:f.nicheId,part:f.nichePart,finish:f.nicheFinish?{collection:f.nicheFinish.collection,color:f.nicheFinish.color,format:f.nicheFinish.format}:null,mapped:!!f.material.map,painted:!!f.paint.visible,materialFaces:Array.isArray(f.tiles.material)?f.tiles.material.length:1,textureSourceKey:f.material.userData.lrfTextureSourceKey||null,width:f.length,height:f.height,...(()=>{const p=f.group.localToWorld(new T.Vector3(f.length/2,f.height/2,0)).project(camera),r=canvas.getBoundingClientRect();return {screen:{x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2,z:p.z}};})()}))),zones:[room().floor,...room().walls].flatMap((s,surfaceIndex)=>(s.decorativeZones||[]).map(f=>{const r=canvas.getBoundingClientRect(),project=(x,y)=>{const p=f.group.localToWorld(new T.Vector3(x,y,0)).project(camera);return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2,z:p.z};};return {id:f.zone.id,kind:surfaceIndex?'wall':'floor',index:surfaceIndex?surfaceIndex-1:0,x:f.zone.x,y:f.zone.y,width:f.zone.width,height:f.zone.height,locked:!!f.zone.locked,profileEdges:f.zone.profileEdges||{},screen:project(f.zone.width/200,f.zone.height*.55/100),moveRight50:project(f.zone.width/200+.5,f.zone.height*.55/100),moveUp50:project(f.zone.width/200,f.zone.height*.55/100+.5),corners:[[0,0],[f.zone.width/100,0],[f.zone.width/100,f.zone.height/100],[0,f.zone.height/100]].map(([x,y])=>project(x,y)),tiles:f.tiles.geometry.userData.cells.length,faces:f.material.map?.image?1:0};})),wallMaterials:room().walls.map(w=>({faces:Array.isArray(w.tiles.material)?w.tiles.material.length:1,mapped:!!w.material.map,tiles:w.tiles.geometry.userData.cells.length})),profiles:profileGroup?.userData.metres||0}),getNicheEditingState:()=>({id:nicheEditingId}),getState:()=>({autoCalepinage:auto,locked:!!comp().locked}),restore(data,{sync:refresh=true}={}){setNicheEditing(null);if(dialog?.open)dialog.close();cancelDrag();zoneEditor?.close();layoutEditor?.close();auto=!!data?.autoCalepinage;comp().locked=!!data?.locked;if(refresh)sync();}};
 }

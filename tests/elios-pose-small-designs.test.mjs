@@ -2,9 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import * as geometry from '../shared/lrf-3d/small-format-geometry.mjs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
-function pure(){const window={};vm.runInNewContext(read('assets/js/elios-pose-small-designs.js'),{window});return window.LRF_ELIOS_SMALL_DESIGNS;}
+function pure(){const window={LRF_ELIOS_SMALL_GEOMETRY:geometry};vm.runInNewContext(read('assets/js/elios-pose-small-designs.js'),{window});return window.LRF_ELIOS_SMALL_DESIGNS;}
 const formats=['6x25','4.8x45','4.8x20'];
+
+test('the standalone 2D loader uses the shared geometry as a classic local script',()=>{
+ const loader=read('assets/js/elios-pose-configurator-v1.js');
+ assert.match(loader,/['"]shared\/lrf-3d\/small-format-geometry\.js[^'"\n]*['"],\s*['"]assets\/js\/elios-pose-small-designs\.js/);
+ const browser=vm.createContext({});browser.window=browser;
+ vm.runInContext(read('shared/lrf-3d/small-format-geometry.js'),browser);
+ vm.runInContext(read('assets/js/elios-pose-small-designs.js'),browser);
+ assert.ok(Math.abs(browser.LRF_ELIOS_SMALL_DESIGNS.generateGeometry('6x25','third-h').offsetCm-25/3)<1e-10);
+});
 
 test('Orthogonal poses close a real periodic module without holes, overlapping tiles or invented cut shapes',()=>{
  const api=pure();assert.equal(api.layouts.length,9);
@@ -37,13 +47,13 @@ test('all small-format combinations use only the chosen family references and th
 });
 
 test('named material samples avoid ambience crops and never borrow another colour',()=>{
- const window={ELIOS_COLOR_MEDIA:{variants:{tropical:{Salvia:['https://example/Elios_Tropical_Salvia_1.jpg','assets/salvia-catalogue-native.webp'],Petrolio:['assets/petrolio-catalogue-native.webp'],Unknown:['https://example/Unknown_amb.jpg']}}}};
+ const window={LRF_ELIOS_SMALL_GEOMETRY:geometry,ELIOS_COLOR_MEDIA:{variants:{tropical:{Salvia:['https://example/Elios_Tropical_Salvia_1.jpg','assets/salvia-catalogue-native.webp'],Petrolio:['assets/petrolio-catalogue-native.webp'],Unknown:['https://example/Unknown_amb.jpg']}}}};
  vm.runInNewContext(read('assets/js/elios-pose-small-designs.js'),{window});const api=window.LRF_ELIOS_SMALL_DESIGNS;
  assert.equal(api.mediaFor({series:'Tropical'},'Salvia'),'assets/salvia-catalogue-native.webp');assert.equal(api.mediaFor({series:'Tropical'},'Petrolio'),'assets/petrolio-catalogue-native.webp');assert.equal(api.mediaFor({series:'Tropical'},'Unknown'),'');assert.equal(api.mediaFor({series:'Tropical'},'Missing'),'');
 });
 
 function attach(){
- const window={},head={append(){}},document={createElement:()=>({}),head};vm.runInNewContext(read('assets/js/elios-pose-data-v1.js'),{window});const D=window.ELIOS_POSE_V1;
+ const window={LRF_ELIOS_SMALL_GEOMETRY:geometry},head={append(){}},document={createElement:()=>({}),head};vm.runInNewContext(read('assets/js/elios-pose-data-v1.js'),{window});const D=window.ELIOS_POSE_V1;
  const state={group:'small',smallSeries:'Tropical',smallColor:'Bianco'},S=window.LRF_ELIOS_POSE_V2={D,state,smallFamilies:[D.tropical,D.domus,D.glow,D.golden],small:()=>S.smallFamilies.find(f=>f.series===state.smallSeries),pattern:()=>D.patterns.find(p=>p.id===state.pattern),renderPattern(){},renderSelection(){}};
  vm.runInNewContext(read('assets/js/elios-pose-small-designs.js'),{window,document});return {S,state,D,api:window.LRF_ELIOS_SMALL_DESIGNS};
 }
@@ -57,7 +67,7 @@ test('the classic script extends small formats, colors official poses and scopes
 });
 
 test('illustrated colour controls update quantities across creative and official poses',async()=>{
- const {createVisualChoiceDOM,descendants}=await import('./helpers/visual-choice-dom.mjs');const dom=createVisualChoiceDOM(),{document,element}=dom,window=document.defaultView;
+ const {createVisualChoiceDOM,descendants}=await import('./helpers/visual-choice-dom.mjs');const dom=createVisualChoiceDOM(),{document,element}=dom,window=document.defaultView;window.LRF_ELIOS_SMALL_GEOMETRY=geometry;
  try{
   vm.runInNewContext(read('assets/js/elios-pose-data-v1.js'),{window});const D=window.ELIOS_POSE_V1;
   const node=(tag,id,parent=document.body)=>{const e=element(tag);if(id)e.id=id;parent.append(e);return e;};

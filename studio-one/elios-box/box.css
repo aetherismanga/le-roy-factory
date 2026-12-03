@@ -1,7 +1,7 @@
 #elios-box-auth{position:fixed;inset:0;z-index:2147483647;display:grid;place-content:center;text-align:center;gap:18px;padding:24px;background:#f5f2eb;color:#28372e;font:16px/1.6 Arial,sans-serif}#elios-box-auth[hidden]{display:none}#elios-box-auth a{padding:14px;border:1px solid #b6c0b0;border-radius:8px;color:inherit}.elios-auth-locked #atelier{visibility:hidden;pointer-events:none}
 .elios-lrf-logo{width:48px!important;height:48px!important;max-height:none!important;object-fit:contain;margin-right:10px}header .brand>span{font:600 13px/1.2 Arial,sans-serif;letter-spacing:2px}header .brand>span small{font-size:9px;letter-spacing:1px}
 .workspace-nav [data-workspace=furniture],#bathroom-plans,#bathroom-inspirations,#purchase-prices-toggle,#photo-chatgpt,#add-open,#details,#open-details,.scene-title,#back-to-quote,#send-project-administrator,#duplicate-active-project,.studio-commerce,.lrf-admin-send,#add-cabinet,#add-column,#add-mirror,#add-bath,#add-shower,#add-screen,#add-toilet,#add-washstand,#add-towel,#add-tap,#format-section,#finish-section,#top-section,.cabinet-section{display:none!important}
-#project-menu :is(#open-projects,#save-project,#share-project,#export-project,#export-image,#photo-chatgpt-menu,#about){display:none!important}
+#project-menu :is(#open-projects,#save-project,#share-project,#export-image,#photo-chatgpt-menu,#about){display:none!important}
 #elios-box-panel h2{font:27px/1.1 Georgia,serif;margin:8px 0}#elios-box-panel>strong{display:block;font:600 18px/1.4 Arial,sans-serif;margin:12px 0 4px}#elios-box-price-note{font:11px/1.5 Arial,sans-serif;color:#63735f}.elios-box-actions{margin:14px 0}.elios-box-actions button,#elios-box-edit{width:100%;min-height:48px;padding:12px 16px;border:1px solid #bbc6b6;border-radius:8px;background:#fcfbf5;color:#293d31;font:600 13px/1.45 Arial,sans-serif;cursor:pointer}.elios-box-actions .primary{background:#293d31;color:white;border-color:#293d31}.elios-box-actions button:disabled{opacity:.5}.eb-edit-base summary{font:12px/1.5 Arial,sans-serif;color:#64725f;cursor:pointer}.eb-edit-base button{margin-top:12px}#elios-box-status{font:12px/1.55 Arial,sans-serif;color:#52664f}
 body.elios-setup-active #settings>*:not(#elios-box-setup){display:none!important}body.elios-setup-active .workspace-nav{pointer-events:none;opacity:.4}body.elios-setup-active #object-editor{display:none!important}
 #elios-box-setup{color:#293d31;font:13px/1.5 Arial,sans-serif;padding:20px}#elios-box-setup h2{font:30px/1.12 Georgia,serif;margin:8px 0 18px}#elios-box-setup .commerce-label{font:10px Arial,sans-serif;letter-spacing:1.5px;margin:0;color:#71816d}#elios-box-setup label{display:grid;gap:6px;margin:8px 0}#elios-box-setup input,#elios-box-setup select{min-height:44px;max-width:100%;width:100%;padding:9px;border:1px solid #bdc7b5;border-radius:7px;background:#fffef9;color:#293d31;font:inherit}.eb-types,.eb-floor-choice{border:0;padding:0;margin:0 0 14px;display:flex;gap:8px}.eb-types legend,.eb-floor-choice legend{margin:0 0 8px;font-weight:600}.eb-types button,.eb-navigation button{min-height:44px;padding:10px 14px;border:1px solid #c1c8b8;border-radius:7px;background:#fcfbf5;color:#293d31;font:inherit;cursor:pointer}.eb-types button{flex:1}.eb-types button[aria-pressed=true],.eb-navigation .primary{background:#293d31;color:#fff}.eb-floor-choice label{display:flex!important;align-items:center;gap:8px!important;flex:1;border:1px solid #c1c8b8;border-radius:7px;padding:9px;margin:0!important}.eb-floor-choice input{min-height:18px!important;width:18px!important;height:18px;margin:0;accent-color:#293d31}.eb-floor-choice label:has(input:checked){background:#e5ebdf;border-color:#82947a}.eb-dimensions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}.eb-margin{grid-column:1/-1;margin-top:8px}.eb-margin summary,.eb-quantity-details summary{cursor:pointer;color:#64725f;font-size:12px}.eb-navigation{position:static!important;display:flex;justify-content:space-between;gap:12px;margin:18px 0 12px;padding:0;background:none}.eb-navigation [data-next]{margin-left:auto;min-width:140px}.eb-navigation button:disabled{opacity:.4}.eb-total{font-weight:600;font-size:13px;margin:12px 0}.eb-quantities{border-top:1px solid #d6dacd;margin-top:12px}.eb-metric{display:grid;gap:3px;padding:10px 0;border-bottom:1px solid #d6dacd}.eb-metric span{font-size:11px;color:#64725f}
@@ -12,3 +12,64 @@ body.elios-mobile-shell{height:100dvh;overflow:hidden;--mobile-header:52px;--mob
 
 /* A native surface inspector must never hide the active guided choices. */
 body.elios-setup-active #settings.context-open>#elios-box-setup{display:block!important}
+
+.elios-box #settings .panel-heading p,
+.elios-box #settings .eb-room-start > :is(h3,.start-project-note),
+.elios-box #room-layout-controls > :is(h3,.start-project-note),
+.elios-box #settings .room-section > :is(.section-heading,#room-summary,#room-open-panel,.control-note:not(#room-status)),
+.elios-box #settings[data-workspace="room"] .eb-edit-base,
+.elios-box #composition-position-lock,
+.elios-box.elios-without-floor #room-calepinage-floor{
+ display:none!important;
+}
+.elios-box .eb-room-options > summary{
+ min-height:44px;
+ padding:10px 0;
+ box-sizing:border-box;
+ cursor:pointer;
+ color:#29483e;
+ font:600 14px/1.5 Arial,sans-serif;
+}
+.elios-box .eb-room-options :is(.renovation-actions,.room-inserts){
+ margin:4px 0 8px;
+}
+.elios-box .eb-room-options button{
+ min-height:44px;
+}
+
+.elios-box :is(#tile-zone-editor,#renovation-dialog):has(>.eb-zone-fields) .renovation-fields{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:10px;
+}
+.elios-box :is(.eb-zone-fields,.eb-zone-options) label{
+ min-width:0;
+ color:#293d31;
+ font:13px/1.4 Arial,sans-serif;
+}
+.elios-box .eb-zone-fields label[hidden]{
+ display:none!important;
+}
+.elios-box .eb-zone-full{
+ grid-column:1/-1;
+}
+.elios-box :is(.eb-zone-fields,.eb-zone-options) :is(input,select,button){
+ min-height:44px;
+ max-width:100%;
+}
+.elios-box :is(.eb-zone-fields,.eb-zone-options) :is(input,select){
+ min-width:0;
+ font-size:14px;
+}
+.elios-box .eb-zone-options > summary{
+ min-height:44px;
+ color:#29483e;
+ cursor:pointer;
+ font:600 13px/1.45 Arial,sans-serif;
+ padding:10px 0;
+ box-sizing:border-box;
+}
+@media(max-width:760px){
+ .elios-box :is(.eb-zone-fields,.eb-zone-options) :is(input,select){
+  font-size:16px;
+ }
+}

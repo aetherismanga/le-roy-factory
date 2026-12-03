@@ -3,6 +3,7 @@ import products from './commercial-surfaces.json' with {type:'json'};
 import {commercialSurfaceProduct} from './surface-identity.mjs';
 import {surfaceFaceLimit} from './texture-budget.js';
 import {segmentoColors,segmentoSelection} from './segmento.js';
+import {smallFormatOptions,smallFormatProduct,smallFormatProductFinish,smallFormatSelection} from './small-format.js';
 const commercialProduct=finish=>commercialSurfaceProduct(finish,products.products);
 
 // The commercial reference identifies a physical format and finish. A new HD
@@ -29,5 +30,16 @@ export function finishForSurface(collection,color,layout={},finish={},collection
  const format=collections[collection]?.formats.find(f=>Math.abs(f.width-Number(layout.width))<.001&&Math.abs(f.height-Number(layout.height))<.001);
  // Geometry is authoritative when a saved catalogueKey belongs to an older size.
  const sized=Number(layout.width)>0&&Number(layout.height)>0;
- return {...finish,collection,color,format:format?.id||(sized?'':finish.format||''),texturePattern:layout.pattern||finish.texturePattern||finish.pattern,segmento:collection==='Segmento'?(layout.pattern===undefined?finish.segmento:segmentoSelection(layout)?{composition:segmentoSelection(layout).id}:undefined):undefined,segmentoColors:collection==='Segmento'?(layout.pattern===undefined?finish.segmentoColors:segmentoColors(layout)):undefined};
+ const formatId=format?.id||(sized?'':finish.format||'');
+ const small=smallFormatSelection(layout.pattern===undefined?{pattern:'small-format',smallFormat:finish.smallFormat}:layout);
+ return {...finish,collection,color,format:formatId,texturePattern:layout.pattern||finish.texturePattern||finish.pattern,segmento:collection==='Segmento'?(layout.pattern===undefined?finish.segmento:segmentoSelection(layout)?{composition:segmentoSelection(layout).id}:undefined):undefined,segmentoColors:collection==='Segmento'?(layout.pattern===undefined?finish.segmentoColors:segmentoColors(layout)):undefined,smallFormat:small?.collection===collection&&small.format===formatId?small:undefined};
+}
+
+export function smallFormatTextureFinishes(finish) {
+  const selection=smallFormatSelection({pattern:'small-format',smallFormat:finish?.smallFormat});
+ if(!selection)return [];
+ const options=smallFormatOptions(selection.collection,selection.format);
+ const overrides=new Set(Object.values(finish.tiles||{}));
+ const keys=new Set([...selection.palette,...options.filter(product=>overrides.has(product.colorId)).map(product=>product.key)]);
+ return [...keys].map(smallFormatProduct).filter(Boolean).map(smallFormatProductFinish);
 }

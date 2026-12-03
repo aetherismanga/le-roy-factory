@@ -3,6 +3,7 @@ import {surfaceRegions,regionsArea} from './surface-cuts.js';
 import commercialSurfaces from './commercial-surfaces.json' with {type:'json'};
 import {commercialSurfaceProduct} from './surface-identity.mjs';
 import {SEGMENTO,segmentoSelection,segmentoColor} from './segmento.js';
+import {smallFormatCellProduct,smallFormatOptions,smallFormatProductFinish,smallFormatSelection} from './small-format.js';
 export const packagingKey=(finish,format)=>[finish.collection,finish.color,format].join('|');
 export function packagingFor(finish,formatId){const f=tileFormat(finish.collection,formatId)||{},legacy=finish.pack;return finish.packs?.[packagingKey(finish,formatId)]||(legacy?.format===formatId&&(!legacy.collection||legacy.collection===finish.collection)&&(!legacy.color||legacy.color===finish.color)?legacy:null)||f.packByColor?.[finish.color]||f;}
 export function quantityForSurface(surface,finish,layout={},loss=10,label=''){
@@ -14,6 +15,24 @@ export function quantityForSurface(surface,finish,layout={},loss=10,label=''){
  if(!c||!format||finish.collection==='Peinture')return {label,collection:finish.collection,color:finish.color,area,paint:true,boxes:0};
  const cells=surface.tiles.geometry.userData.cells||[],tileCount=cells.length,full=cells.filter(v=>v.area>=(v.faceArea??((format.width-.002)*(format.height-.002)))-.00001).length,cut=tileCount-full,layoutArea=cells.reduce((n,v)=>n+(v.nominalArea??format.width*format.height),0),withLoss=area*(1+Math.max(0,Math.min(30,loss))/100),needed=Math.max(layoutArea,withLoss),pack=packagingFor(finish,format.id),packVerified=Number(pack.m2Box)>0&&Number.isInteger(Number(pack.pcsBox))&&Number(pack.pcsBox)>0,boxes=packVerified?Math.ceil((needed-1e-8)/Number(pack.m2Box)):null;
  const row={label,catalogueKey:finish.catalogueKey,reference:finish.reference,finish:finish.finish,customPack:Boolean(finish.packs?.[packagingKey(finish,format.id)]||finish.pack?.format===format.id),brand:c.brand,collection:finish.collection,color:finish.color,format:format.id,area,tileCount,full,cut,layoutArea,cutWaste:Math.max(0,layoutArea-area),loss,withLoss,needed,pcsBox:packVerified?Number(pack.pcsBox):null,m2Box:packVerified?Number(pack.m2Box):null,packVerified,boxes,orderArea:packVerified?boxes*Number(pack.m2Box):null,orderPieces:packVerified?boxes*Number(pack.pcsBox):Math.ceil(tileCount*(1+Math.max(0,loss)/100)),source:pack.source||format.source||c.source||'Conditionnement fabricant à confirmer'};
+ const small=smallFormatSelection(layout);
+ if(small&&cells.some(cell=>cell.smallFormatKey)){
+  const options=smallFormatOptions(small.collection,small.format),groups=new Map();
+  const sum=cells.reduce((total,cell)=>total+cell.area,0);
+  for(const cell of cells){
+   const product=smallFormatCellProduct(cell,finish.tiles,options);
+   if(!product)throw Error('Référence de petit format inconnue dans le motif.');
+   if(!groups.has(product.key))groups.set(product.key,{product,cells:[],area:0});
+   const group=groups.get(product.key);group.cells.push(cell);group.area+=cell.area;
+  }
+  row.components=[...groups.values()].map(({product,cells:values,area:componentArea})=>{
+   const component=quantityForSurface(
+    {...surface,quantityAreaOverride:sum>0?area*componentArea/sum:0,tiles:{geometry:{userData:{cells:values}}}},
+    smallFormatProductFinish(product),{...layout,pattern:'straight',smallFormat:undefined},loss,
+    label+' · Petits formats · '+product.color);
+   return {...component,customPack:false};
+  });
+ }
  if(finish.collection==='Segmento'&&segmentoSelection(layout)){
   const composition=segmentoSelection(layout),groups=new Map(),sum=cells.reduce((n,cell)=>n+cell.area,0);
   for(const cell of cells){const color=finish.tiles?.[cell.key]||cell.segmentoColor||finish.color;if(!segmentoColor(color))throw Error('Référence Segmento inconnue dans le motif.');if(!groups.has(color))groups.set(color,[]);groups.get(color).push(cell);}

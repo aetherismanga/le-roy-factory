@@ -12279,22 +12279,22 @@
         "id": "washington",
         "name": "Washington",
         "faces": [
-          "https://eliosceramica.com/wp-content/uploads/2024/10/Glow_washinton_tacca_z-1.jpg"
+          "https://leroyfactory.fr/assets/img/elios-pose-small-hd/glow/washington.webp"
         ],
-        "file": "https://eliosceramica.com/wp-content/uploads/2024/10/Glow_washinton_tacca_z-1.jpg",
-        "available3d": false,
+        "file": "https://leroyfactory.fr/assets/img/elios-pose-small-hd/glow/washington.webp",
+        "available3d": true,
         "formats": [
           "4.8x45"
         ],
         "source": "https://eliosceramica.com/wp-content/uploads/2024/10/Glow_washinton_tacca_z-1.jpg",
         "resolution": [
-          1349,
-          144
+          699,
+          75
         ],
         "nativeFaces": false,
         "definition": "Visuel public non exploitable · tampon fabricant authentique requis",
         "definitionLimited": true,
-        "previewReviewed": false,
+        "previewReviewed": true,
         "textureRotation": 0,
         "manufacturerSample": {
           "url": "https://eliosceramica.com/wp-content/uploads/2024/10/Glow_washinton_tacca_z-1.jpg",
@@ -12304,17 +12304,75 @@
           ]
         },
         "textureProvenance": {
-          "kind": "manufacturer-swatch-crop",
-          "source": "https://eliosceramica.com/wp-content/uploads/2024/10/Glow_washinton_tacca_z-1.jpg",
-          "sourceSha256": "6331c28b3be1c094d74385f5668d0708ccf31f4dfc9cbe76894a957502b3f764",
+          "kind": "manufacturer-catalogue-sample",
+          "source": "https://eliosceramica.com/collezione/glow/",
+          "document": "Catalogue Glow Elios",
+          "pdfPage": 39,
+          "reference": "04D4500",
+          "format": "4.8x45",
           "nativeDimensions": [
-            1349,
-            144
+            699,
+            75
           ],
+          "referenceAssignmentVerified": true,
           "generated": false,
           "upscaled": false,
-          "originalManufacturerTileStamp": false,
-          "referenceAssignmentVerified": true
+          "fileSha256": "b39b0c8a038675ff29a089d8ecbb6284baa2e533805046e34a237927ab30b94b"
+        },
+        "textureVariants": {
+          "fluid": [
+            "https://leroyfactory.fr/assets/img/elios-pose-small-hd/glow/washington.webp"
+          ],
+          "balanced": [
+            "https://leroyfactory.fr/assets/img/elios-pose-small-hd/glow/washington.webp"
+          ],
+          "max": [
+            "https://leroyfactory.fr/assets/img/elios-pose-small-hd/glow/washington.webp"
+          ]
+        },
+        "reliefFromColor": false,
+        "textureVariantsByReference": {
+          "04D4500": {
+            "reference": "04D4500",
+            "format": "4.8x45",
+            "colorId": "washington",
+            "verified": true,
+            "nativeFaces": false,
+            "definitionLimited": true,
+            "resolution": [
+              699,
+              75
+            ],
+            "textureRotation": 0,
+            "textureVariants": {
+              "fluid": [
+                "https://leroyfactory.fr/assets/img/elios-pose-small-hd/glow/washington.webp"
+              ],
+              "balanced": [
+                "https://leroyfactory.fr/assets/img/elios-pose-small-hd/glow/washington.webp"
+              ],
+              "max": [
+                "https://leroyfactory.fr/assets/img/elios-pose-small-hd/glow/washington.webp"
+              ]
+            },
+            "textureProvenance": {
+              "kind": "manufacturer-catalogue-sample",
+              "source": "https://eliosceramica.com/collezione/glow/",
+              "document": "Catalogue Glow Elios",
+              "pdfPage": 39,
+              "reference": "04D4500",
+              "format": "4.8x45",
+              "nativeDimensions": [
+                699,
+                75
+              ],
+              "referenceAssignmentVerified": true,
+              "generated": false,
+              "upscaled": false,
+              "fileSha256": "b39b0c8a038675ff29a089d8ecbb6284baa2e533805046e34a237927ab30b94b"
+            },
+            "reliefFromColor": false
+          }
         }
       },
       {
@@ -15095,59 +15153,278 @@
       {
         "id": "bianco",
         "name": "Bianco",
-        "faces": [],
-        "file": null,
-        "available3d": false,
+        "faces": [
+          "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/bianco-catalogue-native.webp"
+        ],
+        "file": "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/bianco-catalogue-native.webp",
+        "available3d": true,
         "formats": [
-          "25x22",
-          "20x20",
           "6x25"
         ],
         "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431",
         "resolution": [
-          135,
-          119
+          102,
+          102
         ],
         "nativeFaces": false,
-        "definition": "Échantillon du catalogue, définition limitée"
+        "definition": "Échantillon du catalogue, définition limitée",
+        "definitionLimited": true,
+        "previewReviewed": true,
+        "textureVariants": {
+          "fluid": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/bianco-catalogue-native.webp"
+          ],
+          "balanced": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/bianco-catalogue-native.webp"
+          ],
+          "max": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/bianco-catalogue-native.webp"
+          ]
+        },
+        "textureProvenance": {
+          "kind": "manufacturer-catalogue-sample",
+          "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+          "document": "ELIOS Catalogue Général 2026",
+          "pdfPage": 208,
+          "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+          "reference": "0996B00",
+          "format": "6x25",
+          "nativeDimensions": [
+            102,
+            102
+          ],
+          "referenceAssignmentVerified": true,
+          "generated": false,
+          "upscaled": false
+        },
+        "reliefFromColor": false,
+        "textureVariantsByReference": {
+          "0996B00": {
+            "reference": "0996B00",
+            "format": "6x25",
+            "colorId": "bianco",
+            "verified": true,
+            "nativeFaces": false,
+            "definitionLimited": true,
+            "resolution": [
+              102,
+              102
+            ],
+            "textureRotation": 0,
+            "textureVariants": {
+              "fluid": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/bianco-catalogue-native.webp"
+              ],
+              "balanced": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/bianco-catalogue-native.webp"
+              ],
+              "max": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/bianco-catalogue-native.webp"
+              ]
+            },
+            "textureProvenance": {
+              "kind": "manufacturer-catalogue-sample",
+              "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+              "document": "ELIOS Catalogue Général 2026",
+              "pdfPage": 208,
+              "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+              "reference": "0996B00",
+              "format": "6x25",
+              "nativeDimensions": [
+                102,
+                102
+              ],
+              "referenceAssignmentVerified": true,
+              "generated": false,
+              "upscaled": false
+            },
+            "reliefFromColor": false
+          }
+        }
       },
       {
         "id": "ocra",
         "name": "Ocra",
-        "faces": [],
-        "file": null,
-        "available3d": false,
+        "faces": [
+          "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/ocra-catalogue-native.webp"
+        ],
+        "file": "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/ocra-catalogue-native.webp",
+        "available3d": true,
         "formats": [
-          "25x22",
-          "20x20",
           "6x25"
         ],
         "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431",
         "resolution": [
-          135,
-          119
+          102,
+          102
         ],
         "nativeFaces": false,
-        "definition": "Échantillon du catalogue, définition limitée"
+        "definition": "Échantillon du catalogue, définition limitée",
+        "definitionLimited": true,
+        "previewReviewed": true,
+        "textureVariants": {
+          "fluid": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/ocra-catalogue-native.webp"
+          ],
+          "balanced": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/ocra-catalogue-native.webp"
+          ],
+          "max": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/ocra-catalogue-native.webp"
+          ]
+        },
+        "textureProvenance": {
+          "kind": "manufacturer-catalogue-sample",
+          "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+          "document": "ELIOS Catalogue Général 2026",
+          "pdfPage": 208,
+          "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+          "reference": "0996B75",
+          "format": "6x25",
+          "nativeDimensions": [
+            102,
+            102
+          ],
+          "referenceAssignmentVerified": true,
+          "generated": false,
+          "upscaled": false
+        },
+        "reliefFromColor": false,
+        "textureVariantsByReference": {
+          "0996B75": {
+            "reference": "0996B75",
+            "format": "6x25",
+            "colorId": "ocra",
+            "verified": true,
+            "nativeFaces": false,
+            "definitionLimited": true,
+            "resolution": [
+              102,
+              102
+            ],
+            "textureRotation": 0,
+            "textureVariants": {
+              "fluid": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/ocra-catalogue-native.webp"
+              ],
+              "balanced": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/ocra-catalogue-native.webp"
+              ],
+              "max": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/ocra-catalogue-native.webp"
+              ]
+            },
+            "textureProvenance": {
+              "kind": "manufacturer-catalogue-sample",
+              "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+              "document": "ELIOS Catalogue Général 2026",
+              "pdfPage": 208,
+              "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+              "reference": "0996B75",
+              "format": "6x25",
+              "nativeDimensions": [
+                102,
+                102
+              ],
+              "referenceAssignmentVerified": true,
+              "generated": false,
+              "upscaled": false
+            },
+            "reliefFromColor": false
+          }
+        }
       },
       {
         "id": "grigio",
         "name": "Grigio",
-        "faces": [],
-        "file": null,
-        "available3d": false,
+        "faces": [
+          "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/grigio-catalogue-native.webp"
+        ],
+        "file": "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/grigio-catalogue-native.webp",
+        "available3d": true,
         "formats": [
-          "25x22",
-          "20x20",
           "6x25"
         ],
         "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431",
         "resolution": [
-          135,
-          119
+          102,
+          102
         ],
         "nativeFaces": false,
-        "definition": "Échantillon du catalogue, définition limitée"
+        "definition": "Échantillon du catalogue, définition limitée",
+        "definitionLimited": true,
+        "previewReviewed": true,
+        "textureVariants": {
+          "fluid": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/grigio-catalogue-native.webp"
+          ],
+          "balanced": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/grigio-catalogue-native.webp"
+          ],
+          "max": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/grigio-catalogue-native.webp"
+          ]
+        },
+        "textureProvenance": {
+          "kind": "manufacturer-catalogue-sample",
+          "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+          "document": "ELIOS Catalogue Général 2026",
+          "pdfPage": 208,
+          "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+          "reference": "0996B70",
+          "format": "6x25",
+          "nativeDimensions": [
+            102,
+            102
+          ],
+          "referenceAssignmentVerified": true,
+          "generated": false,
+          "upscaled": false
+        },
+        "reliefFromColor": false,
+        "textureVariantsByReference": {
+          "0996B70": {
+            "reference": "0996B70",
+            "format": "6x25",
+            "colorId": "grigio",
+            "verified": true,
+            "nativeFaces": false,
+            "definitionLimited": true,
+            "resolution": [
+              102,
+              102
+            ],
+            "textureRotation": 0,
+            "textureVariants": {
+              "fluid": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/grigio-catalogue-native.webp"
+              ],
+              "balanced": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/grigio-catalogue-native.webp"
+              ],
+              "max": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/grigio-catalogue-native.webp"
+              ]
+            },
+            "textureProvenance": {
+              "kind": "manufacturer-catalogue-sample",
+              "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+              "document": "ELIOS Catalogue Général 2026",
+              "pdfPage": 208,
+              "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+              "reference": "0996B70",
+              "format": "6x25",
+              "nativeDimensions": [
+                102,
+                102
+              ],
+              "referenceAssignmentVerified": true,
+              "generated": false,
+              "upscaled": false
+            },
+            "reliefFromColor": false
+          }
+        }
       },
       {
         "id": "nero",
@@ -15171,78 +15448,370 @@
       {
         "id": "salvia",
         "name": "Salvia",
-        "faces": [],
-        "file": null,
-        "available3d": false,
+        "faces": [
+          "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/salvia-catalogue-native.webp"
+        ],
+        "file": "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/salvia-catalogue-native.webp",
+        "available3d": true,
         "formats": [
-          "25x22",
-          "20x20",
           "6x25"
         ],
         "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431",
         "resolution": [
-          135,
-          119
+          102,
+          102
         ],
         "nativeFaces": false,
-        "definition": "Échantillon du catalogue, définition limitée"
+        "definition": "Échantillon du catalogue, définition limitée",
+        "definitionLimited": true,
+        "previewReviewed": true,
+        "textureVariants": {
+          "fluid": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/salvia-catalogue-native.webp"
+          ],
+          "balanced": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/salvia-catalogue-native.webp"
+          ],
+          "max": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/salvia-catalogue-native.webp"
+          ]
+        },
+        "textureProvenance": {
+          "kind": "manufacturer-catalogue-sample",
+          "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+          "document": "ELIOS Catalogue Général 2026",
+          "pdfPage": 208,
+          "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+          "reference": "0996B80",
+          "format": "6x25",
+          "nativeDimensions": [
+            102,
+            102
+          ],
+          "referenceAssignmentVerified": true,
+          "generated": false,
+          "upscaled": false
+        },
+        "reliefFromColor": false,
+        "textureVariantsByReference": {
+          "0996B80": {
+            "reference": "0996B80",
+            "format": "6x25",
+            "colorId": "salvia",
+            "verified": true,
+            "nativeFaces": false,
+            "definitionLimited": true,
+            "resolution": [
+              102,
+              102
+            ],
+            "textureRotation": 0,
+            "textureVariants": {
+              "fluid": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/salvia-catalogue-native.webp"
+              ],
+              "balanced": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/salvia-catalogue-native.webp"
+              ],
+              "max": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/salvia-catalogue-native.webp"
+              ]
+            },
+            "textureProvenance": {
+              "kind": "manufacturer-catalogue-sample",
+              "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+              "document": "ELIOS Catalogue Général 2026",
+              "pdfPage": 208,
+              "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+              "reference": "0996B80",
+              "format": "6x25",
+              "nativeDimensions": [
+                102,
+                102
+              ],
+              "referenceAssignmentVerified": true,
+              "generated": false,
+              "upscaled": false
+            },
+            "reliefFromColor": false
+          }
+        }
       },
       {
         "id": "petrolio",
         "name": "Petrolio",
-        "faces": [],
-        "file": null,
-        "available3d": false,
+        "faces": [
+          "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/petrolio-catalogue-native.webp"
+        ],
+        "file": "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/petrolio-catalogue-native.webp",
+        "available3d": true,
         "formats": [
-          "25x22",
-          "20x20",
           "6x25"
         ],
         "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431",
         "resolution": [
-          135,
-          119
+          102,
+          102
         ],
         "nativeFaces": false,
-        "definition": "Échantillon du catalogue, définition limitée"
+        "definition": "Échantillon du catalogue, définition limitée",
+        "definitionLimited": true,
+        "previewReviewed": true,
+        "textureVariants": {
+          "fluid": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/petrolio-catalogue-native.webp"
+          ],
+          "balanced": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/petrolio-catalogue-native.webp"
+          ],
+          "max": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/petrolio-catalogue-native.webp"
+          ]
+        },
+        "textureProvenance": {
+          "kind": "manufacturer-catalogue-sample",
+          "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+          "document": "ELIOS Catalogue Général 2026",
+          "pdfPage": 208,
+          "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+          "reference": "0996B40",
+          "format": "6x25",
+          "nativeDimensions": [
+            102,
+            102
+          ],
+          "referenceAssignmentVerified": true,
+          "generated": false,
+          "upscaled": false
+        },
+        "reliefFromColor": false,
+        "textureVariantsByReference": {
+          "0996B40": {
+            "reference": "0996B40",
+            "format": "6x25",
+            "colorId": "petrolio",
+            "verified": true,
+            "nativeFaces": false,
+            "definitionLimited": true,
+            "resolution": [
+              102,
+              102
+            ],
+            "textureRotation": 0,
+            "textureVariants": {
+              "fluid": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/petrolio-catalogue-native.webp"
+              ],
+              "balanced": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/petrolio-catalogue-native.webp"
+              ],
+              "max": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/petrolio-catalogue-native.webp"
+              ]
+            },
+            "textureProvenance": {
+              "kind": "manufacturer-catalogue-sample",
+              "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+              "document": "ELIOS Catalogue Général 2026",
+              "pdfPage": 208,
+              "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+              "reference": "0996B40",
+              "format": "6x25",
+              "nativeDimensions": [
+                102,
+                102
+              ],
+              "referenceAssignmentVerified": true,
+              "generated": false,
+              "upscaled": false
+            },
+            "reliefFromColor": false
+          }
+        }
       },
       {
         "id": "azzurro",
         "name": "Azzurro",
-        "faces": [],
-        "file": null,
-        "available3d": false,
+        "faces": [
+          "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/azzurro-catalogue-native.webp"
+        ],
+        "file": "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/azzurro-catalogue-native.webp",
+        "available3d": true,
         "formats": [
-          "25x22",
-          "20x20",
           "6x25"
         ],
         "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431",
         "resolution": [
-          135,
-          119
+          102,
+          102
         ],
         "nativeFaces": false,
-        "definition": "Échantillon du catalogue, définition limitée"
+        "definition": "Échantillon du catalogue, définition limitée",
+        "definitionLimited": true,
+        "previewReviewed": true,
+        "textureVariants": {
+          "fluid": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/azzurro-catalogue-native.webp"
+          ],
+          "balanced": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/azzurro-catalogue-native.webp"
+          ],
+          "max": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/azzurro-catalogue-native.webp"
+          ]
+        },
+        "textureProvenance": {
+          "kind": "manufacturer-catalogue-sample",
+          "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+          "document": "ELIOS Catalogue Général 2026",
+          "pdfPage": 208,
+          "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+          "reference": "0996B10",
+          "format": "6x25",
+          "nativeDimensions": [
+            102,
+            102
+          ],
+          "referenceAssignmentVerified": true,
+          "generated": false,
+          "upscaled": false
+        },
+        "reliefFromColor": false,
+        "textureVariantsByReference": {
+          "0996B10": {
+            "reference": "0996B10",
+            "format": "6x25",
+            "colorId": "azzurro",
+            "verified": true,
+            "nativeFaces": false,
+            "definitionLimited": true,
+            "resolution": [
+              102,
+              102
+            ],
+            "textureRotation": 0,
+            "textureVariants": {
+              "fluid": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/azzurro-catalogue-native.webp"
+              ],
+              "balanced": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/azzurro-catalogue-native.webp"
+              ],
+              "max": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/azzurro-catalogue-native.webp"
+              ]
+            },
+            "textureProvenance": {
+              "kind": "manufacturer-catalogue-sample",
+              "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+              "document": "ELIOS Catalogue Général 2026",
+              "pdfPage": 208,
+              "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+              "reference": "0996B10",
+              "format": "6x25",
+              "nativeDimensions": [
+                102,
+                102
+              ],
+              "referenceAssignmentVerified": true,
+              "generated": false,
+              "upscaled": false
+            },
+            "reliefFromColor": false
+          }
+        }
       },
       {
         "id": "blu",
         "name": "Blu",
-        "faces": [],
-        "file": null,
-        "available3d": false,
+        "faces": [
+          "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/blu-catalogue-native.webp"
+        ],
+        "file": "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/blu-catalogue-native.webp",
+        "available3d": true,
         "formats": [
-          "25x22",
-          "20x20",
           "6x25"
         ],
         "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431",
         "resolution": [
-          135,
-          119
+          102,
+          102
         ],
         "nativeFaces": false,
-        "definition": "Échantillon du catalogue, définition limitée"
+        "definition": "Échantillon du catalogue, définition limitée",
+        "definitionLimited": true,
+        "previewReviewed": true,
+        "textureVariants": {
+          "fluid": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/blu-catalogue-native.webp"
+          ],
+          "balanced": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/blu-catalogue-native.webp"
+          ],
+          "max": [
+            "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/blu-catalogue-native.webp"
+          ]
+        },
+        "textureProvenance": {
+          "kind": "manufacturer-catalogue-sample",
+          "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+          "document": "ELIOS Catalogue Général 2026",
+          "pdfPage": 208,
+          "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+          "reference": "0996B50",
+          "format": "6x25",
+          "nativeDimensions": [
+            102,
+            102
+          ],
+          "referenceAssignmentVerified": true,
+          "generated": false,
+          "upscaled": false
+        },
+        "reliefFromColor": false,
+        "textureVariantsByReference": {
+          "0996B50": {
+            "reference": "0996B50",
+            "format": "6x25",
+            "colorId": "blu",
+            "verified": true,
+            "nativeFaces": false,
+            "definitionLimited": true,
+            "resolution": [
+              102,
+              102
+            ],
+            "textureRotation": 0,
+            "textureVariants": {
+              "fluid": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/blu-catalogue-native.webp"
+              ],
+              "balanced": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/blu-catalogue-native.webp"
+              ],
+              "max": [
+                "https://leroyfactory.fr/assets/img/elios-colors-20261101/tropical/blu-catalogue-native.webp"
+              ]
+            },
+            "textureProvenance": {
+              "kind": "manufacturer-catalogue-sample",
+              "source": "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431#page=208",
+              "document": "ELIOS Catalogue Général 2026",
+              "pdfPage": 208,
+              "sourceSha256": "1dff8b70dd23a6eb0f04825a4c4f1ca4ae8a001a035e2aa19c0aa620efd167de",
+              "reference": "0996B50",
+              "format": "6x25",
+              "nativeDimensions": [
+                102,
+                102
+              ],
+              "referenceAssignmentVerified": true,
+              "generated": false,
+              "upscaled": false
+            },
+            "reliefFromColor": false
+          }
+        }
       }
     ],
     "surfaces": [

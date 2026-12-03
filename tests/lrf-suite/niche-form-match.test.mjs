@@ -13,27 +13,30 @@ const tree=parse(source,{ecmaVersion:'latest',sourceType:'module'});
 let form;
 const visit=node=>{if(!node||typeof node!=='object')return;if(node.type==='FunctionDeclaration'&&node.id?.name==='showNiche')form=source.slice(node.start,node.end);for(const value of Object.values(node))if(Array.isArray(value))value.forEach(visit);else if(value&&typeof value==='object')visit(value);};visit(tree);assert(form);
 
-function fixture({legacy=false,emptyEdges=false,removed=false,profileSettings={}}={}){
- const controls=new Map(),requests=[],saved=[];
+function fixture({legacy=false,emptyEdges=false,removed=false,profileSettings={},live=false,covering}={}){
+ const controls=new Map(),requests=[],saved=[],finishEditors=new Map();
  class Element{
   constructor(){this.style={};this.open=true;this.children=[];}
   append(...children){this.children.push(...children);}after(){}setAttribute(){}scrollIntoView(){}focus(){}
+  contains(element){return this.children.includes(element);}addEventListener(){}
   querySelector(selector){return controls.get(selector.slice(1));}close(){this.open=false;}
  }
  const dialog=new Element(),status=new Element(),base={id:'niche-form',wallKey:'boundary-0',u:100,bottom:90,width:60,height:40,depth:6,profileEnabled:true,profileFinish:'Or brossé',profileEdges:{left:'Or brossé',right:'Or brossé',top:'Or brossé',bottom:'Or brossé'}},taps=[{u:100,finish:'Or brossé'},{u:300,finish:'Chrome brillant'}];
  if(legacy){delete base.profileEnabled;delete base.profileFinish;delete base.profileEdges;if(emptyEdges)base.profileEdges={};}
  if(removed){base.profileEnabled=false;base.profileEdges={left:'none',right:'none',top:'none',bottom:'none'};}
+ if(covering)base.covering=covering;
  const config={niches:[base]},wall={key:'boundary-0',length:4.5,height:2.6};
  const context={nicheWallFinish,NICHE_PROFILE_FINISHES,nicheProfileEdges,nicheProfilesEnabled,nicheMetalFinish,withDefaultNicheProfiles,nicheNeedsProfileDefaults,nichePerimeterFinish,withNichePerimeterProfiles,
-  api:{getProfileSettings:()=>profileSettings,getRoomConfig:()=>config,getSelectedWall:()=>0,getWallFinish:()=>({}),readonly:()=>false,getNicheMetalFinish({wallKey,niche}){requests.push({wallKey,niche:{...niche}});return [...taps].sort((a,b)=>Math.abs(a.u-niche.u)-Math.abs(b.u-niche.u))[0].finish;}},
-  room:()=>({walls:[wall]}),comp:()=>({locked:false}),isItemPositionLocked:()=>false,modal:()=>({dialog,status}),document:{createElement:()=>new Element()},finishEditor:()=>({value:()=>({collection:'Creta',color:'avena',format:'60x120'})}),
+  api:{liveNiches:live,getProfileSettings:()=>profileSettings,getRoomConfig:()=>config,getSelectedWall:()=>0,getWallFinish:()=>({}),readonly:()=>false,getNicheMetalFinish({wallKey,niche}){requests.push({wallKey,niche:{...niche}});return [...taps].sort((a,b)=>Math.abs(a.u-niche.u)-Math.abs(b.u-niche.u))[0].finish;}},
+  room:()=>({walls:[wall]}),comp:()=>({locked:false}),isItemPositionLocked:()=>false,modal:()=>({dialog,status}),document:{createElement:()=>new Element()},clearTimeout,setTimeout,
+  finishEditor(parent,title,initial,fallback,onChange){let material=initial||{collection:'Creta',color:'avena',format:'60x120'};const editor={value:()=>material,setReadonly(){},choose:value=>{material=value;onChange?.();}};finishEditors.set(title,editor);return editor;},
   field(parent,label,value,type,name){const control={value:String(value)};controls.set(name,control);return control;},
-  select(parent,label,options,value,name){const control={value};controls.set(name,control);return control;},
+  select(parent,label,options,value,name){const control={value,options};controls.set(name,control);return control;},
   button(parent,label,callback,id){const control=new Element();control.onclick=callback;if(id)controls.set(id,control);return control;},
-  saveNiche:value=>saved.push(value),setNicheEditing(){},toggleNicheLock(){},removeNiche(){},nicheEditorRefresh:null};
+  saveNiche(value){saved.push(value);if(live)config.niches[0]=value;},setNicheEditing(){},toggleNicheLock(){},removeNiche(){},nicheEditorRefresh:null};
  vm.createContext(context);vm.runInContext(form+'\nshowNiche("niche-form");',context);
  const change=(name,value)=>{const control=controls.get(name);assert(control,name);control.value=String(value);control.onchange?.();};
- return {controls,requests,saved,taps,dialog,change,config,apply:()=>controls.get('apply-niche').onclick()};
+ return {controls,requests,saved,taps,dialog,status,change,config,finishEditors,apply:()=>controls.get('apply-niche').onclick()};
 }
 
 test('matching uses the current niche centre and dimensions before Apply, with one control for all sides',()=>{
@@ -84,4 +87,21 @@ test('legacy global edge choices remain untouched on open and become four matchi
  assert.equal(f.config.niches[0].profileEdges,undefined);assert.equal(f.controls.get('niche-profiles-enabled').value,'on');assert.equal(JSON.stringify(f.config),original);assert.equal(JSON.stringify(overrides),settings);
  f.change('niche-profile-finish','Cuivre');f.change('u',300);f.apply();assert.equal(f.saved.length,1);assert.equal(f.saved[0].profileEnabled,true);
  assert.deepEqual(Object.values(f.saved[0].profileEdges),Array(4).fill('Cuivre'));assert.equal(JSON.stringify(overrides),settings);
+});
+
+test('Box Expo edits use the same niche ID and keep custom legacy material until its color or format is changed',()=>{
+ const covering={mode:'all',back:{collection:'Creta',color:'caramello',format:'60x120'}};
+ const f=fixture({live:true,covering});
+ assert.deepEqual(Array.from(f.controls.get('niche-covering-mode').options,o=>o.id),['inherit','split']);
+ assert.equal(f.controls.get('niche-covering-mode').value,'split');
+ assert.equal(f.controls.has('apply-niche'),false);assert.equal(f.saved.length,0);
+ assert.deepEqual(f.finishEditors.get('Contours').value(),covering.back);
+ f.change('width','80');assert.equal(f.saved.length,1);assert.equal(f.saved[0].id,'niche-form');
+ assert.equal(f.saved[0].width,80);assert.deepEqual(f.saved[0].covering,covering);
+ f.change('width','');assert.equal(f.saved.length,1);assert.match(f.status.textContent,/dimensions/);
+ f.change('width','80');
+ const changed={...covering.back,color:'avena',format:'60x60'};
+ f.finishEditors.get('Fond').choose(changed);
+ const last=f.saved.at(-1);assert.equal(last.covering.mode,'split');assert.deepEqual(last.covering.back,changed);
+ assert.deepEqual(last.covering.reveal,covering.back);assert.equal(f.dialog.open,true);
 });

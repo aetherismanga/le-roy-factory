@@ -74,7 +74,7 @@ export function mountElementPanelControls({document=globalThis.document,onPanelO
  if(typeof MutationObserver==='function')new MutationObserver(()=>{if(!inspector.hidden){inspector.classList.remove('element-panel-minimized');button.textContent='Réduire';button.setAttribute('aria-expanded','true');}}).observe(inspector,{attributes:true,attributeFilter:['hidden']});
 }
 
-export function openElementPanel(dialog,{stage=dialog.ownerDocument.querySelector('#viewer'),settings=dialog.ownerDocument.querySelector('#settings')}={}){
+export function openElementPanel(dialog,{stage=dialog.ownerDocument.querySelector('#viewer'),settings=dialog.ownerDocument.querySelector('#settings'),dockOnMobile=false}={}){
  const document=dialog.ownerDocument,view=document.defaultView;styles(document);
  const addMenu=document.querySelector('#add-menu');if(addMenu)addMenu.hidden=true;
  if(panels.has(dialog)){panels.get(dialog).dock();return dialog;}
@@ -90,7 +90,7 @@ export function openElementPanel(dialog,{stage=dialog.ownerDocument.querySelecto
  function dock(){
   if(closed)return;const mobile=view.matchMedia('(max-width:760px),(pointer:coarse) and (max-width:1024px)').matches,main=document.querySelector('#atelier');
   main?.classList.remove('mobile-sheet-open');
-  const next=!mobile&&!document.fullscreenElement&&!stage?.classList.contains('expanded')&&settings&&settings.getBoundingClientRect().width>100?settings:null;
+  const next=(!mobile||dockOnMobile)&&!document.fullscreenElement&&!stage?.classList.contains('expanded')&&settings&&settings.getBoundingClientRect().width>100?settings:null;
   if(rail&&rail!==next)rail.classList.remove('element-panel-open');rail=next;rail?.classList.add('element-panel-open');
   const parent=rail||stage||originalParent;if(dialog.parentElement!==parent){parent.append(dialog);if(rail)rail.scrollTop=0;}
  }

@@ -81,11 +81,11 @@ try{
  const body=new Element('body'),head=new Element('head'),primary=new Element('button');primary.id='room-open';body.append(primary);
  globalThis.document={head,body,createElement:t=>new Element(t),createTextNode:t=>({textContent:t}),querySelector:s=>ids.get(s.slice(1))||null};
  const listeners=new Map(),composition={locked:false,items:[]},walls=DEFAULT_ROOM.points.map(()=>({collection:'Creta',color:'avena',format:'60x120',zones:[],jointProfiles:[]}));
- config=cloneRoom(DEFAULT_ROOM);room=makeRoom(config,0);let readonly=false,controller,applied=[];
+ config=cloneRoom(DEFAULT_ROOM);room=makeRoom(config,0);let readonly=false,controller,applied=[],checkpoints=0;
  const api={canvas:{addEventListener:(name,fn)=>listeners.set(name,fn)},camera:null,controls:{enabled:true},stage:new Element(),scene:new T.Scene(),
   getRoom:()=>room,getRoomConfig:()=>cloneRoom(config),getComposition:()=>composition,getWallFinish:i=>walls[i],getFloorFinish:()=>({collection:'Creta',color:'avena',zones:[],jointProfiles:[]}),getSelectedWall:()=>0,
   getNicheMetalFinish:()=> 'Cuivre',applyRoom(next){if(validateRoom(next,0))return false;room.dispose();config=cloneRoom(next);room=makeRoom(config,0);return true;},readonly:()=>readonly,status(){},wallLabel:i=>'Mur '+(i+1),
-  refresh(){controller?.sync();},invalidate(){},checkpoint(){},applySurface(face,collection,color,finish){applied.push({part:face.nichePart,collection,color,finish});}};
+  refresh(){controller?.sync();},invalidate(){},checkpoint(){checkpoints++;},applySurface(face,collection,color,finish){applied.push({part:face.nichePart,collection,color,finish});}};
  controller=mountRenovation(api);controller.saveNiche(niche);controller.sync();
  const rows=controller.quantities().rows.filter(e=>e.surface.nicheId);assert.equal(rows.length,5);
  assert.equal(rows.find(e=>e.surface.nichePart==='back').finish.color,'avena');assert(rows.filter(e=>e.surface.nichePart!=='back').every(e=>e.finish.color==='caramello'));
@@ -102,6 +102,24 @@ try{
  controller.saveNiche({...installed,profileEnabled:false});assert.equal(config.niches.find(n=>n.id===installed.id).profileEnabled,false);assert.equal(validateRoom(JSON.parse(JSON.stringify(config)),0),'');
  controller.contextActions({editTarget:'niche:'+installed.id}).find(a=>a.label==='Supprimer').run();assert.equal(config.niches.length,1);
  readonly=true;assert(controller.contextActions({editTarget:'niche:'+config.niches[0].id}).filter(a=>a.label!=='Configurer la niche et ses finitions').every(a=>a.disabled));
- const restored=JSON.parse(JSON.stringify(config));assert.equal(validateRoom(restored,0),'');const again=makeRoom(restored,0);assert.equal(again.walls[0].niches[0].covering.mode,'split');again.dispose();room.dispose();
+ const restored=JSON.parse(JSON.stringify(config));assert.equal(validateRoom(restored,0),'');const again=makeRoom(restored,0);assert.equal(again.walls[0].niches[0].covering.mode,'split');again.dispose();
+
+ // Live Box edits preserve the saved material and individual trim state until changed.
+ readonly=false;api.liveNiches=true;
+ const saved=config.niches[0],legacyCover={mode:'all',back:saved.covering.reveal};
+ const legacyEdgesBySide={left:'Cuivre',right:'none',top:'Cuivre',bottom:'none'};
+ config.niches=[{...saved,covering:legacyCover,profileEdges:legacyEdgesBySide}];
+ config.expoWalls=config.points.map((_,i)=>({enabled:true,height:i===0?180:config.height,label:'Mur '+(i+1)}));
+ room.dispose();room=makeRoom(config,0);
+ const before=checkpoints;
+ controller.saveNiche({...config.niches[0],width:68},{keepEditing:true,updateProfiles:false});
+ assert.deepEqual(config.niches[0].covering,legacyCover);
+ assert.deepEqual(config.niches[0].profileEdges,legacyEdgesBySide);
+ assert.equal(controller.quantities().rows.find(row=>row.surface.nichePart==='back').surface.length,.68);
+ controller.saveNiche(config.niches[0],{keepEditing:true,updateProfiles:false});
+ assert.throws(()=>controller.saveNiche({...config.niches[0],bottom:170},{keepEditing:true,updateProfiles:false}),/bords du pan/);
+ assert.equal(checkpoints,before+1,'No change or invalid live geometry does not create a checkpoint');
+ assert.equal(config.niches[0].width,68);
+ room.dispose();
 }finally{if(priorDocument===undefined)delete globalThis.document;else globalThis.document=priorDocument;}
-console.log(JSON.stringify({passed:true,checks:['five recessed niche faces; no protruding top','deep-cloned finish and edge settings','independent back/reveal materials and quantity rows','four selectable niche edges and two vertical tiled-column profiles','real shared controller duplicate/lock/delete/read-only','project round-trip preserves split coverings','stale profile overrides cannot defeat dialog removal or colour; clicked edges share persisted fields']},null,2));
+console.log(JSON.stringify({passed:true,checks:['five recessed niche faces; no protruding top','deep-cloned finish and edge settings','independent back/reveal materials and quantity rows','four selectable niche edges and two vertical tiled-column profiles','real shared controller duplicate/lock/delete/read-only','project round-trip preserves split coverings','stale profile overrides cannot defeat dialog removal or colour; clicked edges share persisted fields','live Box geometry keeps legacy coverings and profiles, validates the real wall height and only records changes']},null,2));

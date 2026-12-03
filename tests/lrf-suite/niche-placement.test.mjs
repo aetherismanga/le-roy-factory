@@ -18,6 +18,10 @@ test('Narrow walls resize the initial niche, without making invalid dimensions',
  const small={...room,points:[[0,0],[20,0],[20,450],[0,450]]};
  const {niche,error}=nichePlacement(small,'boundary-0',10,100);assert.equal(error,'');assert.equal(niche.width,16);
 });
+test('A Box Expo placement near the top uses the actual pan height',()=>{
+ const {niche,error}=nichePlacement(room,'boundary-0',120,177,{wallHeight:180});
+ assert.equal(error,'');assert.equal(niche.bottom+niche.height,178);
+});
 test('Every partition face uses its actual thickness',()=>{
  for(const thickness of [8,12,20])for(const side of [0,1]){
   const config={...room,partitions:[{id:'test',a:[50,50],b:[250,50],height:120,thickness}]};

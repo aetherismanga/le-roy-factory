@@ -1,0 +1,166 @@
+// This file is also loaded as a classic script by the standalone Elios pose page.
+(() => {
+  'use strict';
+
+  const layouts = [
+    {id:'aligned-h',label:'Alignée horizontale',colors:'columns',squareLabel:'Grille alignée'},
+    {id:'aligned-v',label:'Alignée verticale',vertical:true,colors:'columns'},
+    {id:'half-h',label:'Décalée ½ horizontale',offset:.5,colors:'rows',squareLabel:'Quinconce'},
+    {id:'half-v',label:'Décalée ½ verticale',offset:.5,vertical:true,colors:'rows'},
+    {id:'third-h',label:'Décalée ⅓ horizontale',offset:1/3,colors:'checker',squareLabel:'Escalier'},
+    {id:'third-v',label:'Décalée ⅓ verticale',offset:1/3,vertical:true,colors:'checker'},
+    {id:'bands-h',label:'Bandes horizontales',colors:'rows',squareLabel:'Bandes horizontales'},
+    {id:'checker-v',label:'Damier vertical',vertical:true,colors:'checker',squareLabel:'Damier'},
+    {id:'chevron',label:'Chevron',chevron:true}
+  ];
+
+  const variants = {
+    single:[{id:'plain',label:'Unie',cycle:[0]}],
+    duo:[
+      {id:'balanced',label:'Équilibrée · 50 / 50',cycle:[0,1]},
+      {id:'diagonal',label:'Diagonales · 50 / 50',cycle:[0,1],diagonal:true},
+      {id:'dominant',label:'Dominante A · ⅔ / ⅓',cycle:[0,0,1]},
+      {id:'accent',label:'Accent B · ¾ / ¼',cycle:[0,0,0,1],diagonal:true}
+    ],
+    trio:[
+      {id:'balanced',label:'Équilibrée · ⅓ par couleur',cycle:[0,1,2]},
+      {id:'dominant',label:'Dominante A · 50 / 25 / 25',cycle:[0,1,0,2]},
+      {id:'accent',label:'Touches B et C · ⅔ / ⅙ / ⅙',cycle:[0,0,1,0,0,2],diagonal:true}
+    ],
+    quartet:[
+      {id:'balanced',label:'Équilibrée · 25 % par couleur',cycle:[0,1,2,3]},
+      {id:'dominant',label:'Dominante A · ½ / ⅙ / ⅙ / ⅙',cycle:[0,1,0,2,0,3]},
+      {id:'diagonal',label:'Diagonales · 25 % par couleur',cycle:[0,1,2,3],diagonal:true}
+    ]
+  };
+
+  const modulo = (value,length) => ((value%length)+length)%length;
+  const gcd = (a,b) => b ? gcd(b,a%b) : a;
+  const lcm = (a,b) => a*b/gcd(a,b);
+  const baseVariant = variants.duo[0];
+
+  function smallFormatDimensions(format) {
+    const dimensions=String(format).split('x').map(Number);
+    if(dimensions.length!==2||dimensions.some(value=>!Number.isFinite(value)||value<=0))return null;
+    return {short:Math.min(...dimensions),long:Math.max(...dimensions)};
+  }
+
+  function styleFor(format,layoutId) {
+    const dimensions=smallFormatDimensions(format),style=layouts.find(layout=>layout.id===layoutId);
+    if(!dimensions||!style)throw Error('Pose ou format inconnu.');
+    if(style.chevron&&dimensions.short===dimensions.long)throw Error('Le chevron nécessite un format rectangulaire.');
+    return {...dimensions,style};
+  }
+
+  function roleAt(style,variant,col,row) {
+    const index=variant.diagonal||style.colors==='checker'?col+row:style.colors==='rows'?row:col;
+    return variant.cycle[modulo(index,variant.cycle.length)];
+  }
+
+  function rowOffsets(long,style) {
+    const tenth=long===45&&style.offset===.5;
+    return {offsetFraction:tenth?2/9:style.offset||0,phaseRows:tenth?9:style.offset===.5?2:style.offset?3:1};
+  }
+
+  function fullTile(short,long,style,variant,col,row,crossOrigin,offsets) {
+    const offset=(modulo(row,offsets.phaseRows)*offsets.offsetFraction%1)*long;
+    const start=col*long+offset,cross=row*short,role=roleAt(style,variant,col,row);
+    return style.vertical
+      ? {fullX:crossOrigin-cross-short,fullY:start,fullWidth:short,fullHeight:long,role,rotation:90,col,row}
+      : {fullX:start,fullY:cross,fullWidth:long,fullHeight:short,role,rotation:0,col,row};
+  }
+
+  function gridGeometry(short,long,style,variant) {
+    const offsets=rowOffsets(long,style);
+    const periodRows=lcm(lcm(offsets.phaseRows,variant.cycle.length),short===long?2:6);
+    const colorsVaryByColumn=variant.diagonal||style.colors!=='rows';
+    const minimumColumns=short===long?periodRows:2;
+    const columns=colorsVaryByColumn
+      ? Math.ceil(minimumColumns/variant.cycle.length)*variant.cycle.length:minimumColumns;
+    const rows=Math.max(periodRows,Math.round((columns*long/short)/periodRows)*periodRows);
+    const width=columns*long,height=rows*short,tiles=[];
+    for(let row=0;row<rows;row++)for(let col=-1;col<columns;col++){
+      const tile=fullTile(short,long,style,variant,col,row,height,offsets);
+      const start=style.vertical?tile.fullY:tile.fullX;
+      const left=Math.max(0,start),right=Math.min(width,start+long);
+      if(right-left<1e-8)continue;
+      tiles.push(style.vertical
+        ? {...tile,x:tile.fullX,y:left,width:short,height:right-left}
+        : {...tile,x:left,y:tile.fullY,width:right-left,height:short});
+    }
+    return {width:style.vertical?height:width,height:style.vertical?width:height,tiles,rows,columns,
+      offsetFraction:offsets.offsetFraction,offsetCm:long*offsets.offsetFraction,periodRows};
+  }
+
+  // Rectangular herringbone. The two directions have square ends and share a
+  // lattice generated by (short,-short) and (long,long) before the 45° turn.
+  function chevronTile(short,long,variant,col,row,direction) {
+    const x=direction?long+short/2:long/2,y=direction?long/2:short/2;
+    const index=variant.diagonal?col+row+direction:col+direction;
+    return {cx:col*short*Math.SQRT2+(x-y)*Math.SQRT1_2,cy:row*long*Math.SQRT2+(x+y)*Math.SQRT1_2,
+      fullWidth:long,fullHeight:short,role:variant.cycle[modulo(index,variant.cycle.length)],
+      rotation:direction?-45:45,col,row,part:direction};
+  }
+
+  function chevronGeometry(short,long,variant) {
+    const period=variant.cycle.length,columns=Math.ceil(long/short/period)*period*2;
+    const rows=2,width=columns*short*Math.SQRT2,height=rows*long*Math.SQRT2,tiles=[];
+    const partAreas=[0,0,0,0],pad=Math.ceil(long/short)+1;
+    for(let row=-1;row<rows+1;row++)for(let col=-pad;col<columns+pad;col++)for(let direction=0;direction<2;direction++){
+      const tile=chevronTile(short,long,variant,col,row,direction);
+      if(row>=0&&row<rows&&col>=0&&col<columns)partAreas[tile.role]+=long*short;
+      tiles.push(tile);
+    }
+    return {width,height,tiles,partAreas};
+  }
+
+  function generateGeometry(format,layoutId,variant=baseVariant) {
+    const {short,long,style}=styleFor(format,layoutId);
+    const geometry=style.chevron?chevronGeometry(short,long,variant):gridGeometry(short,long,style,variant);
+    return {...geometry,format,layoutId};
+  }
+
+  // Enumerate complete physical tiles in centimetres over arbitrary bounds.
+  // The consumer performs its own clipping, keeping the source UVs and counts.
+  function visitSmallFormatTiles(bounds,format,layoutId,variant,visit) {
+    const {short,long,style}=styleFor(format,layoutId);
+    if(style.chevron){
+      const unitX=short*Math.SQRT2,unitY=long*Math.SQRT2,pad=long+short;
+      const firstCol=Math.floor((bounds.minX-pad)/unitX),lastCol=Math.ceil((bounds.maxX+pad)/unitX);
+      const firstRow=Math.floor((bounds.minY-pad)/unitY),lastRow=Math.ceil((bounds.maxY+pad)/unitY);
+      for(let row=firstRow;row<=lastRow;row++)for(let col=firstCol;col<=lastCol;col++)for(let direction=0;direction<2;direction++){
+        const tile=chevronTile(short,long,variant,col,row,direction),extent=pad*Math.SQRT1_2/2;
+        if(tile.cx+extent>bounds.minX&&tile.cx-extent<bounds.maxX&&tile.cy+extent>bounds.minY&&tile.cy-extent<bounds.maxY)visit(tile);
+      }
+      return;
+    }
+    const offsets=rowOffsets(long,style);
+    const minAlong=style.vertical?bounds.minY:bounds.minX,maxAlong=style.vertical?bounds.maxY:bounds.maxX;
+    const minCross=style.vertical?-bounds.maxX:bounds.minY,maxCross=style.vertical?-bounds.minX:bounds.maxY;
+    const firstRow=Math.floor(minCross/short),lastRow=Math.ceil(maxCross/short);
+    const firstCol=Math.floor(minAlong/long)-1,lastCol=Math.ceil(maxAlong/long);
+    for(let row=firstRow;row<lastRow;row++)for(let col=firstCol;col<lastCol;col++){
+      const tile=fullTile(short,long,style,variant,col,row,0,offsets);
+      if(tile.fullX+tile.fullWidth>bounds.minX&&tile.fullX<bounds.maxX&&tile.fullY+tile.fullHeight>bounds.minY&&tile.fullY<bounds.maxY)visit(tile);
+    }
+  }
+
+  function labelForFormat(format,style) {
+    const dimensions=smallFormatDimensions(format);
+    if(dimensions?.short===dimensions?.long&&style.squareLabel)return style.squareLabel;
+    return dimensions?.long===45&&style.offset===.5
+      ? 'Décalée 10 cm '+(style.vertical?'verticale':'horizontale'):style.label;
+  }
+
+  function shares(geometry) {
+    const areas=geometry.partAreas||[0,0,0,0];
+    if(!geometry.partAreas)for(const tile of geometry.tiles)areas[tile.role]+=tile.width*tile.height;
+    const sum=geometry.width*geometry.height;
+    if(!(sum>0)||Math.abs(areas.reduce((total,area)=>total+area,0)-sum)>sum*1e-8){
+      throw Error('Le module de pose est incomplet.');
+    }
+    return areas.map(area=>area/sum*100);
+  }
+
+  globalThis.LRF_ELIOS_SMALL_GEOMETRY = Object.freeze({layouts,variants,smallFormatDimensions,generateGeometry,visitSmallFormatTiles,labelForFormat,shares});
+})();
