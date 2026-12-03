@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { inflateSync } from 'node:zlib';
 import { createRequire } from 'node:module';
 import { reportDateISO, reportInPeriod, reportMatchesClient, buildReportExport } from '../assets/js/crm-report-export-core.mjs';
+import { reportMailFeedback } from '../assets/js/crm-report-mail-status.mjs';
 import { createReportPDF } from '../assets/js/crm-report-pdf.mjs';
 const { jsPDF } = createRequire(import.meta.url)('../assets/vendor/studio-one/jspdf.umd.min.js');
 const rows = [
@@ -49,9 +50,9 @@ function harness({ user = true, success = true } = {}) {
   function element() { return {value:'',textContent:'',disabled:false,listeners:{},addEventListener(type, handler){this.listeners[type]=handler;},replaceChildren(){},append(){},reset(){},reportValidity(){return true;},showModal(){this.open=true;},close(){this.open=false;this.listeners.close?.();},focus(){}}; }
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
   const requests = [];
-  const context = vm.createContext({document:{getElementById:$,createElement:element,activeElement:element()}, buildReportExport,
+  const context = vm.createContext({document:{getElementById:$,createElement:element,activeElement:element()}, buildReportExport, reportMailFeedback,
     reportPeriodLabel:()=> 'Du 01/11/2026 au 10/11/2026', createReportPDF:model=>createReportPDF(model,jsPDF),
-    fetch:async(url, options)=>{requests.push({url,options}); return {ok:success,status:success?200:401,json:async()=>({success,sentCopy:{status:'saved'}})};},
+    fetch:async(url, options)=>{requests.push({url,options}); return {ok:success,status:success?200:401,json:async()=>({success,sentCopy:{status:'saved'},accepted:['factory@example.test'],reportReceipt:{status:'smtp_accepted'}})};},
     setTimeout(){}, URL, window:{open(){return null;}}
   });
   let source=readFileSync(new URL('../assets/js/crm-report-export.mjs',import.meta.url),'utf8').replace(/^import .*;$/gm,'').replace('export function','function');
@@ -68,6 +69,8 @@ test('mail action uses the signed-in sender and attaches the prepared PDF with n
   assert.equal(h.requests.length,1);
   const payload=JSON.parse(h.requests[0].options.body);
   assert.equal(payload.senderMode,'coryne');assert.equal(payload.mailKind,'client-direct');
+  assert.equal(payload.crmReport,true);assert.equal(payload.crmReportCount,4);
+  assert.match(h.$('cr-export-status').textContent,/Accusé pris en charge pour Jérôme et Coryne/);
   assert.deepEqual(payload.bccRecipients,['factory@example.test']);assert.deepEqual(payload.clientIds,[]);
   assert.ok(Buffer.from(payload.attachments[0].content,'base64').toString().startsWith('%PDF-'));
   assert.match(payload.htmlContent,/Bonjour &lt;usine&gt; &amp; merci/);

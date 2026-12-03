@@ -1,7 +1,9 @@
 import { db, auth } from './firebase.js';
 import { collection, onSnapshot, doc, runTransaction } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { localDate, reportField, reportFingerprint } from './crm-report-core.mjs?v=20261105-audit1';
-import { PARTNER_CONTACTS } from './partner-contacts.js?media=20261018';
+import { PARTNER_CONTACTS } from './partner-contacts.js?v=20261203-report-receipts';
+import { withReportPartners } from './crm-report-partners.mjs?v=20261119-partners1';
+import { reportMailFeedback } from './crm-report-mail-status.mjs?v=20261203-report-receipts';
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -114,7 +116,8 @@ async function saveReport(context){
   const key=reportFingerprint({clientId:context.clientId,date:context.date,author:context.author,text:context.text});
   // A mail retry must reuse the report already saved, including its createdAt.
   if(savedDraft?.key===key)return savedDraft.cr;
-  const cr={id:globalThis.crypto?.randomUUID?.()||`cr-${Date.now()}-${Math.random().toString(36).slice(2)}`,date:context.date,author:context.author,text:context.text,createdAt:new Date().toISOString(),source:'nouveau-compte-rendu'};
+  const report={id:globalThis.crypto?.randomUUID?.()||`cr-${Date.now()}-${Math.random().toString(36).slice(2)}`,date:context.date,author:context.author,text:context.text,createdAt:new Date().toISOString(),source:'nouveau-compte-rendu'};
+  const cr=context.partner ? withReportPartners(report,context.partner) : report;
   const ref=doc(db,'clients',context.clientId);
   await runTransaction(db,async tx=>{
     const snap=await tx.get(ref);
@@ -131,27 +134,28 @@ function mailHtml(cr,context){
 }
 
 async function sendReport(cr,context){
-  const senderName=norm(cr.author),senderMode=senderName.includes('coryne')?'coryne':'jerome';
+  const senderMode=norm(auth.currentUser?.email)==='coryne@leroyfactory.fr'?'coryne':'jerome';
   const subject=`Compte-rendu de visite – ${context.client.societe||context.client.nom||'Client'} – ${cr.date}`;
   const token=await auth.currentUser?.getIdToken();if(!token)throw new Error('Votre session a expiré. Reconnectez-vous au CRM avant d’envoyer le mail.');
-  const res=await fetch('https://us-central1-le-roy-factory.cloudfunctions.net/sendGroupEmail',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({senderMode,bccRecipients:context.rec.map(x=>x.email),subject,htmlContent:mailHtml(cr,context),attachments:[]})});
+  const res=await fetch('https://us-central1-le-roy-factory.cloudfunctions.net/sendGroupEmail',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify({mailKind:'crm-report',crmReportCount:1,senderMode,bccRecipients:context.rec.map(x=>x.email),subject,htmlContent:mailHtml(cr,context),attachments:[]})});
   const json=await res.json().catch(()=>({}));if(res.status===401)throw new Error('Votre session a expiré. Reconnectez-vous au CRM avant d’envoyer le mail.');if(!res.ok||!json.success)throw new Error(json.error||`Erreur d’envoi (${res.status})`);
-  return context.rec;
+  return reportMailFeedback(json,context.rec.map(x=>x.email));
 }
 
 async function saveFlow(withMail){
   if(sending)return;
   let context;try{context=reportContext(withMail);}catch(e){setStatus(`❌ ${esc(e.message)}`,'err');return;}
   sending=true;const a=$('#lrf-save-report'),b=$('#lrf-save-send-report');if(a)a.disabled=true;b.disabled=true;b.textContent=withMail?'Enregistrement et envoi…':'✉️ Enregistrer + envoyer';if(a)a.textContent='Enregistrement…';
+  let keepDisabled=false;
   try{
     const cr=await saveReport(context);
     if(withMail){
-      try{const rec=await sendReport(cr,context);setStatus(`✅ <strong>Compte-rendu enregistré et mail envoyé.</strong><br>${rec.length} destinataire(s) : ${esc(rec.map(x=>x.name).join(', '))}`,'ok');}
-      catch(e){console.error(e);setStatus(`⚠️ <strong>Compte-rendu enregistré</strong>, mais le mail n’a pas été envoyé.<br>${esc(e.message)}`,'warn');return;}
+      try{const feedback=await sendReport(cr,context);keepDisabled=true;setStatus(`<strong>Compte-rendu enregistré.</strong><br>${esc(feedback.text)}<br><a href="mails-groupes.html">Vérifier l’historique des envois</a>`,feedback.warning?'warn':'ok');return;}
+      catch(e){console.error(e);setStatus(`⚠️ <strong>Compte-rendu enregistré</strong>, mais l’envoi n’a pas été confirmé. Vérifiez les messages envoyés avant un nouvel essai.<br>${esc(e.message)}`,'warn');return;}
     }else setStatus('✅ <strong>Compte-rendu enregistré.</strong>','ok');
     setTimeout(()=>{location.href='comptes-rendus.html'},withMail?1800:900);
   }catch(e){console.error(e);setStatus(`❌ ${esc(e.message||'Erreur lors de l’enregistrement.')}`,'err');}
-  finally{sending=false;if(a)a.disabled=false;b.disabled=false;b.textContent=$('#lrf-send-report-email')?.checked?'✉️ Enregistrer et envoyer':'💾 Enregistrer le compte-rendu';}
+  finally{sending=keepDisabled;if(a)a.disabled=keepDisabled;b.disabled=keepDisabled;b.textContent=keepDisabled?'Compte-rendu traité':$('#lrf-send-report-email')?.checked?'✉️ Enregistrer et envoyer':'💾 Enregistrer le compte-rendu';}
 }
 
 function loadClients(){

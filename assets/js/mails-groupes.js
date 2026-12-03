@@ -178,7 +178,45 @@ async function executeEmailSending(){
   finally{sendingMail=false;btn.disabled=false;btn.textContent="✓ Confirmer et envoyer";}
 }
 
-async function loadHistory(){const tbody=document.getElementById("history-tbody");if(!tbody)return;try{const snap=await getDocs(collection(db,"historique_mails"));if(snap.empty){tbody.innerHTML=`<tr><td colspan="5" style="text-align:center;padding:20px">Aucun envoi enregistré.</td></tr>`;return}const list=[];snap.forEach(d=>list.push(d.data()));list.sort((a,b)=>new Date(b.date)-new Date(a.date));tbody.innerHTML=list.map(i=>`<tr><td>${new Date(i.date).toLocaleString("fr-FR")}</td><td>${esc(i.expediteur)}</td><td><strong>${esc(i.objet)}</strong></td><td>${i.nbDestinataires} contact(s)</td><td><span class="badge badge-client">${esc(i.statut||"Envoyé")}</span></td></tr>`).join("")}catch(e){console.error(e)}}
+function historyCell(label, value) {
+  return `<td role="cell"><span class="history-field-label" aria-hidden="true">${label}</span><span class="history-field-value">${value}</span></td>`;
+}
+
+function historyRow(entry) {
+  const count = entry.reportCount;
+  const reportNote = Number.isSafeInteger(count) && count > 0
+    ? `<small class="history-note">${count} compte${count > 1 ? "s" : ""} rendu${count > 1 ? "s" : ""}</small>` : "";
+  const receipts = new Map([
+    ["smtp_accepted", "Accusé pris en charge pour les deux agents"],
+    ["partial", "Accusé pris en charge pour un seul agent"],
+    ["failed", "Accusé interne non confirmé"]
+  ]);
+  const receipt = receipts.get(entry.reportReceipt?.status);
+  const subject = `<strong>${esc(entry.objet)}</strong>${reportNote}`;
+  const status = `<span class="badge badge-client">${esc(entry.statut || "Statut indisponible")}</span>${receipt ? `<small class="history-note">${esc(receipt)}</small>` : ""}`;
+  return `<tr role="row">${historyCell("Date / Heure", esc(new Date(entry.date).toLocaleString("fr-FR")))}${historyCell("Expéditeur", esc(entry.expediteur))}${historyCell("Objet", subject)}${historyCell("Destinataires", `${esc(String(entry.nbDestinataires ?? "—"))} contact(s)`)}${historyCell("Statut", status)}</tr>`;
+}
+
+async function loadHistory() {
+  if (typeof window.LRF_RELIABLE_MAIL_HISTORY === "function") return;
+  const tbody = document.getElementById("history-tbody");
+  if (!tbody) return;
+  try {
+    const snap = await getDocs(collection(db, "historique_mails"));
+    if (typeof window.LRF_RELIABLE_MAIL_HISTORY === "function") return;
+    if (snap.empty) {
+      tbody.innerHTML = '<tr role="row"><td role="cell" colspan="5" style="text-align:center;padding:20px">Aucun envoi enregistré.</td></tr>';
+      return;
+    }
+    const list = [];
+    snap.forEach(doc => list.push(doc.data()));
+    list.sort((a, b) => new Date(b.date) - new Date(a.date));
+    tbody.innerHTML = list.map(historyRow).join("");
+  } catch (error) {
+    console.error(error);
+    tbody.innerHTML = '<tr role="row"><td role="cell" colspan="5" style="text-align:center;padding:20px">Impossible de charger l’historique.</td></tr>';
+  }
+}
 
 async function init(){if(!localStorage.getItem("agentLoggedIn")){location.href="agent.html";return}injectStyles();updateDateTime();setInterval(updateDateTime,1000);document.getElementById("logout-btn")?.addEventListener("click",()=>{localStorage.removeItem("agentLoggedIn");location.href="agent.html"});setupTabs();setupRichEditor();injectActivityFilter();const file=document.getElementById("file-attachment");if(file)file.multiple=true;setupEvents();await loadContacts();await loadHistory();updateSignature();renderFilePreview()}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();

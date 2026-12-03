@@ -26,7 +26,7 @@ async function archiveSent(raw, config, Client = ImapFlow) {
   }
 }
 
-async function sendClientMail(payload, config, transporter, archive = archiveSent) {
+async function sendClientMail(payload, config, transporter, archive = archiveSent, { privateRecipients = false } = {}) {
   const recipients = payload.bccRecipients;
   if (!Array.isArray(recipients) || !recipients.length ||
       recipients.some(email => typeof email !== 'string' || !/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(email)) ||
@@ -34,7 +34,7 @@ async function sendClientMail(payload, config, transporter, archive = archiveSen
   if (!config.smtpPass) throw new Error('Mot de passe SMTP indisponible pour cet expéditeur.');
   const compiled = new MailComposer({
     from: config.fromHeader, replyTo: config.replyToHeader,
-    to: recipients, subject: payload.subject,
+    ...(privateRecipients ? { bcc: recipients } : { to: recipients }), subject: payload.subject,
     text: payload.textContent || undefined, html: payload.htmlContent,
     attachments: (Array.isArray(payload.attachments) ? payload.attachments : []).filter(item=>item?.filename&&item?.content).map(item=>({
       filename:item.filename,content:Buffer.from(item.content,'base64'),contentType:item.contentType||undefined,

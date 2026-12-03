@@ -1,4 +1,4 @@
-import './mails-groupes-reliability.js?v=20261106-crm-unified2';
+import './mails-groupes-reliability.js?v=20261203-history-receipts1';
 
 // Correctif isolé pour l'éditeur des mails groupés :
 // - affiche réellement les images collées dans le navigateur ;

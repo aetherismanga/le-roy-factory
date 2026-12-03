@@ -103,7 +103,7 @@ document.addEventListener("click", e => {
   }
 }, true);
 
-import("./account-requests-nav.js?v=20261119-partners1").catch(err => console.error("Erreur chargement navigation demandes clients :", err));
+import("./account-requests-nav.js?v=20261203-report-receipts").catch(err => console.error("Erreur chargement navigation demandes clients :", err));
 import("./crm-settings-nav.js?v=20261119-partners1").catch(err => console.error("Erreur chargement sous-menu Paramètres :", err));
 if (currentPage === "clients.html" || currentPage === "comptes-rendus.html") {
   import("./cmr-unified.js?v=20261119-partners1").catch(err => console.error("Erreur chargement CMR unifié :", err));
@@ -128,7 +128,7 @@ if (currentPage === "dashboard.html") {
   import("./dashboard-commercial.js?v=20261120-suivi1").catch(err => console.error("Erreur chargement dashboard commercial :", err));
 }
 if (currentPage === "mails-groupes.html") {
-  import("./mails-groupes-programmation.js?v=20261105-audit1").catch(err => console.error("Erreur chargement mails programmés :", err));
+  import("./mails-groupes-programmation.js?v=20261203-history-receipts1").catch(err => console.error("Erreur chargement mails programmés :", err));
 }
 
 function initCrmMobile() {

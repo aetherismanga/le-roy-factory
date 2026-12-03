@@ -128,6 +128,7 @@ exports.sendGroupEmail = onRequest({
   timeoutSeconds: 180,
   memory: "512MiB"
 }, async (req, res) => {
+  res.set("X-LRF-CRM-Report-Mail", "20261203-receipts");
   if (cors(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée" });
   const agent = await requireAgent(req, res);
@@ -136,7 +137,9 @@ exports.sendGroupEmail = onRequest({
   let payload = req.body || {};
   try {
     let info;
-    if (['account-invitation','client-direct'].includes(payload.mailKind)) {
+    if (['account-invitation','client-direct','crm-report'].includes(payload.mailKind)) {
+      const isCrmReport = payload.mailKind === 'crm-report' || (payload.mailKind === 'client-direct' && payload.crmReport === true);
+      if (payload.mailKind === 'crm-report') payload = await excludePiscinistes(db, payload);
       const config = smtpConfig(payload.senderMode);
       const transporter = nodemailer.createTransport({
         host: 'ssl0.ovh.net', port: 465, secure: true,
@@ -144,13 +147,16 @@ exports.sendGroupEmail = onRequest({
         connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 45000
       });
       const { sendAccountInvitation, sendClientMail } = require('./account-invitation-mail.cjs');
-      info = await (payload.mailKind==='account-invitation'?sendAccountInvitation:sendClientMail)(payload, config, transporter);
+      const handler = isCrmReport ? require('./crm-report-mail.cjs').sendCrmReportMail : payload.mailKind==='account-invitation' ? sendAccountInvitation : sendClientMail;
+      info = await handler(payload, config, transporter);
     } else {
       payload = await excludePiscinistes(db, payload);
       info = await sendPayload(payload);
     }
     const acceptedPayload=info.sentCopy?{...payload,bccRecipients:payload.bccRecipients.filter(email=>(info.accepted||[]).some(value=>String(value).toLowerCase()===email.toLowerCase()))}:payload;
+    const reportFields = info.reportReceipt ? { reportReceipt: info.reportReceipt, reportCount: info.reportCount, crmReport: true } : {};
     const historyRef = await writeMailHistory(acceptedPayload, {
+      ...reportFields,
       statut: "Succès",
       messageId: info?.messageId || null,
       ...(info.sentCopy ? { sentCopy: info.sentCopy, deliveryStatus: info.deliveryStatus, mailKind: payload.mailKind, rejected: info.rejected, statut:info.rejected.length?'Prise en charge partielle':'Pris en charge serveur' } : {}),
@@ -167,6 +173,7 @@ exports.sendGroupEmail = onRequest({
       date:new Date().toISOString(),expediteur:senderLabels(payload.senderMode).senderEmail,
       objet:payload.subject,destinataires:acceptedPayload.bccRecipients,htmlContent:String(payload.htmlContent||''),
       messageId:info.messageId||null,historyId:historyRef?.id||null,source:'serveur',
+      ...reportFields,
       attachments:(Array.isArray(payload.attachments)?payload.attachments:[]).filter(Boolean).map(item=>({filename:item.filename||'',contentType:item.contentType||'',inline:!!item.inline})),
       ...(info.sentCopy?{sentCopy:info.sentCopy,rejected:info.rejected}:{}),statut:'Pris en charge serveur'
     }).catch(()=>null);
@@ -177,7 +184,7 @@ exports.sendGroupEmail = onRequest({
       console.warn("Compte-rendu du mail non bloquant:", err.message);
     });
     // success describes SMTP acceptance; historyRecorded describes storage only.
-    res.status(200).json({ success: true, historyId: historyRef?.id || null, historyRecorded: Boolean(historyRef), contentRecorded:Boolean(contentRef), messageId: info?.messageId || null, ...(info.sentCopy ? { sentCopy: info.sentCopy, deliveryStatus: info.deliveryStatus, accepted:acceptedPayload.bccRecipients, rejected:info.rejected } : {}) });
+    res.status(200).json({ success: true, historyId: historyRef?.id || null, historyRecorded: Boolean(historyRef), contentRecorded:Boolean(contentRef), messageId: info?.messageId || null, ...reportFields, ...(info.sentCopy ? { sentCopy: info.sentCopy, deliveryStatus: info.deliveryStatus, accepted:acceptedPayload.bccRecipients, rejected:info.rejected } : {}) });
   } catch (error) {
     console.error("Erreur d'envoi:", error);
     await writeMailHistory(payload, {

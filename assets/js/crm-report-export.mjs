@@ -1,4 +1,5 @@
 import { buildReportExport, reportPeriodLabel } from './crm-report-export-core.mjs?v=20261110-client2';
+import { reportMailFeedback } from './crm-report-mail-status.mjs?v=20261203-report-receipts';
 import { createReportPDF } from './crm-report-pdf.mjs?v=20261110-client2';
 
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,12 +65,13 @@ export function initReportExport({ getRows, getFilters, auth, getAgentProfile })
     const button = $('cr-export-send'); button.disabled = true;
     $('cr-export-close').disabled = true; status.textContent = 'Envoi en cours…';
     const snapshot = prepared;
+    let serverConfirmed = false;
     try {
       const profile = getAgentProfile(), token = profile && await auth.currentUser?.getIdToken();
       if (!token) throw new Error('Votre session a expiré. Reconnectez-vous au CRM avant l’envoi.');
       const content = snapshot.pdf.output('datauristring').split(',')[1];
       const payload = {
-        mailKind: 'client-direct', senderMode: profile.email === 'coryne@leroyfactory.fr' ? 'coryne' : 'jerome',
+        mailKind: 'client-direct', crmReport: true, crmReportCount: snapshot.model.count, senderMode: profile.email === 'coryne@leroyfactory.fr' ? 'coryne' : 'jerome',
         bccRecipients: [$('cr-export-recipient').value.trim()], clientIds: [],
         subject: $('cr-export-subject').value.trim(), textContent: $('cr-export-message').value,
         htmlContent: `<div style="white-space:pre-wrap;font-family:Arial,sans-serif">${escapeHTML($('cr-export-message').value)}</div>`,
@@ -81,12 +83,14 @@ export function initReportExport({ getRows, getFilters, auth, getAgentProfile })
       const result = await response.json().catch(() => ({}));
       if (response.status === 401 || response.status === 403) throw new Error('Session non autorisée. Reconnectez-vous au CRM.');
       if (!response.ok || !result.success) throw new Error(result.error || 'L’envoi n’a pas été confirmé par le serveur.');
-      status.textContent = `E-mail pris en charge par la messagerie pour ${payload.bccRecipients[0]}, avec le PDF joint.${result.sentCopy?.status === 'failed' ? ' La copie dans les messages envoyés n’a pas pu être enregistrée.' : ''}`;
+      serverConfirmed = true;
+      const feedback = reportMailFeedback(result, payload.bccRecipients);
+      status.textContent = `PDF : ${snapshot.model.count} compte(s) rendu(s). ${feedback.text}`;
       // Explicitly reopen the export to send again; no accidental duplicate click.
-      button.textContent = 'E-mail envoyé';
+      button.textContent = feedback.warning ? 'Vérifier le statut' : 'Pris en charge';
     } catch (error) {
       status.textContent = `Envoi non confirmé : ${error.message} Vérifiez vos messages envoyés avant de réessayer.`;
-      button.disabled = false;
+      if (!serverConfirmed) button.disabled = false;
     } finally { sending = false; $('cr-export-close').disabled = false; }
   });
   dialog.addEventListener('close', () => { $('cr-export-send').disabled = false; $('cr-export-send').textContent = 'Envoyer avec le PDF joint'; });

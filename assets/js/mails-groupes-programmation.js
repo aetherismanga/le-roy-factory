@@ -1,5 +1,5 @@
 import { auth } from "./firebase.js";
-import { mailCompositionSnapshot } from "./mails-groupes.js?v=20261105-audit1";
+import { mailCompositionSnapshot } from "./mails-groupes.js?v=20261203-history-receipts1";
 const SCHEDULE_URL = "https://us-central1-le-roy-factory.cloudfunctions.net/scheduleGroupEmail";
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_TOTAL_SIZE = 18 * 1024 * 1024;
