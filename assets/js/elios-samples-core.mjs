@@ -1,3 +1,6 @@
+import {isMerchandisingSupport, merchandisingBaseChoices, merchandisingPresentation} from './elios-merchandising-supports.mjs';
+export {merchandisingBaseChoices};
+
 export const ELIOS_ORIGIN='https://studio-one-beta-test-v2.vercel.app';
 export const MAX_BOX_VISUAL_CHARS=8100000;
 export const BOX_MINIMUM='Commande par boîte complète — minimum 1 boîte';
@@ -25,7 +28,7 @@ export function sampleReviewTable(q){
  const article=r=>`${esc(r.reference||'Code à confirmer')}<br>${esc(r.collection+' · '+r.description)}`;
  const vrac=table('Vrac',['Visuel','Référence','Étiquette','Quantité'],q.rows.filter(r=>r.type==='vrac').map(r=>`<tr><td>${picture(r)}</td><td>${esc(r.reference)}</td><td>Avec étiquette</td><td>${r.quantity} ${esc(r.unit)}</td></tr>`));
  const box=table('Box expo',['Référence / article','Quantité','Remise','À payer HT'],q.rows.filter(r=>r.type==='box').map(r=>`<tr><td>${article(r)}</td><td>${r.quantity} ${esc(r.unit)}<br>${r.boxes} boîte(s)</td><td>50 %</td><td>${money(r.totalHT)}</td></tr>`));
- const merch=table('Merchandising',['Visuel','Référence','Quantité'],q.rows.filter(r=>r.type==='merchandising').map(r=>`<tr><td>${picture(r)}</td><td>${article(r)}</td><td>${r.quantity} ${esc(r.unit)}</td></tr>`));
+ const merch=table('Merchandising',['Visuel','Référence','Quantité'],q.rows.filter(r=>r.type==='merchandising').map(merchandisingPresentation).map(r=>`<tr><td>${picture(r)}</td><td>${article(r)}</td><td>${r.quantity} ${esc(r.unit)}</td></tr>`));
  return vrac+box+merch+(box?`<p><strong>${q.incomplete?'Sous-total à payer HT connu':'À payer HT'} : ${money(q.subtotalHT)}</strong>${q.profiles?'<br>Profilés : '+q.profiles.toFixed(2)+' ml · prix à confirmer':''}</p>`:'');
 }
 export function readSampleSelection(storage,{owner,customer={},isAgent=false,targetClientId=''}){
@@ -48,8 +51,9 @@ export function samplePieceStyle(product){
  return `--tile-ratio:${Math.max(.1,Math.min(25,width/height))};--tile-cut:${Math.min(40,100*height/width)}%`;
 }
 export function merchandisingChoices(catalogue,product,image=product?.images?.[0]?.image){
+ if(isMerchandisingSupport(product))return product.orderable===false?[]:[product];
  const codes=new Set((catalogue.documents||[]).filter(page=>page.image===image).flatMap(page=>page.codes||[]));
- const choices=(catalogue.merchandising||[]).filter(item=>item.orderable!==false&&(item.id===product?.id||item.reference&&codes.has(item.reference)));
+ const choices=(catalogue.merchandising||[]).filter(item=>item.orderable!==false&&!isMerchandisingSupport(item)&&(item.id===product?.id||item.reference&&codes.has(item.reference)));
  return [...new Map(choices.map(item=>[item.id,item])).values()];
 }
 export function selectMerchandisingLine(items,key,quantity,catalogue){
@@ -60,12 +64,8 @@ export function selectMerchandisingLine(items,key,quantity,catalogue){
  if(index<0){if(items.length>=200)throw Error('La sélection contient déjà 200 références.');return [...items,line];}
  return items.map((item,i)=>i===index?line:item);
 }
-export function merchandisingBaseChoices(catalogue){
- return (catalogue.merchandising||[]).filter(item=>item.orderable!==false&&/\b(?:BASE|SOCLE)\b/i.test(item.description||''));
-}
 export function selectMerchandisingWithBase(items,key,quantity,catalogue,baseKey='',baseQuantity=1){
- if(baseKey&&!merchandisingBaseChoices(catalogue).some(item=>item.id===baseKey))throw Error('Choisissez un socle du catalogue Elios.');
- if(baseKey===key)throw Error('Ce socle est déjà la référence principale.');
+ if(baseKey&&!merchandisingBaseChoices(catalogue,key).some(item=>item.id===baseKey))throw Error('Choisissez un socle compatible avec cette référence.');
  const selected=selectMerchandisingLine(items,key,quantity,catalogue);
  return baseKey?selectMerchandisingLine(selected,baseKey,baseQuantity,catalogue):selected;
 }

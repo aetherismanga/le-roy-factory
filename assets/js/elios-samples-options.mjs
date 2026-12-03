@@ -1,4 +1,4 @@
-import {esc,money,norm,sampleReviewTable,sampleIsEligible,BOX_MINIMUM} from './elios-samples-core.mjs?v=20261124-v9';
+import {esc,money,norm,sampleReviewTable,sampleIsEligible,BOX_MINIMUM} from './elios-samples-core.mjs?v=20261203-elios-socles';
 export const PRICING_VERSION='20261124-elios-energy-v2';
 const area=n=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:4});
 export function sampleVariantValue(product,key){

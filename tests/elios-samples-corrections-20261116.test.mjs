@@ -17,22 +17,22 @@ test('Brooklyn 100x100 remains available by full boxes, including the seven stan
  for(const p of rows)assert.throws(()=>C.buildQuote([{type:'vrac',key:p.key,quantity:1}],server),/programme V9/);
 });
 test('kit and optional socle stay separate and retain exact server quantities and indicative values',()=>{
- const bases=merchandisingBaseChoices(catalogue);
- assert(!bases.some(p=>p.reference==='E99179'));
- for(const code of ['E99106','E99114','E99120','E99127','E99113'])assert(bases.some(p=>p.reference===code));
- const items=selectMerchandisingWithBase([],'EBRK34',2,catalogue,'E99127',1);
- assert.deepEqual(items,[{type:'merchandising',key:'EBRK34',quantity:2},{type:'merchandising',key:'E99127',quantity:1}]);
+ const bases=merchandisingBaseChoices(catalogue,'EBRK34');
+ assert.deepEqual(bases.map(p=>p.reference),['E99154','E99023']);
+ const items=selectMerchandisingWithBase([],'EBRK34',2,catalogue,'E99154',1);
+ assert.deepEqual(items,[{type:'merchandising',key:'EBRK34',quantity:2},{type:'merchandising',key:'E99154',quantity:1}]);
  const quote=C.buildQuote(items,server);
- assert.equal(quote.totalHT,0);assert.equal(quote.merchandisingValueHT,388);
- assert.deepEqual(quote.rows.map(r=>[r.reference,r.quantity]),[['EBRK34',2],['E99127',1]]);
+ assert.equal(quote.totalHT,0);assert.equal(quote.merchandisingValueHT,1060);
+ assert.deepEqual(quote.rows.map(r=>[r.reference,r.quantity]),[['EBRK34',2],['E99154',1]]);
  const before=JSON.stringify(items);
- for(const [key,quantity] of [['not-a-socle',1],['E99127',0],['E99127',1.5],['E99127',51]])assert.throws(()=>selectMerchandisingWithBase(items,'EBRK34',3,catalogue,key,quantity));
+ for(const [key,quantity] of [['E99127',1],['E99154',0],['E99154',1.5],['E99154',51]])assert.throws(()=>selectMerchandisingWithBase(items,'EBRK34',3,catalogue,key,quantity));
  assert.equal(JSON.stringify(items),before);
  const full=Array.from({length:199},(_,i)=>({type:'vrac',key:'item-'+i,quantity:1}));
- assert.throws(()=>selectMerchandisingWithBase(full,'EBRK34',1,catalogue,'E99127',1));assert.equal(full.length,199);
+ assert.throws(()=>selectMerchandisingWithBase(full,'EBRK34',1,catalogue,'E99154',1));assert.equal(full.length,199);
 });
-test('the manufacturer socle with no code or price remains explicitly unconfirmed',()=>{
- const base=merchandisingBaseChoices(catalogue).find(p=>!p.reference);assert(base);assert.equal(base.valueUnitHT,null);assert.equal(base.status,'Code à confirmer');
- const quote=C.buildQuote([{type:'merchandising',key:base.id,quantity:1}],server);
- assert.equal(quote.totalHT,0);assert.equal(quote.merchandisingValueIncomplete,true);assert.equal(quote.rows[0].valueUnitHT,null);
+test('only the exact outdoor kit on the page offers the 20 mm socle',()=>{
+ assert.deepEqual(merchandisingBaseChoices(catalogue,'ERMA06').map(p=>p.reference),['E99113']);
+ for(const reference of ['ERMA08','ERMA09','EDNS04','ESDM02','E99113'])assert.deepEqual(merchandisingBaseChoices(catalogue,reference),[]);
+ const unavailable={...catalogue,merchandising:catalogue.merchandising.map(p=>p.id==='E99127'?{...p,orderable:false}:p)};
+ assert.deepEqual(merchandisingBaseChoices(unavailable,'EDNS01').map(p=>p.reference),['E99159']);
 });

@@ -92,3 +92,23 @@ body[data-es-access="checking"] #es-access{display:none!important}.es-loading{mi
  .es-box-bar .es-button{max-width:100%;padding:5px 10px;font-size:13px}
  .es-box-bar #es-save-box-draft{margin-left:0}
 }
+.es-merch-base-card {
+  display:grid;
+  grid-template-columns:clamp(64px, 22vw, 90px) minmax(0,1fr);
+  align-items:center;
+  gap:12px;
+}
+.es-merch-base-card button {
+  display:block;
+  padding:0;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:6px;
+  background:white;
+  cursor:zoom-in;
+}
+.es-merch-base-card img { display:block; width:100%; height:auto; aspect-ratio:1; object-fit:contain; }
+.es-merch-base-card div { display:grid; gap:3px; }
+.es-merch-base-card small, .es-merch-base-card span { font-size:.8rem; line-height:1.35; }
+.es-merch-base-card strong { font-size:.95rem; line-height:1.25; }
+.es-merch-base-card #es-merch-base-reference { font-weight:650; }

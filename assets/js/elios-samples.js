@@ -1,5 +1,6 @@
-import {PRICING_VERSION,sampleTileMatches,sampleFacetValues,sampleChargesSummary,printSampleRecap} from './elios-samples-options.mjs?v=20261124-v9';
-import {directBoxQuantity,combinedSampleLines,API,ELIOS_ORIGIN,esc,money,norm,boxStore,download,linesForBox,merchandisingChoices,merchandisingBaseChoices,selectMerchandisingWithBase,merchandisingValue,availableSampleFormats,samplePieceStyle,selectionStorageKey,readSampleSelection,boxDraftKey,boxBridgeMatches,MAX_BOX_VISUAL_CHARS,sampleRequestDetails,sampleMailFiles,sampleMailto,sampleReviewTable,sampleIsEligible,restoreSampleItems,BOX_MINIMUM,LABEL_AVAILABLE} from './elios-samples-core.mjs?v=20261202-box-projects2';
+import {PRICING_VERSION,sampleTileMatches,sampleFacetValues,sampleChargesSummary,printSampleRecap} from './elios-samples-options.mjs?v=20261203-elios-socles';
+import {directBoxQuantity,combinedSampleLines,API,ELIOS_ORIGIN,esc,money,norm,boxStore,download,linesForBox,merchandisingChoices,merchandisingBaseChoices,selectMerchandisingWithBase,merchandisingValue,availableSampleFormats,samplePieceStyle,selectionStorageKey,readSampleSelection,boxDraftKey,boxBridgeMatches,MAX_BOX_VISUAL_CHARS,sampleRequestDetails,sampleMailFiles,sampleMailto,sampleReviewTable,sampleIsEligible,restoreSampleItems,BOX_MINIMUM,LABEL_AVAILABLE} from './elios-samples-core.mjs?v=20261203-elios-socles';
+import {isMerchandisingSupport,merchandisingPresentation} from './elios-merchandising-supports.mjs';
 import {getApps,getApp,initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
 import {getAuth,onIdTokenChanged} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
 import {verifiedAgentProfile} from './agent-identity.mjs';
@@ -7,7 +8,7 @@ const config={apiKey:'AIzaSyA3iuK5Ua8kFccURSqLihLshHnhA4rm2is',authDomain:'le-ro
 const auth=getAuth(getApps().length?getApp():initializeApp(config));
 const $=s=>document.querySelector(s),frame=$('#es-box-frame'),state={mode:'vrac',limit:30,catalogue:null,items:[],box:null,customer:null,owner:'guest',installationRequested:false,quote:null,requestId:crypto.randomUUID(),reviewRevision:null,revision:0,details:null,prepared:null,removedItems:[]};
 let catalogueFlight=null,clientTurn=0,clientTimer=null,projectBusy=false,projectTurn=0,pendingDraft=null,saveProjectContext=null,deleteProjectContext=null;
-let agent=null,identityTurn=0,boxDraft=null,boxSession=null,draftWrites=Promise.resolve(),archiveWrites=Promise.resolve(),sendPending=false,quoteTurn=0,merchChoices=[],merchPickedKey=null;
+let agent=null,identityTurn=0,boxDraft=null,boxSession=null,draftWrites=Promise.resolve(),archiveWrites=Promise.resolve(),sendPending=false,quoteTurn=0,merchChoices=[],merchPickedKey=null,merchBases=[];
 const storageKey=()=>selectionStorageKey(state.owner);
 const allItems=()=>combinedSampleLines([...state.items,...(state.box?.items||[])]);
 const hasBox=()=>allItems().some(item=>item.type==='box');
@@ -132,7 +133,7 @@ async function ensureCatalogue(serviceVersion){
  if(state.catalogue&&(!serviceVersion||state.catalogue.version===serviceVersion))return;
  if(!catalogueFlight)catalogueFlight=(async()=>{
   const legacy=serviceVersion==='20261124-elios-v9-cersaie';
-  const url=legacy?'assets/data/elios-samples-20261124.json':'assets/data/elios-samples.json?v=20261202-merchandising-2027';
+  const url=legacy?'assets/data/elios-samples-20261124.json':'assets/data/elios-samples.json?v=20261203-elios-socles';
   const response=await fetch(url);if(!response.ok)throw Error('Les références Elios ne peuvent pas être chargées.');
   const catalogue=await response.json();
   if(serviceVersion&&catalogue.version!==serviceVersion)throw Error('La mise à jour Elios est en cours. Rechargez la page avant de continuer.');
@@ -143,32 +144,46 @@ async function ensureCatalogue(serviceVersion){
 }
 async function findClients(){const turn=++clientTurn;try{const result=await api('clients',{query:$('#es-client-search').value});if(turn!==clientTurn||!state.isAgent)return;const select=$('#es-client-select'),selected=state.targetClientId||'',current=[...select.options].find(o=>o.value===selected);select.replaceChildren(new Option('Mon compte agent',''));if(current?.value)select.append(current);for(const c of result.clients){if(c.id===selected)continue;select.append(new Option([c.societe,c.codeClient,c.ville].filter(Boolean).join(' · '),c.id));}select.value=selected;$('#es-client-status').textContent=result.clients.length?'Choisissez le client avant de commencer sa sélection.':'Aucun client correspondant.';}catch(error){$('#es-client-status').textContent=error.message;}}
 async function refreshIdentity(){const turn=++identityTurn;try{const credentials=await credential();if(!credentials.idToken&&!credentials.sessionToken)throw Object.assign(Error('Connectez-vous avec votre code LRF pour accéder à cet espace.'),{status:401});const result=await api('context');if(turn!==identityTurn)return false;await ensureCatalogue(result.serviceVersion);if(turn!==identityTurn)return false;if(result.serviceVersion&&result.serviceVersion!==state.catalogue.version)throw Error('La mise à jour Elios est en cours. Rechargez la page avant de continuer.');const old=state.owner;state.isAgent=result.isAgent===true;state.customer=result.customer;state.remoteDetails=result.requestDetails;state.remoteDetailsUpdatedAt=result.requestDetailsUpdatedAt||'';state.owner=result.owner||result.customer.codeClient||'agent-'+result.customer.email;$('#es-account').textContent=result.customer.societe;$('#es-identity').textContent=result.customer.societe+' · '+(result.customer.codeClient||'Compte agent');$('#es-client-panel').hidden=!state.isAgent;if(old!==state.owner||state.selectionOwner!==state.owner){resetProjectDialogs();boxSession=null;boxDraft=null;await loadSelection();}if(turn!==identityTurn)return false;setAccess(true);if(state.isAgent)findClients();return true;}catch(error){if(turn!==identityTurn)return false;state.customer=null;state.details=null;state.remoteDetails=null;clearPrepared();state.isAgent=false;state.targetClientId='';state.owner='guest';state.selectionOwner=null;state.items=[];state.box=null;state.removedItems=[];renderRestorationWarning();state.installationRequested=false;state.draft=null;resetProjectDialogs();boxSession=null;boxDraft=null;state.quote=null;quoteTurn++;$('#es-account').textContent='Mon compte LRF';$('#es-client-panel').hidden=true;setAccess(false,error.message);return false;}}
-function lookup(item){return item.type==='merchandising'?state.catalogue.merchandising.find(p=>p.id===item.key):state.catalogue.products.find(p=>p.key===item.key);}
+function lookup(item){return item.type==='merchandising'?merchandisingPresentation(state.catalogue.merchandising.find(p=>p.id===item.key)):state.catalogue.products.find(p=>p.key===item.key);}
 function imageURL(p){const image=p.thumbnail||p.image||p.images?.[0]?.thumbnail;return image?new URL(image,location.href).href:'';}
 function preview(p){$('#es-preview-image').className=p.color?'es-preview-piece'+(p.shape==='chevron'?' es-preview-chevron':''):'';$('#es-preview-image').setAttribute('style',samplePieceStyle(p));const src=p.image||p.images?.[0]?.image;if(!src){status('Le visuel de cette référence n’est pas encore disponible.');return;}$('#es-preview-image').src=new URL(src,location.href).href;$('#es-preview-image').alt=[p.collection,p.color||p.description,p.format].filter(Boolean).join(' · ');$('#es-preview-caption').textContent=$('#es-preview-image').alt+(p.definitionLimited?' · Définition native limitée':'')+(p.reconstructed?' · Reconstitution visuelle LRF':'')+(p.images?.length?' · Planche fabricant':'');$('#es-preview').showModal();}
 
-function updateMerchandisingBase(){
- const product=merchChoices.find(item=>item.id===merchPickedKey),isBase=merchandisingBaseChoices(state.catalogue).some(item=>item.id===product?.id);
- $('#es-merch-base-panel').hidden=!product||isBase;
- $('#es-merch-base-quantity-label').hidden=!product||isBase||!$('#es-merch-base').value;
- $('#es-merch-base-quantity').disabled=$('#es-merch-base-quantity-label').hidden;
- if(isBase)$('#es-merch-base').value='';
+function renderMerchandisingBase(){
+ const selected=merchBases.find(item=>item.id===$('#es-merch-base').value),visible=selected||merchBases[0];
+ $('#es-merch-base-quantity-label').hidden=!selected;
+ $('#es-merch-base-quantity').disabled=!selected;
+ if(!visible){$('#es-merch-base-image').removeAttribute('src');return;}
+ const picture=$('#es-merch-base-image');
+ picture.src=new URL(visible.image,location.href).href;
+ picture.alt=visible.supportLabel+' · '+visible.reference;
+ $('#es-merch-base-photo').onclick=()=>preview(visible);
+ $('#es-merch-base-caption').textContent=selected?'Socle choisi':'Socle conseillé';
+ $('#es-merch-base-name').textContent=visible.supportLabel;
+ $('#es-merch-base-details').textContent=visible.supportDetails;
+ $('#es-merch-base-reference').textContent='Réf. '+visible.reference+' · '+money(visible.valueUnitHT)+' HT';
+}
+function setMerchandisingBases(){
+ merchBases=merchandisingBaseChoices(state.catalogue,merchPickedKey);
+ $('#es-merch-base-panel').hidden=!merchBases.length;
+ const select=$('#es-merch-base');
+ select.replaceChildren(new Option('Sans socle supplémentaire',''),...merchBases.map(item=>new Option(item.reference+' · '+item.supportLabel,item.id)));
+ $('#es-merch-base-quantity').value=1;
+ renderMerchandisingBase();
 }
 function chooseMerchandising(product){
- merchChoices=merchandisingChoices(state.catalogue,product);merchPickedKey=null;
- const dialog=$('#es-merch-dialog'),options=$('#es-merch-options'),image=product.images?.[0]?.image;
+ merchChoices=merchandisingChoices(state.catalogue,product).map(merchandisingPresentation);merchPickedKey=null;
+ const dialog=$('#es-merch-dialog'),options=$('#es-merch-options'),image=isMerchandisingSupport(product)?product.image:product.images?.[0]?.image;
  $('#es-merch-title').textContent=product.collection+' · choisir une référence';
  $('#es-merch-status').textContent='';$('#es-merch-add').disabled=true;$('#es-merch-quantity').value=1;
- $('#es-merch-base').replaceChildren(new Option('Sans socle supplémentaire',''),...merchandisingBaseChoices(state.catalogue).map(item=>new Option((item.reference||'Code à confirmer')+' · Socle · '+item.description+' · '+money(item.valueUnitHT)+' HT',item.id)));
- $('#es-merch-base').value='';$('#es-merch-base-quantity').value=1;updateMerchandisingBase();
+ setMerchandisingBases();
  $('#es-merch-preview').hidden=!image;
- if(image){$('#es-merch-image').src=new URL(image,location.href).href;$('#es-merch-image').alt='Planche fabricant '+product.collection;$('#es-merch-preview').onclick=()=>preview(product);}
+ if(image){$('#es-merch-image').src=new URL(image,location.href).href;$('#es-merch-image').alt=isMerchandisingSupport(product)?product.description:'Planche fabricant '+product.collection;$('#es-merch-preview').querySelector('span').textContent=isMerchandisingSupport(product)?'Agrandir le visuel ↗':'Agrandir la planche ↗';$('#es-merch-preview').onclick=()=>preview(product);}
  options.replaceChildren();const legend=document.createElement('legend');legend.textContent=merchChoices.length>1?'Références de cette planche':'Référence à demander';options.append(legend);
  for(const choice of merchChoices){
   const label=document.createElement('label');label.className='es-merch-option';
   const existing=state.items.find(item=>item.type==='merchandising'&&item.key===choice.id);
   label.innerHTML=`<input type="radio" name="merch-reference" value="${esc(choice.id)}" required><span><strong>${esc(choice.reference||'Code à confirmer')}</strong><span>${esc(choice.description)}</span><small>Valeur unitaire HT : ${money(choice.valueUnitHT)}${existing?' · Déjà sélectionné : '+existing.quantity:''}</small></span>`;
-  label.querySelector('input').onchange=()=>{merchPickedKey=choice.id;$('#es-merch-quantity').value=existing?.quantity||1;$('#es-merch-add').disabled=false;$('#es-merch-add').textContent=existing?'Mettre à jour le choix':'Ajouter mon choix';$('#es-merch-status').textContent='';updateMerchandisingBase();};options.append(label);
+  label.querySelector('input').onchange=()=>{merchPickedKey=choice.id;$('#es-merch-quantity').value=existing?.quantity||1;$('#es-merch-add').disabled=false;$('#es-merch-add').textContent=existing?'Mettre à jour le choix':'Ajouter mon choix';$('#es-merch-status').textContent='';setMerchandisingBases();};options.append(label);
  }
  dialog.showModal();
 }
@@ -182,7 +197,7 @@ $('#es-merch-form').onsubmit=event=>{
   markChanged();renderGrid();$('#es-merch-dialog').close();status((product.reference||product.description)+(baseKey?' et son socle':'')+' · sélection enregistrée.');
  }catch(error){$('#es-merch-status').textContent=error.message;}
 };
-$('#es-merch-base').onchange=updateMerchandisingBase;
+$('#es-merch-base').onchange=renderMerchandisingBase;
 let directProduct=null;
 function directValues(){return directBoxQuantity(directProduct,$('#es-direct-quantity').value,$('#es-direct-unit').value,$('#es-direct-loss').value);}
 function updateDirect(){try{const line=directValues();$('#es-direct-result').textContent=Number(line.netArea).toLocaleString('fr-FR')+' m² nets'+(line.inputUnit==='boxes'?'':' + '+line.loss+' % de pertes')+' → '+line.boxes+' boîte(s), soit '+line.orderArea.toLocaleString('fr-FR')+' m² ('+(line.boxes*directProduct.packPieces)+' pièces).';$('#es-direct-add').disabled=false;}catch(error){$('#es-direct-result').textContent=error.message;$('#es-direct-add').disabled=true;}}
@@ -194,7 +209,8 @@ function filterValues(){return {mode:state.mode,query:$('#es-search').value,coll
 function filtered(){const filters=filterValues();if(state.mode==='merchandising'){const query=norm(filters.query);return state.catalogue.merchandising.filter(p=>p.orderable!==false&&(!filters.collection||p.collection===filters.collection||p.relatedCollections?.includes(filters.collection))&&(!query||norm([p.reference,p.collection,p.description,/\bBASE\b/i.test(p.description)?'socle support':''].join(' ')).includes(query)));}return state.catalogue.products.filter(p=>sampleTileMatches(p,filters));}
 function fillFormats(){if(state.mode==='merchandising')return;for(let pass=0;pass<2;pass++)for(const [key,label] of [['format','Tous les formats'],['color','Toutes les couleurs'],['finish','Toutes les finitions'],['slip','Toutes'],['thickness','Toutes les épaisseurs']]){const select=$('#es-'+key),prior=select.value,values=sampleFacetValues(state.catalogue.products,filterValues(),key);select.replaceChildren(new Option(label,''),...values.map(value=>new Option(value,value)));select.value=values.includes(prior)?prior:'';}}
 function fillFilters(){const source=state.mode==='merchandising'?state.catalogue.merchandising.filter(p=>p.orderable!==false):state.catalogue.products.filter(p=>!p.legacy&&(state.mode==='box'||sampleIsEligible(p)));$('#es-collection').replaceChildren(new Option('Toutes les collections',''),...[...new Set(source.flatMap(p=>[p.collection,...(p.relatedCollections||[])]))].sort((a,b)=>a.localeCompare(b,'fr')).map(value=>new Option(value,value)));for(const key of ['format','color','finish','slip','thickness']){$('#es-'+key).value='';$('#es-'+key+'-label').hidden=state.mode==='merchandising';}fillFormats();}
-function renderGrid(){if(!state.catalogue)return;const rows=filtered();$('#es-count').textContent=rows.length+' référence'+(rows.length===1?'':'s')+(state.mode==='box'?' Elios · bibliothèque de matières':'');$('#es-grid').replaceChildren();for(const p of rows.slice(0,state.limit)){
+function renderGrid(){if(!state.catalogue)return;const rows=filtered();$('#es-count').textContent=rows.length+' référence'+(rows.length===1?'':'s')+(state.mode==='box'?' Elios · bibliothèque de matières':'');$('#es-grid').replaceChildren();for(const item of rows.slice(0,state.limit)){
+ const p=state.mode==='merchandising'?merchandisingPresentation(item):item;
  const key=p.key||p.id,merch=state.mode==='merchandising',selected=state.items.some(i=>i.type===state.mode&&i.key===key),card=document.createElement('article');card.className='es-card'+(merch?' es-card-merchandising':'')+(selected?' selected':'');const src=imageURL(p),title=p.color?p.collection+' · '+p.color:p.collection,details=p.color?[p.format,p.finish].filter(Boolean).join(' · '):[p.description,p.dimensions].filter(Boolean).join(' · ');
  const choices=merch?merchandisingChoices(state.catalogue,p):[],multiple=choices.length>1;
  const photoLabel=merch?'Choisir une référence de '+title:'Agrandir '+title;
