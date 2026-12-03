@@ -7,8 +7,103 @@ body.elios-setup-active #settings>*:not(#elios-box-setup){display:none!important
 #elios-box-setup{color:#293d31;font:13px/1.5 Arial,sans-serif;padding:20px}#elios-box-setup h2{font:30px/1.12 Georgia,serif;margin:8px 0 18px}#elios-box-setup .commerce-label{font:10px Arial,sans-serif;letter-spacing:1.5px;margin:0;color:#71816d}#elios-box-setup label{display:grid;gap:6px;margin:8px 0}#elios-box-setup input,#elios-box-setup select{min-height:44px;max-width:100%;width:100%;padding:9px;border:1px solid #bdc7b5;border-radius:7px;background:#fffef9;color:#293d31;font:inherit}.eb-types,.eb-floor-choice{border:0;padding:0;margin:0 0 14px;display:flex;gap:8px}.eb-types legend,.eb-floor-choice legend{margin:0 0 8px;font-weight:600}.eb-types button,.eb-navigation button{min-height:44px;padding:10px 14px;border:1px solid #c1c8b8;border-radius:7px;background:#fcfbf5;color:#293d31;font:inherit;cursor:pointer}.eb-types button{flex:1}.eb-types button[aria-pressed=true],.eb-navigation .primary{background:#293d31;color:#fff}.eb-floor-choice label{display:flex!important;align-items:center;gap:8px!important;flex:1;border:1px solid #c1c8b8;border-radius:7px;padding:9px;margin:0!important}.eb-floor-choice input{min-height:18px!important;width:18px!important;height:18px;margin:0;accent-color:#293d31}.eb-floor-choice label:has(input:checked){background:#e5ebdf;border-color:#82947a}.eb-dimensions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}.eb-margin{grid-column:1/-1;margin-top:8px}.eb-margin summary,.eb-quantity-details summary{cursor:pointer;color:#64725f;font-size:12px}.eb-navigation{position:static!important;display:flex;justify-content:space-between;gap:12px;margin:18px 0 12px;padding:0;background:none}.eb-navigation [data-next]{margin-left:auto;min-width:140px}.eb-navigation button:disabled{opacity:.4}.eb-total{font-weight:600;font-size:13px;margin:12px 0}.eb-quantities{border-top:1px solid #d6dacd;margin-top:12px}.eb-metric{display:grid;gap:3px;padding:10px 0;border-bottom:1px solid #d6dacd}.eb-metric span{font-size:11px;color:#64725f}
 .eb-view-label{position:absolute;left:12px;top:12px;z-index:3;padding:6px 10px;border-radius:5px;background:#faf9f0df;color:#293d31;font:600 11px/1.3 Arial,sans-serif;pointer-events:none}.eb-mobile-title{font:600 14px Arial,sans-serif;color:#293d31}#elios-box-menu-toggle{min-height:42px;padding:8px 12px;border:1px solid #bdc7b5;border-radius:7px;background:#fffef9;color:#293d31;font:600 12px Arial,sans-serif;margin-left:auto;cursor:pointer}#elios-box-menu-toggle[hidden],.eb-mobile-title[hidden]{display:none!important}
 .elios-box-menu{box-sizing:border-box;position:fixed;inset:0 0 0 auto;width:min(340px,89vw);height:100dvh;max-height:100dvh;max-width:89vw;margin:0;padding:18px;border:0;border-left:1px solid #c5cebb;border-radius:0;background:#f8f6ee;color:#293d31;overflow:auto;font:13px/1.5 Arial,sans-serif}.elios-box-menu::backdrop{background:#182c2466}.eb-menu-heading{display:flex;align-items:center;gap:16px;margin-bottom:14px}.eb-menu-heading h2{font:27px Georgia,serif;margin:0;flex:1}.eb-menu-heading button{min-width:44px;min-height:44px;font-size:25px;background:#fffdf7;border:1px solid #c5cebb;border-radius:8px;color:inherit}.elios-box-menu section{padding:12px 0;border-top:1px solid #d7dece}.elios-box-menu h3{margin:0 0 12px;font:600 12px Arial,sans-serif;text-transform:uppercase;letter-spacing:1px}.elios-box-menu :is(.viewer-top,.view-commands,.walk-toggle,.scene-position-lock,.history-actions,.workspace-nav,#view-walk){position:static!important;inset:auto!important;transform:none!important;width:100%!important;height:auto!important;display:flex!important;flex-wrap:wrap;gap:8px;margin:8px 0;padding:0;background:none;border:0;visibility:visible!important;opacity:1!important}.elios-box-menu :is(.viewer-top,.view-commands,.workspace-nav) button{flex:1 0 44%;min-height:44px;padding:9px;border:1px solid #bdc7b5;border-radius:7px;background:#fffdf7;color:inherit;font:12px Arial,sans-serif}.elios-box-menu :is(.walk-toggle,.scene-position-lock,#view-walk){min-height:44px!important;padding:10px!important;background:#e8eddf!important;border-radius:7px!important;justify-content:center;font:12px Arial,sans-serif}.elios-box-menu .workspace-nav .step-number,.elios-box-menu #live-status,.elios-box-menu .command-separator{display:none!important}.elios-box-menu .workspace-nav .step-symbol{margin-right:6px}.elios-box-menu .project-name{display:block;width:100%;min-width:0;margin:0}.elios-box-menu .project-name>span{display:none}.elios-box-menu .project-name input{box-sizing:border-box;width:100%;max-width:none;min-width:0;padding:10px;font:16px Arial,sans-serif}.elios-box-menu .project-menu{margin:12px 0}.elios-box-menu .project-menu-content{position:static}.elios-box-menu .quit-configurator{display:block;text-align:center;font-size:12px}
-body.elios-mobile-shell{height:100dvh;overflow:hidden;--mobile-header:52px;--mobile-nav:0px}body.elios-mobile-shell>header{height:52px!important;min-height:52px;display:flex!important;gap:10px;padding:4px 12px!important;border-bottom:1px solid #d5dccb}body.elios-mobile-shell>header .brand{display:flex!important;flex-direction:row!important;align-items:center!important;width:auto!important;max-height:44px!important;gap:0}body.elios-mobile-shell .elios-lrf-logo{width:40px!important;height:40px!important;margin:0!important}body.elios-mobile-shell>header .brand>span{display:none!important}body.elios-mobile-shell #atelier{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:clamp(185px,31dvh,280px) minmax(0,1fr)!important;height:calc(100dvh - 52px)!important;min-height:0!important;padding:0!important;overflow:hidden}body.elios-mobile-shell #viewer{grid-row:1!important;grid-column:1!important;position:relative!important;top:auto!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important}body.elios-mobile-shell #settings{display:block!important;grid-row:2!important;grid-column:1!important;overflow-y:auto!important;overscroll-behavior:contain;height:100%!important;min-height:0!important;max-height:none!important;position:relative!important;inset:auto!important;transform:none!important;width:100%!important;border:0!important;border-top:1px solid #d5dccb!important;border-radius:0!important;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))!important;scroll-padding:12px 0 16px}body.elios-mobile-shell #settings>.settings-toggle,body.elios-mobile-shell #settings>.panel-heading,body.elios-mobile-shell #viewer>.viewer-footer{display:none!important}body.elios-mobile-shell #elios-box-setup{padding:0}body.elios-mobile-shell #elios-box-setup h2{font-size:24px;margin:6px 0 16px}body.elios-mobile-shell #settings .setting-section{padding:14px 0}body.elios-mobile-shell .eb-dimensions{gap:0 10px}body.elios-mobile-shell #elios-box-setup input{font-size:16px!important}body.elios-mobile-shell .eb-navigation button{font-size:13px}body.elios-mobile-shell .eb-view-label{top:9px;left:10px}body.elios-mobile-shell .lrf-visual-choice-popup{left:8px!important;right:8px!important;width:calc(100vw - 16px)!important;max-width:none!important}body.elios-without-floor label:has(#floor-brand),body.elios-without-floor label:has(#floor-collection),body.elios-without-floor label:has(#floor-tile-format),body.elios-without-floor #floor-colors,body.elios-without-floor #floor-commercial{display:none!important}
-@media(max-height:500px){body.elios-mobile-shell #atelier{grid-template-columns:minmax(0,42%) minmax(0,58%)!important;grid-template-rows:minmax(0,1fr)!important}body.elios-mobile-shell #viewer{grid-row:1!important;grid-column:1!important}body.elios-mobile-shell #settings{grid-row:1!important;grid-column:2!important;border-left:1px solid #d5dccb!important;border-top:0!important}}
+#eb-mobile-toolbar,#eb-mobile-tools{display:none}
+body.elios-mobile-shell{--box-mobile-height:min(var(--app-height,100dvh),100dvh);height:var(--box-mobile-height);overflow:hidden;--mobile-header:48px;--mobile-nav:0px}
+body.elios-mobile-shell>header{
+ height:var(--mobile-header)!important;min-height:var(--mobile-header)!important;
+ display:flex!important;gap:8px;padding:2px 10px!important;border-bottom:1px solid #d5dccb;
+}
+body.elios-mobile-shell>header .brand{display:flex!important;flex-direction:row!important;align-items:center!important;width:auto!important;max-height:44px!important;gap:0}
+body.elios-mobile-shell .elios-lrf-logo{width:36px!important;height:36px!important;margin:0!important}
+body.elios-mobile-shell>header .brand>span{display:none!important}
+body.elios-mobile-shell #elios-box-menu-toggle{min-height:44px;font-size:14px}
+body.elios-mobile-shell #atelier{
+ --box-scene-size:3fr;--box-rail-size:2fr;
+ display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+ grid-template-rows:minmax(0,var(--box-scene-size)) auto minmax(0,var(--box-rail-size))!important;
+ height:calc(var(--box-mobile-height) - var(--mobile-header))!important;
+ min-height:0!important;padding:0!important;overflow:hidden;
+}
+body.elios-mobile-shell.elios-setup-active #atelier{
+ --box-scene-size:clamp(150px,31dvh,270px);--box-rail-size:1fr;
+}
+body.elios-mobile-shell #atelier[data-box-pane=settings]{--box-scene-size:2fr;--box-rail-size:3fr}
+body.elios-mobile-shell #atelier[data-box-pane=scene]{--box-scene-size:1fr;--box-rail-size:0fr}
+body.elios-mobile-shell #viewer{
+ grid-row:1!important;grid-column:1!important;position:relative!important;top:auto!important;
+ width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;
+}
+body.elios-mobile-shell #viewer.expanded{position:fixed!important;inset:0!important;z-index:70}
+body.elios-mobile-shell #eb-mobile-toolbar:not([hidden]){
+ display:flex;align-items:stretch;justify-content:center;gap:6px;grid-area:2/1;
+ box-sizing:border-box;padding:2px 8px;border-block:1px solid #d5dccb;background:#f8f8ef;z-index:6;
+}
+#eb-mobile-toolbar button,#eb-mobile-tools button{
+ min-width:0;min-height:44px;padding:5px 8px;border:1px solid #bdc7b5;border-radius:7px;
+ background:#fffef9;color:#293d31;font:600 14px/1.25 Arial,sans-serif;cursor:pointer;
+}
+#eb-mobile-toolbar button{flex:1;max-width:22rem}
+#eb-mobile-toolbar button[aria-pressed=true]{background:#e5ebdf;border-color:#82947a}
+body.elios-mobile-shell #settings{
+ display:block!important;grid-area:3/1!important;box-sizing:border-box;
+ overflow:auto;overscroll-behavior:contain;min-width:0;min-height:0!important;width:100%!important;
+ height:100%!important;max-height:none!important;position:relative!important;inset:auto!important;
+ transform:none!important;border:0!important;border-radius:0!important;
+ padding:8px 12px calc(14px + env(safe-area-inset-bottom,0px))!important;scroll-padding:8px 0 16px;
+}
+body.elios-mobile-shell #atelier[data-box-pane=scene] #settings{visibility:hidden;overflow:hidden;padding:0!important}
+body.elios-mobile-shell #settings>:is(.settings-toggle,.panel-heading,.composition-note,.panel-footer),
+body.elios-mobile-shell #viewer>.viewer-footer{display:none!important}
+body.elios-mobile-shell #settings:is([data-workspace=room],[data-workspace=finishes])>:is(#room-layout-controls,#more-options),
+body.elios-mobile-shell #settings[data-workspace=finishes]>section[data-step-section=finishes],
+body.elios-mobile-shell #settings[data-workspace=finishes] .eb-edit-base{display:none!important}
+body.elios-mobile-shell #eb-mobile-tools:not([hidden]){display:block;padding:0 0 10px}
+.eb-mobile-tools-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.eb-mobile-tools-heading h2{margin:0;color:#293d31;font:22px/1.15 Georgia,serif}
+.eb-mobile-tools-heading label{display:flex;align-items:center;justify-content:end;gap:6px;font:13px/1.3 Arial,sans-serif}
+.eb-mobile-tools-heading select{min-width:0;max-width:min(36vw,170px);min-height:44px;padding:5px;border:1px solid #bdc7b5;border-radius:7px;background:#fffef9;color:#293d31;font-size:16px}
+.eb-mobile-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#eb-mobile-tools button[data-box-tool=niche]{background:#e5ebdf;border-color:#82947a}
+body.elios-mobile-shell #settings .setting-section{padding:10px 0}
+body.elios-mobile-shell #elios-box-panel>h2{display:none}
+body.elios-mobile-shell #elios-box-panel>strong{font-size:14px;margin:0 0 4px}
+body.elios-mobile-shell #elios-box-setup{padding:0}
+body.elios-mobile-shell #elios-box-setup h2{font-size:24px;margin:6px 0 16px}
+body.elios-mobile-shell .eb-dimensions{gap:0 10px}
+body.elios-mobile-shell .eb-navigation button{font-size:14px}
+body.elios-mobile-shell .eb-view-label{top:9px;left:10px}
+body.elios-mobile-shell .lrf-visual-choice-popup{left:8px!important;right:8px!important;width:calc(100vw - 16px)!important;max-width:none!important}
+body.elios-mobile-shell #settings :is(input:not([type=checkbox],[type=radio]),select,textarea){font-size:16px!important;min-height:44px}
+body.elios-mobile-shell #settings:is(.context-open,.element-panel-open,.layout-editor-open,.zone-editor-open){scroll-padding-top:56px}
+body.elios-mobile-shell #settings :is(#object-editor,.element-side-panel,.zone-panel-docked) :is(.element-panel-minimize,.zone-panel-minimize){display:none!important}
+body.elios-mobile-shell #settings :is(#object-editor,.element-side-panel,.zone-panel-docked) :is(label,summary,button){font-size:14px}
+body.elios-mobile-shell #settings :is(#object-editor,.element-side-panel,.zone-panel-docked) button{min-height:44px}
+body.elios-mobile-shell #settings :is(#object-editor,.element-side-panel,.zone-panel-docked) :is(.object-editor-heading,.element-panel-heading){
+ position:sticky;top:-8px;margin:0;padding:4px 0 8px;background:#fafbf5;z-index:3;
+}
+body.elios-mobile-shell #settings :is(#object-editor,.element-side-panel,.zone-panel-docked) :is(.object-editor-heading,.element-panel-heading) h2{font-size:21px}
+body.elios-mobile-shell #settings #object-editor.object-editor{position:static;width:100%;max-width:none;min-width:0;max-height:none;padding:0;border:0;box-shadow:none;background:transparent;overflow:visible}
+body.elios-mobile-shell #settings #object-editor-body,
+body.elios-mobile-shell #settings .lrf-mobile-finish-content:not([hidden]){max-height:none!important;overflow:visible!important}
+body.elios-mobile-shell #settings .lrf-visual-choice{min-width:0}
+body.elios-without-floor label:has(#floor-brand),body.elios-without-floor label:has(#floor-collection),body.elios-without-floor label:has(#floor-tile-format),body.elios-without-floor #floor-colors,body.elios-without-floor #floor-commercial{display:none!important}
+
+@media(max-width:539px) and (max-height:500px){
+ body.elios-mobile-shell.elios-setup-active #atelier{--box-scene-size:31dvh}
+ body.elios-mobile-shell:not(.elios-setup-active) #atelier:not([data-box-pane=scene]){--box-scene-size:2fr;--box-rail-size:3fr}
+ body.elios-mobile-shell #atelier[data-box-pane=settings]{--box-scene-size:1fr;--box-rail-size:2fr}
+}
+@media(min-width:540px) and (max-height:500px){
+ body.elios-mobile-shell #atelier:not([data-box-pane=scene]){
+  grid-template-columns:minmax(0,3fr) minmax(240px,2fr)!important;
+  grid-template-rows:auto minmax(0,1fr)!important;
+ }
+ body.elios-mobile-shell.elios-setup-active #atelier,
+ body.elios-mobile-shell #atelier[data-box-pane=settings]{grid-template-columns:minmax(0,2fr) minmax(240px,3fr)!important}
+ body.elios-mobile-shell #atelier:not([data-box-pane=scene]) #viewer{grid-area:1/1/3/2!important}
+ body.elios-mobile-shell #atelier:not([data-box-pane=scene]) #eb-mobile-toolbar{grid-area:1/2}
+ body.elios-mobile-shell #atelier:not([data-box-pane=scene]) #settings{grid-area:2/2!important;border-left:1px solid #d5dccb!important}
+}
 
 /* A native surface inspector must never hide the active guided choices. */
 body.elios-setup-active #settings.context-open>#elios-box-setup{display:block!important}

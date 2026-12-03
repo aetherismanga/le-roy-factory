@@ -240,6 +240,33 @@ async function clearBoxDraft(owner,session){
   state.draft=null;renderDraftButton();
  }finally{if(session)session.restarting=false;}
 }
+const boxDialog=$('#es-box-dialog');
+const boxMobile=matchMedia('(max-width:760px), (pointer:coarse) and (max-width:1024px)');
+let boxViewportFrame=0;
+function fitBoxViewport(){
+ boxViewportFrame=0;
+ if(!boxDialog.open||!boxMobile.matches){
+  boxDialog.style.removeProperty('--es-box-viewport-height');
+  boxDialog.style.removeProperty('--es-box-viewport-top');
+  return;
+ }
+ const viewport=window.visualViewport;
+ if(viewport&&Math.abs(viewport.scale-1)>.01)return;
+ const height=Math.floor(viewport?.height||innerHeight);
+ if(!Number.isFinite(height)||height<=0)return;
+ const top=Math.max(0,Math.round(viewport?.offsetTop||0));
+ boxDialog.style.setProperty('--es-box-viewport-height',height+'px');
+ boxDialog.style.setProperty('--es-box-viewport-top',top+'px');
+}
+function scheduleBoxViewport(){
+ if(boxDialog.open&&!boxViewportFrame)boxViewportFrame=requestAnimationFrame(fitBoxViewport);
+}
+addEventListener('resize',scheduleBoxViewport);
+addEventListener('pageshow',scheduleBoxViewport);
+window.visualViewport?.addEventListener('resize',scheduleBoxViewport);
+window.visualViewport?.addEventListener('scroll',scheduleBoxViewport);
+boxMobile.addEventListener('change',scheduleBoxViewport);
+boxDialog.addEventListener('close',fitBoxViewport);
 async function openBox(options={}){
  if(!state.customer||!await refreshIdentity()){ $('#es-login').showModal();return;}
  const owner=state.owner,c=await credential();if(owner!==state.owner)return;
@@ -256,7 +283,7 @@ async function openBox(options={}){
  const savedProject=await savedBoxProject(owner,session);
  if(owner!==state.owner||session!==boxSession)return;
  boxDraft={...(project?{project}:{}),...(savedProject?{savedProject}:{}),...(typeof source.dirty==='boolean'?{dirty:source.dirty}:{}),targetClientId:state.targetClientId||'',bridgeId:session.bridgeId,fresh:!project,...(options.productKey?{productKey:options.productKey}:{})};
- $('#es-box-dialog').showModal();if(!frame.src)frame.src=ELIOS_ORIGIN+'/elios-box.html?lang=fr';else{frame.contentWindow.postMessage({type:'lrf-configurator-session',...c},ELIOS_ORIGIN);postBox('lrf-elios-box-load',session,boxDraft);}
+ boxDialog.showModal();fitBoxViewport();if(!frame.src)frame.src=ELIOS_ORIGIN+'/elios-box.html?lang=fr';else{frame.contentWindow.postMessage({type:'lrf-configurator-session',...c},ELIOS_ORIGIN);postBox('lrf-elios-box-load',session,boxDraft);}
 }
 async function createBoxFromMenu(session,requestId){
  const owner=session.owner;

@@ -85,13 +85,17 @@ export function openElementPanel(dialog,{stage=dialog.ownerDocument.querySelecto
  const priorClose=dialog.close;let closed=false,rail=null;
  let heading=dialog.querySelector('.dialog-heading');
  if(!heading){heading=document.createElement('div');const title=dialog.querySelector('h2'),close=dialog.querySelector('button');heading.className='element-panel-heading';if(title)heading.append(title);if(close)heading.append(close);dialog.prepend(heading);}
- heading.classList.add('element-panel-heading');minimizeButton(document,dialog,heading);dialog.classList.add('element-side-panel','lrf-workspace-overlay');dialog.classList.remove('element-panel-minimized');dialog.setAttribute('aria-modal','false');
+ heading.classList.add('element-panel-heading');const minimize=minimizeButton(document,dialog,heading);dialog.classList.add('element-side-panel','lrf-workspace-overlay');dialog.classList.remove('element-panel-minimized');dialog.setAttribute('aria-modal','false');
+ const boxExpo=document.body.classList.contains('elios-box');
  const title=heading.querySelector('h2');if(title){if(!title.id)title.id=dialog.id+'-title';dialog.setAttribute('aria-labelledby',title.id);}
  function dock(){
   if(closed)return;const mobile=view.matchMedia('(max-width:760px),(pointer:coarse) and (max-width:1024px)').matches,main=document.querySelector('#atelier');
   main?.classList.remove('mobile-sheet-open');
-  const next=(!mobile||dockOnMobile)&&!document.fullscreenElement&&!stage?.classList.contains('expanded')&&settings&&settings.getBoundingClientRect().width>100?settings:null;
+  const next=(!mobile||dockOnMobile||boxExpo)&&!document.fullscreenElement&&!stage?.classList.contains('expanded')&&settings&&settings.getBoundingClientRect().width>100?settings:null;
   if(rail&&rail!==next)rail.classList.remove('element-panel-open');rail=next;rail?.classList.add('element-panel-open');
+  if(rail&&mobile&&boxExpo&&dialog.classList.contains('element-panel-minimized')){
+   dialog.classList.remove('element-panel-minimized');minimize.textContent='Réduire';minimize.setAttribute('aria-expanded','true');
+  }
   const parent=rail||stage||originalParent;if(dialog.parentElement!==parent){parent.append(dialog);if(rail)rail.scrollTop=0;}
  }
  function cleanup(){

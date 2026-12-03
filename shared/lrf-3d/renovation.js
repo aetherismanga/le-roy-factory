@@ -16,6 +16,7 @@ import {newTiledZone,zoneEditorCSS} from './tiled-zone-controls.js';
 import {floorWallAlignment,calepinagePanelCSS} from './floor-wall-alignment.js';
 
 const clone=v=>JSON.parse(JSON.stringify(v)),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mobileEditorQuery='(max-width:760px),(pointer:coarse) and (max-width:1024px)';
 export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegments,jointProfileSegments,disposeObject}){
  const {canvas,camera,controls}=api;let dialog,drag=null,auto=false,syncing=false,profileGroup=null,profileSignature='',context=null,zoneEditor=null,layoutEditor=null,rugSelection=null,nicheEditorRefresh=null,nicheEditingId=null;
  document.addEventListener?.('lrf-element-panel-open',event=>{layoutEditor?.close();zoneEditor?.close();if(dialog?.open&&dialog!==event.detail?.dialog){setNicheEditing(null);dialog.close();}});
@@ -56,16 +57,31 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
   const surface=surfaceFor(kind,index),finish=finishFor(kind,index);if(!surface||!finish)return false;
   const formats=formatsForColor(finish.collection,finish.color);if(!formats.length){api.status('Choisissez un carrelage pour préparer son calepinage.');return false;}
   closeElementPanel();layoutEditor?.close();zoneEditor?.close();if(dialog?.open)dialog.close();
+  const boxExpo=document.body.classList.contains('elios-box');
   const d=document.createElement('aside');d.id='calepinage-editor';d.className='calepinage-panel lrf-workspace-overlay';d.setAttribute('role','region');d.setAttribute('aria-label',kind==='floor'?'Calepinage du sol':'Calepinage du mur');d.tabIndex=-1;d.dataset.kind=kind;d.dataset.wallIndex=String(index);
   const heading=document.createElement('div');heading.className='calepinage-heading';const title=document.createElement('h2');title.textContent=kind==='floor'?'Calepinage du sol':'Calepinage · '+api.wallLabel(index);heading.append(title);d.append(heading);
   const compact=button(heading,'Réduire',()=>{const reduced=d.classList.toggle('calepinage-minimized');compact.textContent=reduced?'Agrandir':'Réduire';compact.setAttribute('aria-expanded',String(!reduced));},'toggle-calepinage-editor');compact.className='calepinage-minimize';compact.setAttribute('aria-expanded','true');
   const close=button(heading,'×',()=>d.close(),'close-calepinage-editor');close.setAttribute('aria-label','Fermer le calepinage');
   const status=document.createElement('p');status.className='renovation-status';status.setAttribute('role','status');d.append(status);
-  const hint=document.createElement('p');hint.textContent='Les changements sont visibles immédiatement dans la pièce.';d.append(hint);
+  const hint=document.createElement('p');hint.className='calepinage-hint';hint.textContent='Les changements sont visibles immédiatement dans la pièce.';d.append(hint);
   const settings=document.querySelector('#settings'),scroll=settings?.scrollTop||0,view=api.stage.ownerDocument?.defaultView||globalThis.window;
-  let rail=null,closed=false;
-  function dock(){if(closed)return;const desktop=typeof matchMedia==='function'?matchMedia('(min-width:761px)').matches:(globalThis.innerWidth||0)>760,target=desktop&&!document.fullscreenElement&&!api.stage.classList.contains('expanded')&&settings&&settings.getBoundingClientRect().width>100?settings:null;if(rail&&rail!==target)rail.classList.remove('layout-editor-open');rail=target;d.classList.toggle('calepinage-docked',!!rail);if(rail){rail.classList.add('layout-editor-open');if(d.parentElement!==rail){rail.append(d);rail.scrollTop=0;}}else if(d.parentElement!==api.stage)api.stage.append(d);}
-  api.stage.classList.add('calepinage-open');dock();document.addEventListener('fullscreenchange',dock);view?.addEventListener?.('resize',dock);const resizeObserver=typeof MutationObserver==='function'?new MutationObserver(dock):null;resizeObserver?.observe(api.stage,{attributes:true,attributeFilter:['class']});
+  let rail=null,closed=false,updateCompactLayout;
+  function dock(){
+   if(closed)return;
+   const desktop=typeof matchMedia==='function'?matchMedia('(min-width:761px)').matches:(globalThis.innerWidth||0)>760;
+   const target=(desktop||boxExpo)&&!document.fullscreenElement&&!api.stage.classList.contains('expanded')&&settings&&settings.getBoundingClientRect().width>100?settings:null;
+   if(rail&&rail!==target)rail.classList.remove('layout-editor-open');
+   rail=target;d.classList.toggle('calepinage-docked',!!rail);
+   const compactRail=Boolean(rail&&boxExpo&&view?.matchMedia?.(mobileEditorQuery)?.matches);
+   d.classList.toggle('calepinage-compact-rail',compactRail);
+   if(compactRail&&d.classList.contains('calepinage-minimized')){
+    d.classList.remove('calepinage-minimized');compact.textContent='Réduire';compact.setAttribute('aria-expanded','true');
+   }
+   updateCompactLayout?.(compactRail);
+   if(rail){rail.classList.add('layout-editor-open');if(d.parentElement!==rail){rail.append(d);rail.scrollTop=0;}}
+   else if(d.parentElement!==api.stage)api.stage.append(d);
+  }
+  const resizeObserver=typeof MutationObserver==='function'?new MutationObserver(dock):null;
   d.close=()=>{if(closed)return;closed=true;if(layoutEditor?.element===d)layoutEditor=null;document.removeEventListener('fullscreenchange',dock);view?.removeEventListener?.('resize',dock);resizeObserver?.disconnect();api.stage.classList.remove('calepinage-open');rail?.classList.remove('layout-editor-open');if(settings)settings.scrollTop=scroll;d.remove();};
   d.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();d.close();}event.stopPropagation();});
   for(const type of ['pointerdown','pointerup','pointermove','click','wheel'])d.addEventListener(type,event=>event.stopPropagation());
@@ -98,8 +114,9 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
     surface.setLayout(next);surface.refreshTileColors?.();touch();status.textContent='Calepinage actualisé.';updateAlignment();return true;
    }catch(error){status.textContent=error.message;return false;}finally{applying=false;}
   }
+  let alignmentSection;
   if(kind==='floor'){
-   const section=document.createElement('section');section.className='calepinage-alignment';d.append(section);
+   const section=document.createElement('section');alignmentSection=section;section.className='calepinage-alignment';d.append(section);
    alignWall=select(section,'Aligner les joints sur',room().walls.map((wall,i)=>({id:String(i),name:api.wallLabel(i)})),String(api.getSelectedWall()),'alignWall');
    alignmentNote=document.createElement('p');alignmentNote.id='floor-wall-alignment-note';section.append(alignmentNote);
    alignButton=button(section,'Aligner sur ce mur',()=>{const result=updateAlignment();if(!result?.allowed)return;x.value=result.layout.x;y.value=result.layout.y;if(applyLayout())status.textContent='Joints du sol alignés sur '+api.wallLabel(Number(alignWall.value))+'.';},'align-floor-to-wall');alignWall.onchange=updateAlignment;
@@ -113,7 +130,28 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
   format.onchange=()=>{pack=packagingFor(finish,format.value);m2.value=pack.m2Box||'';pcs.value=pack.pcsBox||'';reloadPatterns();live();};direction.onchange=live;pattern.onchange=live;for(const input of [x,y,joint])input.oninput=live;
   for(const input of [m2,pcs])input.onchange=()=>applyLayout({carton:true});
   const locked=api.readonly()||comp().locked;for(const control of [format,direction,pattern,x,y,joint,m2,pcs,done])control.disabled=!!locked;
-  layoutEditor={element:d,kind,index,surface,collection,color,close:()=>d.close(),refresh:updateAlignment};updateAlignment();
+  if(boxExpo){
+   const advanced=document.createElement('details'),label=document.createElement('summary'),offsets=document.createElement('div');
+   advanced.id='calepinage-advanced';label.textContent=kind==='floor'?'Départs et alignement':'Départs du carrelage';
+   offsets.className='renovation-fields';advanced.append(label,offsets);
+   const offsetLabels=[x.parentElement,y.parentElement];
+   updateCompactLayout=compactRail=>{
+    if(compactRail===d.contains(advanced))return;
+    if(compactRail){
+     offsets.append(...offsetLabels);
+     if(alignmentSection)advanced.append(alignmentSection);
+     fields.after(actions,advanced);
+    }else{
+     fields.append(...offsetLabels);
+     if(alignmentSection)packaging.after(alignmentSection);
+     const firstZone=d.querySelector('.renovation-zone-card');
+     if(firstZone)firstZone.before(actions);else d.append(actions);
+     advanced.remove();
+    }
+   };
+  }
+  layoutEditor={element:d,kind,index,surface,collection,color,close:()=>d.close(),refresh:updateAlignment};
+  api.stage.classList.add('calepinage-open');dock();document.addEventListener('fullscreenchange',dock);view?.addEventListener?.('resize',dock);resizeObserver?.observe(api.stage,{attributes:true,attributeFilter:['class']});updateAlignment();
   return true;
  }
 
@@ -169,7 +207,19 @@ export function mountRenovation(api,{validateZones,renderZones,zoneProfileSegmen
    if(!desktop){const minimize=button(heading,'Réduire',()=>{const reduced=d.classList.toggle('zone-panel-minimized');minimize.textContent=reduced?'Agrandir':'Réduire';minimize.setAttribute('aria-expanded',String(!reduced));},'toggle-tile-zone-editor');minimize.className='zone-panel-minimize';minimize.setAttribute('aria-expanded','true');heading.append(close);}
    status=document.createElement('p');status.className='renovation-status';status.setAttribute('role','status');d.append(status);
    const settings=document.querySelector('#settings'),scroll=settings?.scrollTop||0,view=api.stage.ownerDocument?.defaultView||globalThis.window;let rail=null;
-   function dock(){if(editorClosed)return;const desktop=typeof matchMedia==='function'?matchMedia('(min-width:761px) and (pointer:fine)').matches:(globalThis.innerWidth||0)>760,target=desktop&&!document.fullscreenElement&&!api.stage.classList.contains('expanded')&&settings&&settings.getBoundingClientRect().width>100?settings:null;if(rail&&rail!==target)rail.classList.remove('zone-editor-open');rail=target;d.classList.toggle('zone-panel-docked',!!rail);const parent=rail||api.stage;if(d.parentElement!==parent){parent.append(d);if(rail)rail.scrollTop=0;}rail?.classList.add('zone-editor-open');}
+   function dock(){
+    if(editorClosed)return;
+    const desktop=typeof matchMedia==='function'?matchMedia('(min-width:761px) and (pointer:fine)').matches:(globalThis.innerWidth||0)>760;
+    const target=(desktop||boxExpo)&&!document.fullscreenElement&&!api.stage.classList.contains('expanded')&&settings&&settings.getBoundingClientRect().width>100?settings:null;
+    if(rail&&rail!==target)rail.classList.remove('zone-editor-open');
+    rail=target;d.classList.toggle('zone-panel-docked',!!rail);
+    if(rail&&boxExpo&&d.classList.contains('zone-panel-minimized')){
+     d.classList.remove('zone-panel-minimized');const minimize=d.querySelector('.zone-panel-minimize');
+     minimize.textContent='Réduire';minimize.setAttribute('aria-expanded','true');
+    }
+    const parent=rail||api.stage;if(d.parentElement!==parent){parent.append(d);if(rail)rail.scrollTop=0;}
+    rail?.classList.add('zone-editor-open');
+   }
    dock();document.addEventListener('fullscreenchange',dock);view?.addEventListener?.('resize',dock);const dockObserver=typeof MutationObserver==='function'?new MutationObserver(dock):null;dockObserver?.observe(api.stage,{attributes:true,attributeFilter:['class']});
    d.close=()=>{if(editorClosed)return;editorClosed=true;if(zoneEditor?.element===d)zoneEditor=null;document.removeEventListener('fullscreenchange',dock);view?.removeEventListener?.('resize',dock);dockObserver?.disconnect();rail?.classList.remove('zone-editor-open');if(settings)settings.scrollTop=scroll;d.remove();};
   }else{const modalState=modal(boxExpo?'Colonne carrelée':z.name||'Zone de carrelage',{dockOnMobile:boxExpo});d=modalState.dialog;status=modalState.status;}

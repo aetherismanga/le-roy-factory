@@ -10,6 +10,8 @@ export async function buildEliosBox(root=resolve('.')){
   b.onLoad({filter:/studio-one[\\/]src[\\/]app\.js$/},args=>{let source=readFileSync(args.path,'utf8');source="import {mountEliosBox} from '../elios-box/box.js';\nimport {createBoxSceneControls} from '../elios-box/scene-controls.js';\nlet eliosController=null;\n"+source;
    source=transform(source,'mountRandalWorkshopAccess(createAccessIdentity);','');
    source=transform(source,'function openInspector(target){','function openInspector(target){if(eliosController?.inspectSurface(target))return;');
+   source=transform(source,'editTarget=target;stopOrbit();refreshInspector();}',"editTarget=target;stopOrbit();refreshInspector();document.dispatchEvent(new Event('elios-box-inspector-open'));}");
+   source=transform(source,"inScene=isMobile||document.fullscreenElement===stage||stage.classList.contains('expanded')","inScene=document.fullscreenElement===stage||stage.classList.contains('expanded')");
    source=transform(source,"COLLECTIONS[data.floor?.collection]&&data.floor.collection!=='Peinture'?data.floor.collection:'Shell'","COLLECTIONS[data.floor?.collection]?data.floor.collection:'Shell'");
    source=transform(source,'refreshCommerce=mountCommerce(collectProject);','refreshCommerce=()=>eliosController?.changed();');
    source=transform(source,"title:$('#project-title')?.value||'Ma salle de bain'","title:$('#project-title')?.value||''");

@@ -46,7 +46,9 @@ export function withNichePlacement(api,mount){
   // Complete it before the first preview, then restore the user's settings.
   api.stopCamera?.();controls.enabled=false;controls.enableDamping=false;controls.autoRotate=false;controls.update();
   bar.hidden=false;stage.classList.add('niche-placement-active');
-  say('Déplacez la niche sur le mur souhaité, puis cliquez pour la poser. Sur téléphone : touchez le mur ou glissez le dessin.');update();api.invalidate(false,false);return true;
+  const mobileBox=document.body.classList.contains('elios-mobile-shell');
+  say(mobileBox?'Touchez le mur pour placer la niche.':'Déplacez la niche sur le mur souhaité, puis cliquez pour la poser. Sur téléphone : touchez le mur ou glissez le dessin.');
+  update();api.invalidate(false,false);return true;
  }
  function pointAt(event){
   const r=canvas.getBoundingClientRect();if(!r.width||!r.height||event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)return null;

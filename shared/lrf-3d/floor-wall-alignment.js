@@ -52,4 +52,14 @@ export function calepinagePanelCSS(){return `
  #settings.context-open>#calepinage-editor{display:block!important}
  #settings .calepinage-panel.calepinage-docked{position:static;inset:auto;width:100%;max-width:none;max-height:none;padding:0;border:0;border-radius:0;box-shadow:none;overflow:visible}
  @media(max-width:760px){.calepinage-panel .calepinage-minimize{display:inline-block;font-size:12px;min-width:64px}.calepinage-panel.calepinage-minimized>:not(.calepinage-heading){display:none}.calepinage-panel{inset:auto 8px 8px;max-width:calc(100% - 16px);width:auto;max-height:48%;padding:12px}.calepinage-panel .calepinage-heading{top:-12px}.calepinage-panel h2{font-size:20px}.calepinage-panel input,.calepinage-panel select,.calepinage-panel button{min-height:42px}}
+ .calepinage-compact-rail .calepinage-hint,.calepinage-compact-rail .calepinage-minimize,.calepinage-compact-rail .renovation-status:empty{display:none!important}
+ #settings.layout-editor-open .calepinage-compact-rail .calepinage-heading{top:0;padding:0 0 8px}
+ .calepinage-compact-rail .calepinage-heading h2{font-size:21px}
+ .calepinage-compact-rail .renovation-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .calepinage-compact-rail input,.calepinage-compact-rail select{min-width:0;font-size:16px;min-height:44px}
+ .calepinage-compact-rail button,.calepinage-compact-rail summary{min-height:44px}
+ .calepinage-compact-rail label,.calepinage-compact-rail button,.calepinage-compact-rail summary{font-size:14px}
+ .calepinage-compact-rail .calepinage-heading button{min-width:44px}
+ .calepinage-compact-rail details>summary{padding-block:10px}
+ .calepinage-compact-rail .renovation-actions button{flex:1 1 8rem}
  `;}
