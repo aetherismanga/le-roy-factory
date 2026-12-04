@@ -331,6 +331,7 @@
     import { active as isActiveClient } from "./assets/js/crm-client-integrity-core.mjs?v=20261105-audit1";
     import { clientFollowup, matchesFollowup, portfolioType } from "./assets/js/client-activity-core.mjs?v=20261120-suivi1";
     import { cloneExtra } from "./assets/js/crm-extra-save-core.mjs";
+    import { loadRandalSales } from "./assets/js/randal-crm-sales.js";
     import { loadEliosCrmRevenue } from "./assets/js/elios-crm-revenue.js?v=20261203-client-ca";
     import { eliosClientMetric, eliosLinkedSearch, eliosUnmatchedSearch } from "./assets/js/elios-crm-revenue-ui.js?v=20261126-elios-search2";
     import { mountClientTurnover } from "./assets/js/crm-client-turnover-ui.js?v=20261203-client-ca";
@@ -405,7 +406,7 @@
 
       // 4. Variables locales
       let clientsData = [];
-      let eliosSales = null;
+      let eliosSales = null, randalSales = null;
       let eliosSalesRequest = 0;
       let eliosSalesReady = false;
       let currentEditingId = null;
@@ -548,14 +549,14 @@
           ? clientsData.find(item => item.id === id) : null;
         if (!client) { clientTurnover.update(); return; }
         if (!turnoverData && !turnoverError) {
-          turnoverLoading ??= import('./assets/js/crm-client-turnover-data.mjs?v=20261203-client-ca')
+          turnoverLoading ??= import('./assets/js/crm-client-turnover-data.mjs?v=20261204-randal')
             .then(module => { turnoverData = module; })
             .catch(error => { turnoverError = true; console.warn('Chargement des relevés par usine',error); })
             .finally(renderClientRevenue);
         }
         const pending = !turnoverError && (!eliosSalesReady || !turnoverData);
         const data = pending || turnoverError ? [] : turnoverData.clientTurnoverSources(client,{
-          eliosReport:eliosSales,clients:clientsData,mappings:eliosSales?.mappings
+          eliosReport:eliosSales,randalReport:randalSales,clients:clientsData,mappings:eliosSales?.mappings
         });
         clientTurnover.update({clientId:id,data,aggregate:turnoverData?.clientTurnoverTotal(data),pending,unavailable:turnoverError});
       }
@@ -931,16 +932,17 @@
         const request = ++eliosSalesRequest;
         const uid = auth.currentUser?.uid;
         if (!uid || uid !== salesAgent) return;
-        const report = await loadEliosCrmRevenue({clients:clientsData}).catch(() => null);
+        const [report, randal] = await Promise.all([loadEliosCrmRevenue({clients:clientsData}).catch(() => null), loadRandalSales().catch(() => null)]);
         if (request !== eliosSalesRequest || auth.currentUser?.uid !== uid) return;
         eliosSales = report;
+        randalSales = randal;
         eliosSalesReady = true;
         showEliosSales();
       }
       onAuthStateChanged(auth,user => {
         if (user?.uid === salesAgent) return;
         eliosSalesRequest++;
-        eliosSales = null;
+        eliosSales = randalSales = null;
         eliosSalesReady = true;
         showEliosSales();
       });

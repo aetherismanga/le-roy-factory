@@ -145,7 +145,7 @@ function archive(rows, dateTo, compareTo, historical = false) {
     value: historical ? 'ca2025' : 'ca2026', pastValue: historical ? 'ca2024' : 'ca2025' };
 }
 
-function datasetsFor(partner) {
+function datasetsFor(partner, randalReport) {
   const datasets = [];
   if (partner === VIEW) {
     datasets.push(archive(VIEW_STATS_CLIENTS_2026_08, '2026-08-31', '2025-08-31'));
@@ -153,6 +153,7 @@ function datasetsFor(partner) {
     datasets.push(archive(FIN_2025_STATS[VIEW], '2025-12-31', '2024-12-31', true));
   }
   if (partner === RANDAL) {
+    if (randalReport) datasets.push(archive(randalReport.clients, randalReport.dateTo, randalReport.previousDateTo));
     const randal = RANDAL_STATS_2026_10_25;
     datasets.push(archive(randal.clients, randal.dateTo, randal.previousDateTo));
     datasets.push(archive(RANDAL_FIN_2025_STATS, '2025-12-31', '2024-12-31', true));
@@ -192,13 +193,13 @@ function eliosSource(client, report) {
   return makeSource(ELIOS, 'Elios', snapshots, !report ? 'unavailable' : (accounts.length ? 'no-amount' : 'unmatched'));
 }
 
-export function clientTurnoverSources(client, { eliosReport = null, clients = [], mappings = eliosReport?.mappings || [] } = {}) {
+export function clientTurnoverSources(client, { eliosReport = null, randalReport = null, clients = [], mappings = eliosReport?.mappings || [] } = {}) {
   const elios = eliosSource(client, eliosReport);
   if (!client.id || !active(client)) return [elios];
   const identity = clientIdentity(clients, client);
   const otherFactories = FACTORIES.flatMap(([id, label]) => {
     const factory = factoryIdentity(id, identity, mappings);
-    const datasets = datasetsFor(id);
+    const datasets = datasetsFor(id, randalReport);
     const expected = factory.codesByClient.get(client.id);
     const snapshots = datasets.flatMap(({ rows, dateFrom, dateTo, previousDateTo, value, pastValue }) => {
       const accounts = boundAccounts(rows, client, identity, factory, value, pastValue);
@@ -210,6 +211,22 @@ export function clientTurnoverSources(client, { eliosReport = null, clients = []
     return snapshots.length ? [makeSource(id, label, snapshots, 'no-amount')] : [];
   });
   return [elios, ...otherFactories];
+}
+
+export function randalClientFigures(report, clients, mappings) {
+  const byClientId = new Map();
+  if (!clients.length) return byClientId;
+  const identity = clientIdentity(clients, clients[0]);
+  const factory = factoryIdentity(RANDAL, identity, mappings);
+  for (const client of identity.eligible) {
+    const accounts = boundAccounts(report.clients, client, identity, factory, 'ca2026', 'ca2025');
+    if (!accounts.length) continue;
+    const codes = new Set(accounts.map(a => eliosCode(a.code)));
+    const expected = factory.codesByClient.get(client.id);
+    byClientId.set(client.id,period(accounts,report.dateFrom,report.dateTo,report.previousDateTo,
+      !expected || [...expected].every(code => codes.has(code))));
+  }
+  return byClientId;
 }
 
 export function clientTurnoverTotal(sources) {

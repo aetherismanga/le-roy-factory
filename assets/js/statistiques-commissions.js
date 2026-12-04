@@ -1,3 +1,4 @@
+import { createRandalCommissionPanel } from './randal-commission-ui.js';
 import './statistiques-lrf-manuel.js?v=20260818-1300';
 import { db } from './firebase.js';
 import { collection, onSnapshot, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
@@ -7,12 +8,13 @@ import { MI_JUIN_2025_STATS } from './statistiques-mi-juin-2025-data.js';
 import { FIN_2025_STATS } from './statistiques-fin-2025-data.js';
 import { RANDAL_FIN_2025_STATS } from './statistiques-randal-fin-2025-data.js';
 import { RANDAL_STATS_2026_10_25 } from './statistiques-randal-octobre-2026-data.js';
-import { STATS_PERIODS, eliosStatsRows } from './statistiques-periods.js?v=20261126-elios-links';
+import { STATS_PERIODS, eliosStatsRows } from './statistiques-periods.js?v=20261204-randal';
 
 const JEROME_DEPTS=new Set(['11','30','34','66']);
 const SETTINGS_KEY='lrf-commission-rates-v1';
 let clients=[];
 let rates={};
+let setRandalPeriod;
 
 const euro=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2}).format(Number(n||0));
 const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(sarl|sasu|sas|sa|eurl|societe|etablissement|ets|sci)\b/g,'').replace(/[^a-z0-9]/g,'');
@@ -58,6 +60,8 @@ function dept(c,r=null){
   return d;
 }
 function detailRows(partner,key){
+  const rows = partner === 'randal-pro' && STATS_PERIODS[partner]?.periods[key]?.randalRows;
+  if (rows) return rows;
   if(partner==='randal-pro'&&(key==='2026-10'||key==='2026-12'))return RANDAL_STATS_2026_10_25.clients;
   if(key==='2025-06')return MI_JUIN_2025_STATS[partner]||[];
   if(key==='2025-12'){
@@ -85,16 +89,35 @@ function ensureUI(){
   const kpis=document.getElementById('stats-kpis');if(!kpis)return;
   const s=document.createElement('style');s.textContent=`
     .commission-panel{background:#111;color:#fff;border:1px solid #D4AF37;border-radius:12px;padding:1rem;margin:0 0 1.2rem}.commission-head{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap}.commission-head h2{margin:0;color:#FFD700;font-size:1.05rem}.commission-head p{margin:.25rem 0 0;color:#ddd;font-size:.78rem}.commission-rate{display:flex;align-items:flex-end;gap:.45rem}.commission-rate label{display:flex;flex-direction:column;gap:.25rem;color:#ddd;font-size:.68rem;font-weight:700;text-transform:uppercase}.commission-rate input{width:92px;min-height:38px;border:1px solid #D4AF37;border-radius:8px;padding:.45rem .55rem;font:inherit;font-weight:800}.commission-rate button{min-height:38px;border:0;border-radius:8px;background:#D4AF37;color:#111;padding:.45rem .8rem;font-weight:800;cursor:pointer}.commission-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem;margin-top:.85rem}.commission-card{background:#fff;color:#111;border-radius:9px;padding:.75rem}.commission-card small{display:block;color:#777;font-size:.67rem;text-transform:uppercase;font-weight:800}.commission-card strong{display:block;font-size:1.05rem;margin-top:.2rem}.commission-card em{display:block;color:#777;font-style:normal;font-size:.67rem;margin-top:.2rem}.commission-warning{margin-top:.7rem;color:#f2d98f;font-size:.75rem}.commission-status{font-size:.7rem;color:#bfe8c9;min-height:1em}@media(max-width:760px){.commission-cards{grid-template-columns:1fr 1fr}.commission-rate{width:100%}.commission-rate label{flex:1}.commission-rate input{width:100%;box-sizing:border-box}}@media(max-width:420px){.commission-cards{grid-template-columns:1fr}}
+    .randal-commission-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0}
+    .randal-commission-form label{display:grid;gap:4px}.randal-commission-form :is(select,input,button){min-height:40px;width:100%;box-sizing:border-box}
+    #randal-commission details{margin-top:14px}#randal-commission summary{cursor:pointer}
   `;document.head.appendChild(s);
   const panel=document.createElement('section');panel.id='commission-panel';panel.className='commission-panel';panel.innerHTML=`<div class="commission-head"><div><h2>💶 Commissions</h2><p>Calcul automatique sur le chiffre d’affaires de la période choisie.</p></div><div class="commission-rate"><label>Taux usine (%)<input id="commission-rate" type="number" min="0" max="100" step="0.01" placeholder="Ex. 5"></label><button id="commission-save" type="button">Enregistrer</button></div></div><div id="commission-save-status" class="commission-status"></div><div id="commission-cards" class="commission-cards"></div><div id="commission-warning" class="commission-warning"></div>`;
   kpis.insertAdjacentElement('afterend',panel);
+  const randal=document.createElement('div');
+  randal.id='randal-commission'; randal.hidden=true; panel.append(randal);
+  setRandalPeriod=createRandalCommissionPanel(randal);
   document.getElementById('commission-save').addEventListener('click',()=>{const v=Number(document.getElementById('commission-rate').value);if(!Number.isFinite(v)||v<0||v>100){setStatus('Taux invalide');return;}saveRate(currentPartner(),v)});
 }
 function render(){
   ensureUI();
   const panel=document.getElementById('commission-panel');if(!panel)return;
   const partner=currentPartner(),mode=currentMode(),p=period();
+  const randal=partner==='randal-pro' && p && mode!=='range';
+  panel.querySelector('#randal-commission').hidden=!randal;
+  panel.querySelector('.commission-rate').style.display=randal?'none':'';
+  for(const id of ['commission-cards','commission-warning'])panel.querySelector('#'+id).style.display=randal?'none':'';
+  if(!randal)setRandalPeriod('');
   if(partner==='all'||mode==='range'||!p){panel.style.display='none';return;}panel.style.display='block';
+  if(randal){
+    const accounts=detailRows(partner,currentPeriodKey()).map(row=>{
+      const department=dept(matchClient(row,partner),row);
+      return {code:rowCode(row),name:row.name,total:Math.round(rowCurrentValue(row,p)*100),
+        agent:department?(JEROME_DEPTS.has(department)?'jerome':'coryne'):null};
+    }).filter(row=>row.code).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+    setRandalPeriod(p.dateTo||currentPeriodKey(),accounts,Math.round(Number(p.ca)*100));return;
+  }
   const rate=Number(rates[partner]||0),input=document.getElementById('commission-rate');if(document.activeElement!==input)input.value=rate||'';
   const total=Number(p.ca||0),rows=detailRows(partner,currentPeriodKey());
   let j=0,c=0,u=0;
@@ -109,6 +132,7 @@ function render(){
   else warning.textContent='Répartition Jérôme / Coryne complète pour cette période.';
 }
 function observeUI(){
+  window.addEventListener('lrf-randal-stats-updated',render);
   window.addEventListener('lrf-elios-stats-updated',render);
   window.addEventListener('lrf-elios-stats-links-updated',render);
   document.addEventListener('click',e=>{if(e.target.closest('.partner-tab'))setTimeout(render,50)});

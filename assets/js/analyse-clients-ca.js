@@ -50,16 +50,17 @@ function metric(label,value,period,partial=false) {
   return `<div class="lrf-ca-metric"><span><b>${label}</b><small>${escape(period)}${partial ? ' · partiel' : ''}</small></span><strong${value < 0 ? ' class="lrf-ca-negative"' : ''}>${salesEuro(value)}</strong></div>`;
 }
 
-export function clientTurnoverMarkup(client,report) {
+export function clientTurnoverMarkup(client,report,randal) {
   const elios = report?.byClientId.get(client.id), view = viewTurnover(client.societe);
   const period = salesPeriod(report?.dateFrom,report?.dateTo);
   return [
     metric('Elios',elios?.ca2026 ?? null,period || 'Arrêté indisponible',!!elios && !elios.complete),
+    ...(randal ? [metric('Randal',randal.amount,salesPeriod(randal.dateFrom,randal.dateTo),!randal.complete)] : []),
     ...(view?.ytd !== null && view?.ytd !== undefined ? [metric('View',view.ytd,VIEW_PERIOD)] : [])
   ].join('');
 }
 
-export function clientTurnoverDetails(client, report) {
+export function clientTurnoverDetails(client, report, randal) {
   const view = viewTurnover(client.societe);
   let other = '';
   if (view && view.ytd !== null) {
@@ -71,6 +72,13 @@ export function clientTurnoverDetails(client, report) {
         ${metric('Août 2026',view.august,'Écart entre les arrêtés de juillet et d’août')}
         <p>Association automatique par nom · ${account}</p>
       </details></section>`;
+  }
+  if (randal) {
+    const previousFrom = randal.previousDateTo.slice(0,4)+'-01-01';
+    other += `<section class="lrf-ca-company"><h3>Chiffre d’affaires Randal</h3>
+      ${metric('CA 2026',randal.amount,salesPeriod(randal.dateFrom,randal.dateTo),!randal.complete)}
+      ${metric('CA 2025 comparable',randal.previous,salesPeriod(previousFrom,randal.previousDateTo),!randal.previousComplete)}
+      <p>${randal.accounts.map(a=>escape(a.name)+' · '+escape(a.code)).join(' / ')}</p></section>`;
   }
   return `<section class="lrf-ca-company">${eliosClientDetails(report,client.id)}</section>${other}`;
 }

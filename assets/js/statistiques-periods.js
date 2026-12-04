@@ -18,6 +18,25 @@ STATS_PERIODS['randal-pro'].periods['2026-12'] = {
   missingLabel:'du 26 octobre au 31 décembre 2026'
 };
 
+export function installRandalStatsPeriod(report) {
+  if (!report) return false;
+  const periods = STATS_PERIODS['randal-pro'].periods;
+  const key = report.dateTo.slice(0,7), annual = report.dateTo.slice(0,4) + '-12';
+  if (periods[annual]?.dateTo > report.dateTo || periods[key]?.randalRows === report.clients) return false;
+  const through = frDay.format(new Date(report.dateTo));
+  const next = frDay.format(new Date(Date.parse(report.dateTo) + 86400000));
+  const y = Number(report.dateTo.slice(0,4)), m = Number(key.slice(5));
+  const incomplete = report.dateTo !== y + '-12-31';
+  const base = {y,m,ca:report.ca,prev:report.prev,dateFrom:report.dateFrom,dateTo:report.dateTo,
+    previousDateTo:report.previousDateTo,randalRows:report.clients,incomplete,label:'Cumul au '+through};
+  delete periods[annual];
+  periods[key] = base;
+  periods[annual] = {...base,m:12,label:'Année '+y+' — cumul au '+through,
+    ...(key !== annual ? {sourceKey:key} : {}),availableThroughLabel:'jusqu’au '+through,
+    missingLabel:incomplete ? 'du '+next+' au 31 décembre '+y : ''};
+  return true;
+}
+
 let latestElios = null;
 let latestEliosRows = [];
 const frDay = new Intl.DateTimeFormat('fr-FR', {dateStyle:'long',timeZone:'UTC'});

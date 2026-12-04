@@ -1,4 +1,4 @@
-import {STATS_PERIODS} from './statistiques-periods.js?v=20261126-elios-links';
+import {STATS_PERIODS} from './statistiques-periods.js?v=20261204-randal';
 import './statistiques-lrf-multi.js?v=20261126-elios-links';
 
 const PARTNERS=[

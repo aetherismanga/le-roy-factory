@@ -1,4 +1,5 @@
-import { clientTurnoverMarkup, clientTurnoverDetails } from './analyse-clients-ca.js?v=20261126-elios-sales';
+import { clientTurnoverMarkup, clientTurnoverDetails } from './analyse-clients-ca.js?v=20261204-randal';
+import { loadRandalClientFigures } from './randal-crm-sales.js';
 import { loadEliosCrmRevenue } from './elios-crm-revenue.js';
 import { auth, getAgentProfile } from './firebase.js';
 import { interestFor, nextActionFor, summaryFor, followScore, selectClients } from './analyse-client-report-model.mjs';
@@ -17,7 +18,7 @@ let pendingPreserveFilters = true;
 let detailClientId = '';
 let detailTrigger = null;
 let historyRequest = 0;
-let eliosReport = null;
+let eliosReport = null, randalFigures = null;
 let eliosRequest = null;
 
 function profile(user = auth.currentUser) {
@@ -156,7 +157,7 @@ function renderOverview(){
 function updateTurnoverDetail() {
   const client = data?.clients.find(row => row.id === detailClientId);
   const anchor = $('#lrf-detail-ca-anchor');
-  if (anchor) anchor.innerHTML = client ? clientTurnoverDetails(client,eliosReport) : '';
+  if (anchor) anchor.innerHTML = client ? clientTurnoverDetails(client,eliosReport,randalFigures?.get(client.id)) : '';
 }
 function updateTurnoverCards() {
   if (!data) return;
@@ -164,7 +165,7 @@ function updateTurnoverCards() {
   for (const card of $$('#lrf-client-cards [data-client-id]')) {
     const client = byId.get(card.dataset.clientId);
     const slot = card.querySelector('[data-client-revenue]');
-    if (client && slot) slot.innerHTML = clientTurnoverMarkup(client,eliosReport);
+    if (client && slot) slot.innerHTML = clientTurnoverMarkup(client,eliosReport,randalFigures?.get(client.id));
   }
   updateTurnoverDetail();
 }
@@ -173,11 +174,12 @@ function refreshEliosReport() {
   if (!uid || eliosRequest?.uid === uid) return;
   const request = {uid};
   eliosRequest = request;
-  loadEliosCrmRevenue().then(report => {
+  Promise.all([loadEliosCrmRevenue().catch(() => null), loadRandalClientFigures().catch(() => null)]).then(([report,randal]) => {
     if (eliosRequest !== request || auth.currentUser?.uid !== uid) return;
     eliosReport = report;
+    randalFigures = randal;
     updateTurnoverCards();
-    if (!report) eliosRequest = null;
+    if (!report || !randal) eliosRequest = null;
   }).catch(() => { if (eliosRequest === request) eliosRequest = null; });
 }
 function renderBreakdown(sel,rows,empty){
@@ -187,7 +189,7 @@ function renderBreakdown(sel,rows,empty){
 function clientCard(c){
   const interest=interestFor(c);
   const presence=c.isOnline?'En ligne sur le site':c.lastSeenAt?`Site : ${fmtDate(c.lastSeenAt,true)}`:'Pas d’activité web sur la période';
-  return `<article class="lrf-client-card" data-client-id="${esc(c.id)}" data-client-company="${esc(c.societe)}"><div class="lrf-client-card-head"><div><h3>${esc(c.societe)}</h3><p class="lrf-report-muted">${esc(c.codeClient)} · ${esc(c.ville||'Ville non renseignée')}${c.departement?` (${esc(c.departement)})`:''}</p></div><span class="lrf-site-status ${c.isOnline?'is-online':''}">${esc(presence)}</span></div><p class="lrf-client-facts">${esc(summaryFor(c))}</p><p class="lrf-client-interest"><span>Consultation principale</span>${esc(interest || 'Intérêt produit non identifié')}</p><div data-client-revenue>${clientTurnoverMarkup(c,eliosReport)}</div><button class="lrf-report-open" type="button" data-detail-client="${esc(c.id)}" aria-label="Compte rendu de ${esc(c.societe)}">Compte rendu <span aria-hidden="true">→</span></button></article>`;
+  return `<article class="lrf-client-card" data-client-id="${esc(c.id)}" data-client-company="${esc(c.societe)}"><div class="lrf-client-card-head"><div><h3>${esc(c.societe)}</h3><p class="lrf-report-muted">${esc(c.codeClient)} · ${esc(c.ville||'Ville non renseignée')}${c.departement?` (${esc(c.departement)})`:''}</p></div><span class="lrf-site-status ${c.isOnline?'is-online':''}">${esc(presence)}</span></div><p class="lrf-client-facts">${esc(summaryFor(c))}</p><p class="lrf-client-interest"><span>Consultation principale</span>${esc(interest || 'Intérêt produit non identifié')}</p><div data-client-revenue>${clientTurnoverMarkup(c,eliosReport,randalFigures?.get(c.id))}</div><button class="lrf-report-open" type="button" data-detail-client="${esc(c.id)}" aria-label="Compte rendu de ${esc(c.societe)}">Compte rendu <span aria-hidden="true">→</span></button></article>`;
 }
 function renderClients(){
   const host=$('#lrf-client-cards'); if(!host || !data)return;
@@ -307,7 +309,7 @@ function bind(){
 onAuthStateChanged(auth,user => {
   if (!eliosRequest || user?.uid === eliosRequest.uid) return;
   eliosRequest = null;
-  eliosReport = null;
+  eliosReport = randalFigures = null;
   updateTurnoverCards();
 });
 bind();load({preserveFilters:false});
