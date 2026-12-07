@@ -98,5 +98,5 @@ async function authenticate(){let code=document.querySelector('#client-code').va
 document.querySelector('#login-btn').onclick=authenticate;document.querySelectorAll('#client-code,#client-dep').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter')authenticate()});document.querySelector('#filter-10').onclick=()=>setThickness(10);document.querySelector('#filter-20').onclick=()=>setThickness(20);document.querySelector('#clear-all').onclick=document.querySelector('#clear-bottom').onclick=()=>{checkedLots.clear();document.querySelectorAll('.lot-check').forEach(c=>c.checked=false);updateSelection()};document.querySelector('#request-btn').onclick=()=>{const s=selectedLots();if(!s.length)return;const client=currentClient||window.LRF_PRO_SESSION?.read?.()||{societe:'Client professionnel'};sessionStorage.setItem(REQUEST_KEY,JSON.stringify({client,items:s.map(l=>{
   const {price,...item}=l;
   return {...item, ...(pricesVisible?{price}:{}), paletteEligible:paletteEligible(l)};
-}),createdAt:Date.now()}));location.href='view-lots-demande.html?v=20261125-tibur-premier-choix'};window.addEventListener('lrf-pro-session-changed',applySession);render();applySession();
+}),createdAt:Date.now()}));location.href='view-lots-demande.html?v=20261207-envoi-view'};window.addEventListener('lrf-pro-session-changed',applySession);render();applySession();
 </script></body></html>

@@ -18,8 +18,8 @@
 <p>Connectez-vous avec votre compte professionnel LRF pour transmettre la demande.</p>
 <div class="request-login-fields"><label>Code LRF<input id="request-code" name="codeClient" placeholder="LRF-00000" maxlength="12" required></label><label>Département<input id="request-dep" name="departement" placeholder="34" maxlength="3" required></label></div>
 <button id="request-login-btn" type="submit" class="btn">Vérifier mon compte</button>
-</form></section><section class="card"><h2>Articles sélectionnés</h2><p class="rule">Choisissez les articles et les quantités à inclure dans la demande. Pour la promo Tibur, indiquez le coloris souhaité en commentaire.</p><p id="stale-items" role="status" hidden></p><div id="items" class="items"></div><p id="promo-minimum" class="rule" role="status" hidden>La promo Tibur s’applique à partir de 2 palettes Tibur.</p></section><section class="card"><h2>Commentaire</h2><textarea id="comment" class="comment" maxlength="1800" placeholder="Précision chantier, urgence, livraison souhaitée…"></textarea></section><section class="card"><h2>Aperçu du message</h2><div id="preview" class="preview"></div></section><p id="request-status" role="status" aria-live="polite" hidden></p><div class="sendBar"><button id="cancel" class="btn">Retour</button><button id="send" class="btn primary">Préparer le brouillon Gmail</button></div>
-<details id="manual-fallback" open><summary>Copier la demande ou contacter l’agence</summary><p>Copiez le récapitulatif pour l’adresser manuellement à l’agence. En cas de transmission non confirmée, communiquez la référence avant de renvoyer la demande.</p><button id="open-gmail" type="button" class="btn" hidden>Ouvrir un brouillon Gmail</button> <button id="copy-request" type="button" class="btn">Copier le récapitulatif</button> <a href="contact.html">Contacter l’agence</a></details>
+</form></section><section class="card"><h2>Articles sélectionnés</h2><p class="rule">Choisissez les articles et les quantités à inclure dans la demande. Pour la promo Tibur, indiquez le coloris souhaité en commentaire.</p><p id="stale-items" role="status" hidden></p><div id="items" class="items"></div><p id="promo-minimum" class="rule" role="status" hidden>La promo Tibur s’applique à partir de 2 palettes Tibur.</p></section><section class="card"><h2>Commentaire</h2><textarea id="comment" class="comment" maxlength="1800" placeholder="Précision chantier, urgence, livraison souhaitée…"></textarea></section><section class="card"><h2>Aperçu du message</h2><div id="preview" class="preview"></div></section><p id="request-status" role="status" aria-live="polite" hidden></p><div class="sendBar"><button id="cancel" class="btn">Retour</button><button id="send" class="btn primary">Envoyer la demande</button></div>
+<details id="manual-fallback"><summary>Problème d’envoi ?</summary><p>Copiez le récapitulatif pour l’adresser manuellement à l’agence. En cas de transmission non confirmée, communiquez la référence avant de renvoyer la demande.</p><button id="open-gmail" type="button" class="btn">Ouvrir un brouillon Gmail</button> <button id="copy-request" type="button" class="btn">Copier le récapitulatif</button> <a href="contact.html">Contacter l’agence</a></details>
 </main><script src="assets/js/pro-session-bridge.js?v=20261207-view-request1"></script><script type="module">
 const KEY='lrfViewLotsRequestV1';
 const API='https://us-central1-le-roy-factory.cloudfunctions.net/viewLotsRequest';
@@ -71,7 +71,7 @@ if(Array.isArray(data?.items)){
 }
 const itemsEl=document.querySelector('#items'),clientEl=document.querySelector('#client'),commentEl=document.querySelector('#comment'),previewEl=document.querySelector('#preview'),send=document.querySelector('#send');
 const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-$('#recipient').textContent='Préparez le brouillon pour Alessio et le service commandes VIEW. Le lot n’est pas réservé tant que VIEW n’a pas confirmé le blocage.';
+$('#recipient').textContent='La demande est transmise à Alessio et au service commandes VIEW. Le lot n’est pas réservé tant que VIEW ne vous a pas confirmé le blocage.';
 function promoLine(item,i){
   return `<article class="item" data-i="${i}">
     <input class="includeLot" type="checkbox" checked aria-label="Inclure Tibur 1er choix ${esc(item.format)} dans le mail">
@@ -108,7 +108,7 @@ function applyClient(){
  const s=window.LRF_PRO_SESSION?.read?.();
  const c=hasView(s)?s:(data?.client||{});
  clientEl.textContent=[c.societe||c.name||'Client professionnel',c.codeClient,c.departement&&c.departement!=='ADMIN'?'Département : '+c.departement:null].filter(Boolean).join(' · ');
- $('#request-login').hidden=true;
+ $('#request-login').hidden=!!(hasView(s)&&(s.sessionToken||s.isAdmin))||!data?.items?.length||sent;
  if(!$('#request-code').value&&c.codeClient)$('#request-code').value=c.codeClient;
  if(!$('#request-dep').value&&c.departement&&c.departement!=='ADMIN')$('#request-dep').value=c.departement;
  if(data&&hasView(s))data.client={societe:c.societe,name:c.name,codeClient:c.codeClient,departement:c.departement};
@@ -147,7 +147,46 @@ $('#copy-request').onclick=async()=>{
  try{await navigator.clipboard.writeText(value);status('Récapitulatif copié. Aucun envoi effectué par cette action.');}
  catch(_){const range=document.createRange();range.selectNodeContents(previewEl);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);status('Récapitulatif sélectionné. Copiez le texte depuis votre navigateur.');}
 };
-send.onclick=()=>$('#open-gmail').click();
+async function credentials(){
+ const session=window.LRF_PRO_SESSION?.read?.();
+ if(hasView(session)&&session?.isAdmin){
+  const {auth}=await import('./assets/js/firebase.js');
+  const token=await auth.currentUser?.getIdToken();
+  if(token)return {authorization:'Bearer '+token};
+ }else if(hasView(session)&&session?.sessionToken)return {sessionToken:session.sessionToken};
+ return null;
+}
+send.onclick=async()=>{
+ if(send.disabled||sending||sent)return;
+ sending=true;refresh();
+ try{
+  const auth=await credentials();
+  if(!auth){$('#request-login').hidden=false;$('#request-code').focus();status('Connectez-vous avec votre compte LRF, puis confirmez l’envoi.','error');return;}
+  const items=rows().map(l=>({id:l.id,mode:l.promo?'palette':l.mode,palettes:l.palettes}));
+  const comment=commentEl.value.trim();
+  const canonical=JSON.stringify({items,comment});
+  if(attempt?.canonical===canonical&&attempt?.state==='uncertain'){lockedAttempt=true;status('Résultat précédent non confirmé. Contactez l’agence avec la référence '+attempt.id+'.','error');return;}
+  if(attempt?.canonical!==canonical)attempt={id:crypto.randomUUID(),canonical};
+  const requestId=attempt.id;
+  attempt.state='uncertain';persist();
+  const response=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',...(auth.authorization?{Authorization:auth.authorization}:{})},body:JSON.stringify({requestId,items,comment,...(auth.sessionToken?{sessionToken:auth.sessionToken}:{})})});
+  if(response.status===404){attempt.state='not_sent';persist();throw Error('L’envoi direct n’est pas encore disponible. Utilisez le brouillon Gmail ou copiez le récapitulatif.');}
+  const payload=await response.json();
+  if(!response.ok||!payload.success||payload.requestId!==requestId||payload.status!=='smtp_accepted'){
+   if([400,401,403,405,429].includes(response.status)){attempt.state='not_sent';persist();}
+   else lockedAttempt=true;
+   if(response.status===401){$('#request-login').hidden=false;$('#request-code').focus();}
+   throw Error(payload.error||'Transmission non confirmée.');
+  }
+  attempt.state='accepted';sent=true;persist();
+  status('Demande transmise à VIEW. Référence : '+requestId+'. Le blocage reste à confirmer par VIEW.','success');
+ }catch(error){
+  if(attempt?.state==='uncertain')lockedAttempt=true;
+  const details=lockedAttempt&&attempt?.id?' Référence à communiquer : '+attempt.id+'.':'';
+  status((error.message||'Transmission non confirmée.')+details,'error');
+  $('#manual-fallback').open=true;
+ }finally{sending=false;refresh();}
+};
 if(sent&&attempt?.id){status('Demande déjà transmise à VIEW. Référence : '+attempt.id+'. Le blocage reste à confirmer par VIEW.','success');refresh();}
 else if(attempt?.state==='uncertain'&&attempt?.id){lockedAttempt=true;status('Transmission précédente non confirmée. Contactez l’agence avec cette référence : '+attempt.id+'.','error');refresh();}
 
