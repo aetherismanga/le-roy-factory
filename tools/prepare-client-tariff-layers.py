@@ -59,13 +59,15 @@ def text_prices(page, page_number, mode):
         spans = set()
         for match in MONEY.finditer(text):
             spans.add(match.span(1) if match.group(1) is not None else match.span(2))
-        if mode in ('decimal', 'saxso-net', 'saxso-public', 'petracers'):
+        if mode in ('decimal', 'saxso-net', 'saxso-public', 'petracers', 'fenice-world'):
             for match in DECIMAL.finditer(text):
                 if re.search(r'[x×%]', text[max(0, match.start()-2):match.start()] + text[match.end():match.end()+2], re.I):
                     continue
                 spans.add(match.span())
         for start, end in sorted(spans):
             item = entry(chars, start, end, page_number)
+            if mode == 'fenice-world' and not (429 <= item['rect'][0] <= 448 and 130 <= item['rect'][1] <= 700):
+                continue  # NET price column only, not list prices, packaging or technical data.
             if mode == 'saxso-net' and item['rect'][0] <= 480:
                 continue
             if mode == 'petracers' and page_number > 0:
@@ -162,4 +164,5 @@ if __name__ == '__main__':
     output.mkdir(parents=True,exist_ok=True)
     registry = json.loads(pathlib.Path(args.registry).read_text())
     for name,spec in registry.items():
-        prepare(pathlib.Path(args.input)/(name+'.pdf'),spec,output)
+        if not spec.get('lazyDrive'):
+            prepare(pathlib.Path(args.input)/(name+'.pdf'),spec,output)

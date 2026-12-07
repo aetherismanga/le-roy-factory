@@ -12,6 +12,7 @@ async function main(){
   if(!['download','upload'].includes(mode)||!directory||!path.isAbsolute(directory))throw Error('Use download|upload and an absolute temporary directory');
   await fs.mkdir(directory,{recursive:true});
   for(const [id,spec] of Object.entries(sources)){
+    if(spec.lazyDrive)continue; // Pre-verified private Drive source and layers are imported on demand.
     if(mode==='download'){
       const file=bucket.file(spec.storagePath),[metadata]=await file.getMetadata();
       if(!(Number(metadata.size)>0&&Number(metadata.size)<40*1024*1024)||metadata.metadata?.firebaseStorageDownloadTokens)throw Error('Invalid supplier metadata: '+id);

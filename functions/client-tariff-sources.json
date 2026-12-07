@@ -103,5 +103,13 @@
     "sha256": "e5fd7b6492327091e971120c22b3734cdd298c3cae9c7a8e4c8a885080e0a761",
     "count": 198,
     "amountsSha256": "4a133372d10b121a45b944b1607434ff2f44f2f97788e4907c1fd4f09f3ad6e6"
+  },
+  "lafenice-world-2026": {
+    "storagePath": "private-tariffs/lafenice/world-2026-20260720.pdf",
+    "mode": "fenice-world",
+    "sha256": "0ba61b4cc630222d91904339f695ac5934d7b817548d6abeaa295d1827337aa1",
+    "count": 23,
+    "amountsSha256": "d1e00d25416ecb12637ee27c75cff10d8414ef5ffc89dbb204ea8ef9d4d029da",
+    "lazyDrive": true
   }
 }

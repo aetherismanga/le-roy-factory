@@ -25,6 +25,7 @@ on:
           - client-pricing
           - crm-private-documents
           - view-lot-requests
+          - fenice-world-tariff
 
 concurrency:
   group: firebase-functions-production
@@ -170,6 +171,8 @@ jobs:
               target='functions:randalProjects'
           if os.environ['FUNCTION_GROUP']=='client-pricing':
               target='functions:getTariffPdf,functions:getNeobathDnaTariff,functions:createProSession,functions:validateProSession,functions:aquahomeCatalog,functions:opalCatalog,functions:reitanoCatalog,functions:biltOrder,functions:neobathAnimaApplication,functions:eliosSamples'
+          if os.environ['FUNCTION_GROUP']=='fenice-world-tariff':
+              target='functions:getTariffPdf'
           if os.environ['FUNCTION_GROUP']=='view-lot-requests':
               target='functions:viewLotsRequest'
           if os.environ['FUNCTION_GROUP']=='crm-private-documents':
@@ -285,7 +288,7 @@ jobs:
         run: |
           node - <<'JS'
           (async()=>{
-            for(const tariffId of ['bulbo-2026','saxso-distributeurs-2026','saxso-public-ht-2026','saxso-conditions-2026','saxso-emballage-2026']){
+            for(const tariffId of ['lafenice-world-2026','bulbo-2026','saxso-distributeurs-2026','saxso-public-ht-2026','saxso-conditions-2026','saxso-emballage-2026']){
               const response=await fetch('https://gettariffpdf-5m3lsyu7bq-uc.a.run.app',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://leroyfactory.fr'},body:JSON.stringify({tariffId})});
               const body=await response.json();
               if(response.status!==403||body.success!==false)throw Error(tariffId+' authentication check failed: '+response.status);

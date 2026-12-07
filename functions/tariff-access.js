@@ -29,6 +29,15 @@ const TARIFFS = {
   'view-2026': { partner:'view-ceramica', source:'assets/pdf/view2026.pdf', storagePath:'private-tariffs/view/view2026.pdf', filename:'VIEW-Tarifs-2026.pdf' },
   'lafenice-2027': FENICE_PDF,
   'lafenice-2026': FENICE_PDF, // Older site versions also open the current tariff.
+  'lafenice-world-2026': {
+    partner:'la-fenice', storagePath:'private-tariffs/lafenice/world-2026-20260720.pdf',
+    filename:'La-Fenice-WORLD-Tarif-2026.pdf', driveId:'13PWlsusT-Er5C1wUA7I7hgvD1bfpl2rH',
+    pdfSha256:'0ba61b4cc630222d91904339f695ac5934d7b817548d6abeaa295d1827337aa1',
+    clientPricingAssets:[
+      {storagePath:'private-tariffs/client-pricing-v1/0ba61b4cc630222d91904339f695ac5934d7b817548d6abeaa295d1827337aa1/layout.json',driveId:'1dV975dPZyepZO9hkdTKYRFULKF_knf8n',pdfSha256:'d9bc24074419b8cd0f17f453f1a96cf6aad72ce8c9108f1f370193e370b00c32',contentType:'application/json'},
+      {storagePath:'private-tariffs/client-pricing-v1/0ba61b4cc630222d91904339f695ac5934d7b817548d6abeaa295d1827337aa1/template.pdf',driveId:'1195QwatLv06h1KBY0cUUyyNBvLqSQu3R',pdfSha256:'2e62eb6b0ffd7535387bcf4c975d5a75c44e6430e28bdaf1709f8ea4542eaaa9'}
+    ]
+  },
   'reviglass-2026': { partner:'reviglass', source:'assets/pdf/reviglass2026.pdf', storagePath:'private-tariffs/reviglass/reviglass2026.pdf', filename:'REVIGLASS-Tarifs-2026.pdf' },
   'biopietra-2026': { partner:'biopietra', source:'assets/pdf/biopietra2026.pdf', storagePath:'private-tariffs/biopietra/biopietra2026.pdf', filename:'BIOPIETRA-Tarifs-2026.pdf' },
   'biopietra-code-prix': { partner:'biopietra', source:'assets/pdf/biopietracodeprix.pdf', storagePath:'private-tariffs/biopietra/biopietracodeprix.pdf', filename:'BIOPIETRA-Code-Prix.pdf' },
@@ -125,8 +134,12 @@ async function ensureDrivePdf(def) {
       const authorizedClient = await auth.getClient();
       const response = await authorizedClient.request({url:`https://www.googleapis.com/drive/v3/files/${def.driveId}?alt=media`,responseType:'arraybuffer'});
       const bytes = Buffer.from(response.data);
-      if (bytes.length < 10000 || bytes.subarray(0,5).toString('ascii') !== '%PDF-' || createHash('sha256').update(bytes).digest('hex') !== def.pdfSha256) throw new Error('Document tarifaire privé invalide ou modifié.');
-      await target.save(bytes,{resumable:false,contentType:'application/pdf',metadata:{cacheControl:'private,no-store,max-age=0'}});
+      const contentType=def.contentType||'application/pdf';
+      const valid=contentType==='application/json'
+        ? bytes.length>10 && bytes.length<=4*1024*1024 && bytes.subarray(0,1).toString()==='{'
+        : bytes.length>=10000 && bytes.subarray(0,5).toString('ascii')==='%PDF-';
+      if (!valid || createHash('sha256').update(bytes).digest('hex') !== def.pdfSha256) throw new Error('Document tarifaire privé invalide ou modifié.');
+      await target.save(bytes,{resumable:false,contentType,metadata:{cacheControl:'private,no-store,max-age=0'}});
     })().finally(() => { drivePdfImportPromises.delete(def.storagePath); });
     drivePdfImportPromises.set(def.storagePath,promise);
   }
@@ -190,6 +203,7 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
     if(tariffId==='bulbo-2026')await ensureBulboTariffPdf();
     if(def.driveId)await ensureDrivePdf(def);
     if(purchasePriceMultiplier(client)!==1){
+      if(def.clientPricingAssets)await Promise.all(def.clientPricingAssets.map(ensureDrivePdf));
       const [original]=await bucket.file(def.storagePath).download({validation:'crc32c'});
       const personalized=await require('./client-tariff-pdf.cjs').clientTariffPdf(bucket,original,tariffId,client);
       res.set('Content-Type','application/pdf');
