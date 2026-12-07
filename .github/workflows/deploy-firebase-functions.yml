@@ -23,6 +23,7 @@ on:
           - elios-pose-order
           - elios-tariffs
           - client-pricing
+          - crm-private-documents
 
 concurrency:
   group: firebase-functions-production
@@ -65,7 +66,7 @@ jobs:
         run: npm install --global firebase-tools
 
       - name: Verify existing Elios agent roles before activation
-        if: (inputs.function_group == 'elios-merchandising-stone-icon' || inputs.function_group == 'elios-samples' || inputs.function_group == 'elios-configurators' || inputs.function_group == 'elios-pose-order' || inputs.function_group == 'elios-tariffs' || inputs.function_group == 'client-pricing')
+        if: (inputs.function_group == 'elios-merchandising-stone-icon' || inputs.function_group == 'elios-samples' || inputs.function_group == 'elios-configurators' || inputs.function_group == 'elios-pose-order' || inputs.function_group == 'elios-tariffs' || inputs.function_group == 'client-pricing' || inputs.function_group == 'crm-private-documents')
         working-directory: functions
         run: |
           node - <<'JS'
@@ -105,6 +106,10 @@ jobs:
           const {GoogleAuth}=require('google-auth-library');
           (async()=>{const client=await new GoogleAuth({scopes:['https://www.googleapis.com/auth/cloud-platform']}).getClient();const {data}=await client.request({url:'https://firestore.googleapis.com/v1/projects/le-roy-factory/databases/(default)'});console.log(JSON.stringify({name:data.name,type:data.type,databaseEdition:data.databaseEdition||'STANDARD_LEGACY'}));if(data.type!=='FIRESTORE_NATIVE'||data.databaseEdition==='ENTERPRISE')throw Error('Expected existing native Standard Firestore database.');})().catch(e=>{console.error(e.message);process.exit(1);});
           JS
+
+      - name: Verify CRM private document endpoints and clients
+        if: inputs.function_group == 'crm-private-documents'
+        run: node --test functions/test/crm-private-documents.test.cjs tests/crm-private-documents.test.mjs tests/client-facade.test.mjs
 
       - name: Verify BILT net kit pricing and free quantities
         run: node --test functions/test/bilt-pricing.test.cjs
@@ -163,6 +168,8 @@ jobs:
               target='functions:randalProjects'
           if os.environ['FUNCTION_GROUP']=='client-pricing':
               target='functions:getTariffPdf,functions:getNeobathDnaTariff,functions:createProSession,functions:validateProSession,functions:aquahomeCatalog,functions:opalCatalog,functions:reitanoCatalog,functions:biltOrder,functions:neobathAnimaApplication,functions:eliosSamples'
+          if os.environ['FUNCTION_GROUP']=='crm-private-documents':
+              target='functions:crmFilesPrivate,functions:crmFilesUpload'
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('only='+target+'\n')
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('mail_verify_only='+str(mail_verify_only).lower()+'\n')
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('group_mail_consolidation='+str(mail_consolidation).lower()+'\n')
@@ -199,6 +206,10 @@ jobs:
           python tools/prepare-client-tariff-layers.py "$RUNNER_TEMP/client-tariff-sources" "$RUNNER_TEMP/client-tariff-layers"
           node functions/scripts/stage-client-tariff-layers.cjs upload "$RUNNER_TEMP/client-tariff-layers"
 
+      - name: Verify that the two CRM document namespaces reject anonymous object reads
+        if: inputs.function_group == 'crm-private-documents'
+        run: node functions/scripts/verify-crm-private-storage.cjs storage
+
       - name: Deploy secured tariff, session, analytics, ELIOS, BILT, CRM file and site control functions
         if: steps.targets.outputs.mail_verify_only != 'true'
         run: >-
@@ -206,6 +217,10 @@ jobs:
           --project le-roy-factory
           --only ${{ steps.targets.outputs.only }}
           --non-interactive
+
+      - name: Verify the CRM private document endpoint rejects anonymous requests
+        if: inputs.function_group == 'crm-private-documents'
+        run: node functions/scripts/verify-crm-private-storage.cjs endpoint
 
       - name: Verify analytics version and authenticated access
         if: contains(steps.targets.outputs.only, 'functions:getLrfAnalytics')

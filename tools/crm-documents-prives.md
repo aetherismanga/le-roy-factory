@@ -1,0 +1,17 @@
+# Documents privés du CRM : déploiement et migration
+
+## Déployer uniquement ce lot
+
+- Les nouveaux fichiers de Documents clients, Documents usine et pièces/photos de la fiche n’utilisent plus de lien de téléchargement permanent. Les métadonnées conservent une référence interne ; l’ouverture nécessite une des deux sessions agent déjà approuvées.
+- Les documents agence se classent dans **Paramètres → Documents usine → Agence · Véhicules**. Côté client, vérifier l’identité et le code LRF avant de joindre une pièce. Ne pas mettre des pièces privées dans un dépôt Git, Pages, un stockage public ou une liste de liens.
+- Publier la version testée sur Pages et lancer uniquement le groupe Firebase manuel `crm-private-documents`, avec approbation de `firebase-production`. Ce groupe cible exactement `crmFilesPrivate` et `crmFilesUpload`. Les autres groupes sont inchangés ; aucune règle Firestore ou Storage n’est déployée par ce groupe.
+- Le workflow vérifie les deux rôles agent et, avant de publier, vérifie les deux préfixes privés par des fichiers neutres éphémères, accès anonyme GCS et Firebase refusé et nettoyage sous condition de génération. Après publication, il vérifie que le nouvel endpoint retourne 401 en lecture et en écriture anonymes.
+- Si l’interface ou le service ne sont pas encore à jour, les nouveaux dépôts et les nouveaux téléchargements sécurisés peuvent échouer temporairement ; aucun repli sur le mécanisme historique n’est autorisé. En cas d’incident, ne pas réactiver les dépôts client/usine dans l’ancien endpoint.
+- Avant les vrais documents, déposer une pièce neutre dans l’interface agence et une pièce neutre associée à un client de test. Vérifier le classement exact et un téléchargement sur chaque parcours, puis la session non-agent ou déconnectée. Les vérifications locales ne prouvent pas les droits IAM de production ; refaire les canaris après toute modification de droits du bucket.
+
+## Documents antérieurs
+
+- Les anciennes références Firebase reconnaissables sont ouvertes via l'API agent lorsque leur chemin correspond au bon dossier ; elles ne sont pas redistribuées sous forme de lien à jeton par la nouvelle interface. Les véritables liens tiers HTTPS déjà présents restent accessibles avec leurs permissions existantes. Aucun ancien token n’est révoqué à cette étape.
+- Préparer d’abord un inventaire autorisé, en lecture seule, sans exporter les liens à jeton. Rassembler Documents clients/usine, les pièces des fiches et les photos de façade ; associer chaque référence strictement à un dossier et regrouper les doublons par chemin. Isoler les références ambiguës, externes, absentes ou détenues par un autre dossier ; ne pas déplacer automatiquement ces pièces.
+- Pour chaque référence éligible, recopier les octets dans le préfixe privé sans métadonnées publiques, vérifier taille et somme de contrôle, et mettre à jour ensemble tous les pointeurs Firestore non modifiés depuis l’inventaire. S’assurer que les agents ouvrent les nouvelles pièces et qu’aucune référence au prédécesseur ne reste dans les listes/exports actifs. Journal privé minimal, reprise possible et lots limités ; conserver les sources sans révocation pendant cette phase.
+- La révocation des anciens jetons est une opération distincte, seulement après contrôle des usages externes et autorisation. Ne toucher ni aux photos/documents hors périmètre ni aux autres catégories partagées. Ne pas déclarer les liens antérieurs révoqués avant confirmation effective.

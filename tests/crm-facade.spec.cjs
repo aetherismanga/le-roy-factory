@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
+if (process.env.LRF_TEST_CHROMIUM) test.use({launchOptions:{executablePath:process.env.LRF_TEST_CHROMIUM}});
 const path = require('node:path');
 const zlib = require('node:zlib');
 
@@ -61,20 +62,24 @@ async function fixture(page, { failFirstUpload = false, deferUpload = false } = 
   let uploaded, finishUpload;
   await page.route('**/*', async route => {
     const url = new URL(route.request().url());
-    if (url.hostname === 'us-central1-le-roy-factory.cloudfunctions.net' && url.pathname === '/crmFilesUpload') {
+    if (url.hostname === 'us-central1-le-roy-factory.cloudfunctions.net' && url.pathname === '/crmFilesPrivate') {
       if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: {'access-control-allow-origin':origin,'access-control-allow-headers':'authorization,content-type'} });
       const payload = route.request().postDataJSON();
+      if(payload.action === 'download'){
+        expect(payload.protocol).toBe(2);
+        expect(route.request().headers().authorization).toBe('Bearer test-session-only');
+        return route.fulfill({ contentType:'image/jpeg',body:uploaded,headers:{'access-control-allow-origin':origin} });
+      }
       uploads.push(payload);
       if (failFirstUpload && uploads.length === 1) return route.abort('failed');
       if (deferUpload) await new Promise(resolve => { finishUpload = resolve; });
       uploaded = Buffer.from(payload.base64, 'base64');
-      return route.fulfill({ json: {success:true,file:{url:'https://crm-photos.invalid/'+payload.parentId+'.jpg',path:'client-documents/'+payload.parentId+'/facade.jpg'}}, headers:{'access-control-allow-origin':origin} });
+      return route.fulfill({ json: {success:true,file:{documentProtocol:2,name:'facade-magasin.jpg',type:'image/jpeg',size:uploaded.length,path:'crm-private-v2/client-documents/'+payload.parentId+'/00000000-0000-4000-8000-000000000001',uploadedAt:'2026-12-07T08:00:00Z'}}, headers:{'access-control-allow-origin':origin} });
     }
-    if (url.hostname === 'crm-photos.invalid') return route.fulfill({contentType:'image/jpeg',body:uploaded});
     if (url.origin !== origin) return route.abort('blockedbyclient');
     if (url.pathname === '/') return route.fulfill({contentType:'text/html',body:html});
     if (url.pathname === '/assets/js/firebase.js') return route.fulfill({contentType:'text/javascript',body:"export const auth={currentUser:{getIdToken:async()=> 'test-session-only'}};"});
-    const allowed = ['/assets/js/client-facade.js','/assets/js/client-facade-core.mjs','/assets/js/client-facade-sources.mjs','/assets/css/client-facade.css'];
+    const allowed = ['/assets/js/crm-private-documents.mjs','/assets/js/client-facade.js','/assets/js/client-facade-core.mjs','/assets/js/client-facade-sources.mjs','/assets/css/client-facade.css'];
     if (!allowed.includes(url.pathname)) return route.abort('blockedbyclient');
     return route.fulfill({contentType:url.pathname.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(path.join(root,url.pathname))});
   });
@@ -103,7 +108,7 @@ test('la photo est décodée, allégée et conservée sur la bonne fiche à la r
   await expect(page.getByRole('button',{name:'Prendre une photo de la façade du magasin',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Ouvrir magasin A',exact:true}).click();
   const image = page.getByRole('img',{name:'Façade du magasin Magasin A',exact:true});
-  await expect(image).toHaveAttribute('src','https://crm-photos.invalid/a.jpg');
+  await expect(image).toHaveAttribute('src',/^blob:/);
   await expect.poll(()=>image.evaluate(img=>img.complete && img.naturalWidth)).toBe(1600);
   expect(await image.evaluate(img=>img.naturalHeight)).toBe(1067);
   await expect(page.locator('[data-facade-status]')).toHaveText('Photo de façade enregistrée.');

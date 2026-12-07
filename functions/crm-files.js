@@ -2,11 +2,12 @@ const { onRequest } = require('firebase-functions/v2/https');
 const admin = require('firebase-admin');
 const crypto = require('crypto');
 const { requireAgent } = require('./auth');
+const { PRIVATE_SCOPES, makePrivateDocumentHandler } = require('./crm-private-documents.cjs');
 
 if (!admin.apps.length) admin.initializeApp();
 
 const MAX_BYTES = 20 * 1024 * 1024;
-const ALLOWED_SCOPES = new Set(['expo-clients', 'merchandising', 'client-documents', 'usine-documents']);
+const ALLOWED_SCOPES = new Set(['expo-clients', 'merchandising']);
 const ALLOWED_ORIGINS = new Set([
   'https://leroyfactory.fr',
   'https://www.leroyfactory.fr',
@@ -67,6 +68,9 @@ exports.crmFilesUpload = onRequest({
     const contentType = String(body.contentType || 'application/octet-stream').trim().slice(0, 120);
     let base64 = String(body.base64 || '').trim();
 
+    if (PRIVATE_SCOPES.has(scope)) {
+      return res.status(409).json({ success: false, error: 'Actualisez le CRM pour utiliser le stockage sécurisé.' });
+    }
     if (!ALLOWED_SCOPES.has(scope)) {
       return res.status(400).json({ success: false, error: 'Dossier de destination invalide.' });
     }
@@ -119,3 +123,14 @@ exports.crmFilesUpload = onRequest({
     return res.status(500).json({ success: false, error: 'Impossible de stocker le fichier.' });
   }
 });
+
+// A distinct endpoint fails closed even when Pages and Functions roll out independently.
+exports.crmFilesPrivate = onRequest({
+  timeoutSeconds: 120,
+  memory: '512MiB',
+  maxInstances: 5
+}, makePrivateDocumentHandler({
+  applyCors,
+  requireAgent,
+  bucket: () => admin.storage().bucket()
+}));

@@ -2,9 +2,10 @@ import { auth } from './firebase.js';
 import { verifiedFacade } from './client-facade-sources.mjs?v=20261105-audit2';
 import {
   FACADE_MAX_BYTES, facadeDimensions, validateFacadeFile, safeFacadeUrl, createFacadeDraft
-} from './client-facade-core.mjs';
+} from './client-facade-core.mjs?v=20261207';
+import {uploadCrmDocument, getCrmDocumentPreview, crmResolvedDocument, crmLegacyDocumentUrl} from './crm-private-documents.mjs?v=20261207';
 
-const UPLOAD_URL = 'https://us-central1-le-roy-factory.cloudfunctions.net/crmFilesUpload';
+const DOCUMENT_SCOPE = 'client-documents';
 let section;
 let previewUrl = '';
 let selectionId = 0;
@@ -131,27 +132,11 @@ async function selectPhoto(file) {
 }
 
 async function uploadPhoto(blob, clientId) {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Reconnectez-vous pour enregistrer la photo.');
-  const token = await user.getIdToken();
-  const base64 = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1]);
-    reader.onerror = () => reject(new Error('Impossible de lire la photo.'));
-    reader.readAsDataURL(blob);
-  });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 90000);
   try {
-    const response = await fetch(UPLOAD_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ scope: 'client-documents', parentId: clientId, fileName: 'facade-magasin.jpg', contentType: 'image/jpeg', base64 }),
-      signal: controller.signal
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.success || !safeFacadeUrl(data.file?.url)) throw new Error(data.error || 'La photo n’a pas pu être envoyée. Réessayez l’enregistrement.');
-    return { ...data.file, source: 'photo-agent', updatedAt: new Date().toISOString() };
+    const file=await uploadCrmDocument(auth,DOCUMENT_SCOPE,clientId,blob,{fileName:'facade-magasin.jpg',signal:controller.signal});
+    return { ...file, source: 'photo-agent' };
   } catch (error) {
     if (error.name === 'AbortError') throw new Error('L’envoi de la photo a pris trop de temps. Votre photo reste prête, réessayez.');
     throw error;
@@ -163,7 +148,18 @@ function open({ clientId, client } = {}) {
   releasePreview();
   const verified = client?.photoFacade ? null : verifiedFacade(client);
   const photo = draft.open(clientId, verified ? {...client,photoFacade:verified} : client);
-  showPhoto(photo?.url || '', client?.societe || '');
+  const ref = crmResolvedDocument(photo,DOCUMENT_SCOPE,clientId);
+  showPhoto(ref ? '' : crmLegacyDocumentUrl(photo), client?.societe || '');
+  if (ref) {
+    const currentSelection=selectionId;
+    getCrmDocumentPreview(auth,DOCUMENT_SCOPE,clientId,photo).then(url=>{
+      if (currentSelection !== selectionId) { URL.revokeObjectURL(url); return; }
+      releasePreview(); previewUrl=url;
+      showPhoto(url,client?.societe || '');
+    }).catch(err=>{
+      if(currentSelection === selectionId)status(err.message || 'Impossible d’ouvrir cette photo.',true);
+    });
+  }
   const source = section?.querySelector('[data-facade-source]');
   if (source) {
     const url = safeFacadeUrl(photo?.sourceUrl);

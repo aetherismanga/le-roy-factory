@@ -1,3 +1,5 @@
+import { crmDocumentReference } from './crm-private-documents.mjs?v=20261207';
+
 // Pure validation and draft state shared by the CRM facade editor and its tests.
 export const FACADE_MAX_INPUT_BYTES = 25 * 1024 * 1024;
 export const FACADE_MAX_BYTES = 600 * 1024;
@@ -13,10 +15,15 @@ export function safeFacadeUrl(value) {
   } catch { return ''; }
 }
 
-export function facadeFromClient(client) {
+function validPrivateFacade(photo,id) {
+  return photo?.documentProtocol === 2 && crmDocumentReference(photo,'client-documents',id)?.isPrivate && !('url' in photo);
+}
+function facadeIdentity(photo) { return photo?.path || photo?.url; }
+export function facadeFromClient(client,id) {
   const photo = client?.photoFacade;
   if (typeof photo === 'string') return safeFacadeUrl(photo) ? { url: safeFacadeUrl(photo) } : null;
-  return photo && safeFacadeUrl(photo.url) ? { ...photo, url: safeFacadeUrl(photo.url) } : null;
+  if (validPrivateFacade(photo,id)) return { ...photo };
+  return photo && photo.documentProtocol == null && safeFacadeUrl(photo.url) ? { ...photo, url: safeFacadeUrl(photo.url) } : null;
 }
 
 export function validateFacadeFile(file) {
@@ -50,7 +57,7 @@ export function createFacadeDraft(upload) {
     open(id, client) {
       epoch++;
       clientId = String(id || '');
-      photo = facadeFromClient(client);
+      photo = facadeFromClient(client,clientId);
       blob = null;
       revision = 0;
       cachedUpload = null;
@@ -91,8 +98,10 @@ export function createFacadeDraft(upload) {
         }
         if (pending === currentPending) pending = null;
         if (!this.isCurrent(token)) throw stale();
-        if (!safeFacadeUrl(result?.url)) throw new Error('Le stockage n’a pas renvoyé de lien de photo valide.');
-        cachedUpload = { destination, photo: { ...result, url: safeFacadeUrl(result.url) } };
+        if (!validPrivateFacade(result,destination) && !(result?.documentProtocol == null && safeFacadeUrl(result?.url))) {
+          throw new Error('Le stockage n’a pas renvoyé de lien de photo valide.');
+        }
+        cachedUpload = { destination, photo: validPrivateFacade(result,destination) ? { ...result } : { ...result, url: safeFacadeUrl(result.url) } };
       }
       if (!this.isCurrent(token)) throw stale();
       return { photoFacade: cachedUpload.photo };
@@ -100,8 +109,8 @@ export function createFacadeDraft(upload) {
     saved(id, patch) {
       if (clientId && String(id || '') !== clientId) return;
       if (!clientId && cachedUpload?.destination !== String(id || '')) return;
-      if (blob && cachedUpload?.photo?.url !== patch?.photoFacade?.url) return;
-      if (patch?.photoFacade && safeFacadeUrl(patch.photoFacade.url)) {
+      if (blob && facadeIdentity(cachedUpload?.photo) !== facadeIdentity(patch?.photoFacade)) return;
+      if (facadeFromClient(patch,id)) {
         photo = patch.photoFacade;
         blob = null;
         cachedUpload = null;
