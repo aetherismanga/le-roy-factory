@@ -20,6 +20,7 @@ const reitanoCatalog = require('./reitano-catalog');
 const randalProjects = require('./configurator-projects');
 const configuratorPurchasePrices = require('./configurator-purchase-prices');
 const feniceRequest = require('./fenice-request');
+const viewLotsRequest = require('./view-lots-request');
 const biopietraRequest = require('./biopietra-request');
 const cerastoneRequest = require('./cerastone-request');
 const planPoseAccess = require('./plan-pose-access');
@@ -27,7 +28,7 @@ const neobathAnimaAccess = require('./neobath-anima-access');
 const unrealHostRegistry = require('./unreal-host-registry');
 Object.assign(exports, unrealHostRegistry);
 
-Object.assign(exports, base, tariffAccess, proSession, lrfAnalytics, eliosStock, eliosOrder, eliosSamples, eliosExpoBudget, eliosPoseOrder, eliosCatalog, biltOrder, biltAutoTask, biltSchedule, crmFiles, siteControl, aquahomeCatalog, opalCatalog, reitanoCatalog, randalProjects, configuratorPurchasePrices, feniceRequest, biopietraRequest, cerastoneRequest, planPoseAccess, neobathAnimaAccess);
+Object.assign(exports, base, viewLotsRequest, tariffAccess, proSession, lrfAnalytics, eliosStock, eliosOrder, eliosSamples, eliosExpoBudget, eliosPoseOrder, eliosCatalog, biltOrder, biltAutoTask, biltSchedule, crmFiles, siteControl, aquahomeCatalog, opalCatalog, reitanoCatalog, randalProjects, configuratorPurchasePrices, feniceRequest, biopietraRequest, cerastoneRequest, planPoseAccess, neobathAnimaAccess);
 
 // La migration vers Storage privé est terminée. Cet endpoint temporaire reste
 // présent uniquement pour éviter une suppression de fonction lors du déploiement,

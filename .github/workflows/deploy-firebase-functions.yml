@@ -24,6 +24,7 @@ on:
           - elios-tariffs
           - client-pricing
           - crm-private-documents
+          - view-lot-requests
 
 concurrency:
   group: firebase-functions-production
@@ -90,6 +91,7 @@ jobs:
           node --test test/neobath-anima-studio-projects.test.cjs
           node --test test/configurator-projects.test.cjs
           node --test test/configurator-purchase-prices.test.cjs
+          node --test test/view-lots-request.test.cjs
           node --test test/fenice-request.test.cjs
           node --test test/biopietra-request.test.cjs
           node --test test/elios-samples.test.cjs test/elios-expo-budget.test.cjs
@@ -168,6 +170,8 @@ jobs:
               target='functions:randalProjects'
           if os.environ['FUNCTION_GROUP']=='client-pricing':
               target='functions:getTariffPdf,functions:getNeobathDnaTariff,functions:createProSession,functions:validateProSession,functions:aquahomeCatalog,functions:opalCatalog,functions:reitanoCatalog,functions:biltOrder,functions:neobathAnimaApplication,functions:eliosSamples'
+          if os.environ['FUNCTION_GROUP']=='view-lot-requests':
+              target='functions:viewLotsRequest'
           if os.environ['FUNCTION_GROUP']=='crm-private-documents':
               target='functions:crmFilesPrivate,functions:crmFilesUpload'
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('only='+target+'\n')

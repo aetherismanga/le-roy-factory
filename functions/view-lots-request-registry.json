@@ -1,0 +1,239 @@
+{
+  "corso-beige-naturel-120x120": {
+    "series": "CORSO",
+    "name": "BEIGE",
+    "format": "120×120",
+    "qty": "98 m²",
+    "m2Pal": 57.6,
+    "unavailable": false
+  },
+  "corso-avorio-vintage-120x120": {
+    "series": "CORSO",
+    "name": "AVORIO VINTAGE / LAPPATO",
+    "format": "120×120",
+    "qty": "57 m²",
+    "m2Pal": 57.6,
+    "unavailable": false
+  },
+  "corso-avorio-60x90": {
+    "series": "CORSO",
+    "name": "AVORIO",
+    "format": "60×90",
+    "qty": "145 m²",
+    "m2Pal": 48.6,
+    "unavailable": true
+  },
+  "corso-avorio-60x60": {
+    "series": "CORSO",
+    "name": "AVORIO",
+    "format": "60×60",
+    "qty": "228 m²",
+    "m2Pal": 43.2,
+    "unavailable": true
+  },
+  "corso-beige-60x90": {
+    "series": "CORSO",
+    "name": "BEIGE",
+    "format": "60×90",
+    "qty": "100 m²",
+    "m2Pal": 48.6,
+    "unavailable": true
+  },
+  "tibur-silver-60x90": {
+    "series": "TIBUR",
+    "name": "SILVER",
+    "format": "60×90",
+    "qty": "302 m²",
+    "m2Pal": 48.6,
+    "unavailable": true
+  },
+  "digione-perla-60x90": {
+    "series": "DIGIONE",
+    "name": "PERLA",
+    "format": "60×90",
+    "qty": "135 + 567 m²",
+    "m2Pal": 51.84,
+    "unavailable": false
+  },
+  "corso-avorio-30x60": {
+    "series": "CORSO",
+    "name": "AVORIO",
+    "format": "30×60",
+    "qty": "282 + 47 m²",
+    "m2Pal": 0,
+    "unavailable": false
+  },
+  "marais-grafite-60x60": {
+    "series": "MARAIS",
+    "name": "GRAFITE",
+    "format": "60×60",
+    "qty": "142 m²",
+    "m2Pal": 43.2,
+    "unavailable": false
+  },
+  "tibur-carbon-60x60": {
+    "series": "TIBUR",
+    "name": "CARBON",
+    "format": "60×60",
+    "qty": "100 + 40 m²",
+    "m2Pal": 43.2,
+    "unavailable": false
+  },
+  "blois-antracite-90x90": {
+    "series": "BLOIS",
+    "name": "ANTRACITE",
+    "format": "90×90",
+    "qty": "105 m²",
+    "m2Pal": 32.4,
+    "unavailable": true
+  },
+  "tibur-silver-30x60": {
+    "series": "TIBUR",
+    "name": "SILVER",
+    "format": "30×60",
+    "qty": "91 m²",
+    "m2Pal": 43.2,
+    "unavailable": false
+  },
+  "blois-antracite-60x90": {
+    "series": "BLOIS",
+    "name": "ANTRACITE · GRIP R11",
+    "format": "60×90",
+    "qty": "86 m²",
+    "m2Pal": 48.6,
+    "unavailable": false
+  },
+  "dorset-pietra-60x90": {
+    "series": "DORSET",
+    "name": "PIETRA · GRIP R11",
+    "format": "60×90",
+    "qty": "65 m²",
+    "m2Pal": 0,
+    "unavailable": false
+  },
+  "tibur-carbon-60x90": {
+    "series": "TIBUR",
+    "name": "CARBON",
+    "format": "60×90",
+    "qty": "52 m²",
+    "m2Pal": 51.84,
+    "unavailable": false
+  },
+  "blois-antracite-60x60": {
+    "series": "BLOIS",
+    "name": "ANTRACITE · GRIP R11",
+    "format": "60×60",
+    "qty": "30 + 17 m²",
+    "m2Pal": 0,
+    "unavailable": false
+  },
+  "golden-sand-60x120": {
+    "series": "GOLDEN STONE",
+    "name": "SAND SAT. CIRÉ",
+    "format": "60×120",
+    "qty": "35 + 8 m²",
+    "m2Pal": 0,
+    "unavailable": false
+  },
+  "golden-ivory-120x120": {
+    "series": "GOLDEN STONE",
+    "name": "IVORY SAT. CIRÉ",
+    "format": "120×120",
+    "qty": "40 m²",
+    "m2Pal": 57.6,
+    "unavailable": false
+  },
+  "corso-beige-120x120": {
+    "series": "CORSO",
+    "name": "BEIGE VINTAGE / LAPPATO",
+    "format": "120×120",
+    "qty": "35 m²",
+    "m2Pal": 57.6,
+    "unavailable": false
+  },
+  "corso-avorio-120x120": {
+    "series": "CORSO",
+    "name": "AVORIO",
+    "format": "120×120",
+    "qty": "34 m²",
+    "m2Pal": 0,
+    "unavailable": false
+  },
+  "corso-white-60x120": {
+    "series": "CORSO",
+    "name": "WHITE",
+    "format": "60×120",
+    "qty": "26 m²",
+    "m2Pal": 51.84,
+    "unavailable": false
+  },
+  "corso-avorio-60x120": {
+    "series": "CORSO",
+    "name": "AVORIO",
+    "format": "60×120",
+    "qty": "26 m²",
+    "m2Pal": 51.84,
+    "unavailable": false
+  },
+  "golden-sand-120x120": {
+    "series": "GOLDEN STONE",
+    "name": "SAND SAT. CIRÉ",
+    "format": "120×120",
+    "qty": "23 m²",
+    "m2Pal": 57.6,
+    "unavailable": false
+  },
+  "baar-pure-60x120": {
+    "series": "BAAR",
+    "name": "PURE VINTAGE / LAPPATO",
+    "format": "60×120",
+    "qty": "22 m²",
+    "m2Pal": 51.84,
+    "unavailable": false
+  },
+  "digione-oro-60x90x20": {
+    "series": "DIGIONE",
+    "name": "ORO · GRIP R11",
+    "format": "60×90×2 cm",
+    "qty": "145 m²",
+    "m2Pal": 0,
+    "unavailable": true
+  },
+  "docks-sabbia-100x100x20": {
+    "series": "DOCKS",
+    "name": "SABBIA · GRIP R11",
+    "format": "100×100×2 cm",
+    "qty": "27 + 15 m²",
+    "m2Pal": 0,
+    "unavailable": false
+  },
+  "digione-oro-7x30x20": {
+    "series": "DIGIONE",
+    "name": "ORO BRICK · GRIP R11",
+    "format": "7,5×30×2 cm",
+    "qty": "20 m²",
+    "m2Pal": 0,
+    "unavailable": false
+  },
+  "promo-tibur-30x60": {
+    "series": "TIBUR",
+    "name": "Promotion",
+    "format": "30×60 cm",
+    "promo": true,
+    "m2Pal": 43.2
+  },
+  "promo-tibur-60x60": {
+    "series": "TIBUR",
+    "name": "Promotion",
+    "format": "60×60 cm",
+    "promo": true,
+    "m2Pal": 43.2
+  },
+  "promo-tibur-60x90": {
+    "series": "TIBUR",
+    "name": "Promotion",
+    "format": "60×90 cm",
+    "promo": true,
+    "m2Pal": 48.6
+  }
+}
