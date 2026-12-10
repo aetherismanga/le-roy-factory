@@ -47,15 +47,17 @@ test('the saved home screen mode or monthly default is chosen before first paint
   assert.doesNotMatch(page, /<img class="hero-logo"[^>]*logo03lrf\.png/);
 });
 
-test('both home controls cycle the three wallpapers and preserve an explicit choice', () => {
+test('the Christmas switch restores the normal background and remembers its state', () => {
+  const page = read('index.html');
+  assert.match(page, /class="lrf-home-mode-toggle" role="switch"/);
+  assert.doesNotMatch(page, /lrf-home-collections|lrf-screen-test-button|lrf-home-cycle-icon/);
   const source = read('assets/js/home-background-switcher.js');
-  const root = { dataset: { lrfHomeMode: 'christmas', lrfDefaultHomeMode: 'light' } };
-  const makeButton = () => ({
+  const root = { dataset: { lrfHomeMode: 'dark', lrfDefaultHomeMode: 'light' } };
+  const button = {
     addEventListener(type, handler) { this[type] = handler; },
     setAttribute(name, value) { this[name] = value; }
-  });
-  const controls = [makeButton(), makeButton()];
-  const hero = { querySelectorAll: () => controls, querySelector: () => null, classList: { toggle() {} } };
+  };
+  const hero = { querySelector: name => name === '.lrf-home-mode-toggle' ? button : null, classList: { toggle() {} } };
   const storage = new Map();
   const events = {};
   const cameos = [];
@@ -65,20 +67,29 @@ test('both home controls cycle the three wallpapers and preserve an explicit cho
     lrfPlayChristmasChameleon: (origin) => cameos.push(origin),
     addEventListener(type, handler) { events[type] = handler; }
   };
-  vm.runInNewContext(source, {
+  const loadController = () => vm.runInNewContext(source, {
     document: { documentElement: root, querySelector: () => hero }, window,
-    localStorage: { setItem(key, value) { storage.set(key, value); } }
+    localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) }
   });
+  loadController();
   assert.equal(storage.size, 0, 'loading the page keeps the seasonal default automatic');
-  for (const [i, mode] of ['light', 'dark', 'christmas'].entries()) {
-    controls[i % 2].click();
+  assert.equal(button['aria-checked'], 'false');
+  for (const mode of ['christmas', 'dark', 'christmas']) {
+    button.click();
     assert.equal(root.dataset.lrfHomeMode, mode);
     assert.equal(storage.get('lrf-home-screen-mode'), mode);
-    assert.equal(controls[0]['aria-label'], controls[1]['aria-label']);
+    assert.equal(storage.get('lrf-home-normal-mode'), 'dark');
+    assert.equal(button['aria-checked'], String(mode === 'christmas'));
   }
   assert.deepEqual(cameos, ['screen']);
-  events.storage({ key: 'lrf-home-screen-mode', newValue: 'dark' });
-  assert.equal(root.dataset.lrfHomeMode, 'dark');
+  loadController();
+  button.click();
+  assert.equal(root.dataset.lrfHomeMode, 'dark', 'turning off after a reload restores a legacy dark choice');
+  events.storage({ key: 'lrf-home-screen-mode', newValue: 'light' });
+  assert.equal(root.dataset.lrfHomeMode, 'light');
+  button.click();
+  button.click();
+  assert.equal(root.dataset.lrfHomeMode, 'light', 'a new normal choice also updates the switch');
   events.storage({ key: null, newValue: null });
   assert.equal(root.dataset.lrfHomeMode, 'light', 'clearing preferences restores the seasonal default');
   assert.doesNotMatch(read('assets/js/premium-public-theme.js'), /heroLogo\.src\s*=/);
@@ -88,7 +99,7 @@ test('the home hero, news rail and mobile promotion row are parsed with their fi
  const source=read('index.html'),head=source.split('</head>')[0],body=source.split('<body')[1];
  assert.match(head,/<link id="lrf-home-promotions-css"[^>]+home-promotions\.css/);
  const tags=[...body.matchAll(/<(?:a|button|div)\b[^>]*>/g)].map(match=>match[0]);
- for(const name of ['lrf-desktop-promo-stack','viewlots26-desktop','aq-lisboa-desktop','bilt-talox-desktop','elios-rentree-desktop','viewlots26-header','revi-header-promo','aq-lisboa-mobile','elios-rentree-mobile','lrf-home-mode-toggle','lrf-screen-test-button']){
+ for(const name of ['lrf-desktop-promo-stack','viewlots26-desktop','aq-lisboa-desktop','bilt-talox-desktop','elios-rentree-desktop','viewlots26-header','revi-header-promo','aq-lisboa-mobile','elios-rentree-mobile','lrf-home-mode-toggle']){
   assert.equal(tags.filter(tag=>(tag.match(/class="([^"]*)"/)?.[1]||'').split(/\s+/).includes(name)).length,1,name+' appears once before scripts');
  }
  assert.equal(tags.filter(tag=>tag.includes('id="lrf-open-search"')).length,1);
