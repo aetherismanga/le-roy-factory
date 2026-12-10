@@ -40,3 +40,6 @@ window.addEventListener('online',refreshViewStats);
 window.addEventListener('focus',refreshViewStats);
 enableViewSalesImport(showViewReport).catch(()=>{});
 refreshViewStats();
+
+import {mountReviglassStats} from './reviglass-crm-sales.js';
+mountReviglassStats().catch(()=>{});

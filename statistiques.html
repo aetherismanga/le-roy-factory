@@ -16,6 +16,7 @@
     .crm-topbar{background-image:none!important;background-size:cover!important;background-position:center!important;color:#fff!important;border-bottom:2px solid #D4AF37!important}
     .crm-topbar h1,.crm-topbar p{color:#fff!important;text-shadow:0 1px 4px rgba(0,0,0,.9)}
     .stats-intro{margin-bottom:1rem}.stats-intro h2{font-size:1.1rem;margin:0 0 .35rem}.stats-intro p{color:#666;margin:0;font-size:.9rem}
+    main:not(:has(.partner-tab.active[data-partner="reviglass"])) #reviglass-sales-panel{display:none!important}
     .partner-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.65rem;margin-bottom:1rem}
     .partner-tab{min-height:72px;padding:.8rem;border:1px solid #DDD7CA;border-radius:12px;background:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:.2rem;transition:.18s}.partner-tab span{font-weight:800;color:#1A2530;font-size:.85rem}.partner-tab small{font-size:.7rem;color:#858077}.partner-tab.active{background:#111;border-color:#D4AF37;box-shadow:0 5px 16px rgba(0,0,0,.12)}.partner-tab.active span{color:#FFD700}.partner-tab.active small{color:#fff}
     .stats-period-filters{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:.7rem;background:#fff;border:1px solid #E8E2D7;border-radius:12px;padding:.85rem;margin-bottom:1rem}.filter-block{display:flex;flex-direction:column;gap:.3rem}.filter-block label{font-size:.7rem;text-transform:uppercase;font-weight:800;color:#777}.filter-block select{min-height:42px;border:1px solid #DAD5CB;border-radius:9px;background:#fff;padding:.6rem .7rem;font:inherit;color:#222}
@@ -54,6 +55,22 @@
     <div class="crm-topbar"><div class="welcome-box"><h1>Statistiques commerciales</h1><p>Ventes par partenaire, période, secteur et client.</p></div></div>
     <section class="stats-intro"><h2>Partenaires</h2><p>Choisis un partenaire, une année et une période. Les périodes incomplètes restent incluses.</p></section>
     <div id="partner-tabs" class="partner-tabs"></div>
+    <section id="reviglass-sales-panel" class="stats-panel" hidden style="margin-bottom:1rem">
+      <h2>Réviglass : relevé mensuel</h2>
+      <p data-reviglass-summary></p>
+      <div style="overflow:auto">
+        <table class="stats-table" style="min-width:500px" hidden>
+          <thead><tr><th>Client (libellé usine)</th><th data-current></th><th data-previous></th><th>Fiche CMR</th></tr></thead><tbody></tbody>
+        </table>
+      </div>
+      <details>
+        <summary>Importer un relevé mensuel Réviglass</summary>
+        <label for="reviglass-sales-json">Données du relevé Réviglass (JSON vérifié)</label>
+        <textarea id="reviglass-sales-json" rows="3" maxlength="450000" spellcheck="false" style="display:block;width:100%;margin:.5rem 0"></textarea>
+        <button type="button" class="partner-tab">Enregistrer le relevé Réviglass</button>
+        <p role="status" aria-live="polite"></p>
+      </details>
+    </section>
     <div id="stats-period-filters" class="stats-period-filters">
       <div class="filter-block"><label for="stats-year">Année</label><select id="stats-year"></select></div>
       <div class="filter-block"><label for="stats-month">Période</label><select id="stats-month"></select></div>
@@ -78,7 +95,7 @@
       <div id="stats-mobile-list" class="stats-mobile-list"></div>
     </section>
   </main>
-  <script type="module" src="assets/js/statistiques.js?v=20261210-view"></script>
+  <script type="module" src="assets/js/statistiques.js?v=20261210-reviglass"></script>
   <script>document.getElementById('logout-btn')?.addEventListener('click',()=>{localStorage.removeItem('agentLoggedIn');location.href='agent.html'})</script>
 </body>
 </html>

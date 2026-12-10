@@ -335,9 +335,10 @@
     import { cloneExtra } from "./assets/js/crm-extra-save-core.mjs";
     import { loadRandalSales } from "./assets/js/randal-crm-sales.js";
     import { loadViewSales } from "./assets/js/view-crm-sales.js";
+    import { loadReviglassSales } from "./assets/js/reviglass-crm-sales.js";
     import { loadEliosCrmRevenue } from "./assets/js/elios-crm-revenue.js?v=20261203-client-ca";
     import { eliosClientMetric, eliosLinkedSearch, eliosUnmatchedSearch } from "./assets/js/elios-crm-revenue-ui.js?v=20261126-elios-search2";
-    import { mountClientTurnover } from "./assets/js/crm-client-turnover-ui.js?v=20261210-fournisseurs";
+    import { mountClientTurnover } from "./assets/js/crm-client-turnover-ui.js?v=20261210-reviglass";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
     import { collection, doc, setDoc, getDocs, runTransaction, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
@@ -409,7 +410,7 @@
 
       // 4. Variables locales
       let clientsData = [];
-      let eliosSales = null, randalSales = null, viewSales = null;
+      let eliosSales = null, randalSales = null, viewSales = null, reviglassSales = null;
       let eliosSalesRequest = 0;
       let eliosSalesReady = false;
       let currentEditingId = null;
@@ -552,14 +553,14 @@
           ? clientsData.find(item => item.id === id) : null;
         if (!client) { clientTurnover.update(); return; }
         if (!turnoverData && !turnoverError) {
-          turnoverLoading ??= import('./assets/js/crm-client-turnover-data.mjs?v=20261210-fournisseurs')
+          turnoverLoading ??= import('./assets/js/crm-client-turnover-data.mjs?v=20261210-reviglass')
             .then(module => { turnoverData = module; })
             .catch(error => { turnoverError = true; console.warn('Chargement des relevés par usine',error); })
             .finally(renderClientRevenue);
         }
         const pending = !turnoverError && (!eliosSalesReady || !turnoverData);
         const data = pending || turnoverError ? [] : turnoverData.clientTurnoverSources(client,{
-          eliosReport:eliosSales,randalReport:randalSales,viewReport:viewSales,clients:clientsData,mappings:eliosSales?.mappings
+          eliosReport:eliosSales,randalReport:randalSales,viewReport:viewSales,reviglassReport:reviglassSales,clients:clientsData,mappings:eliosSales?.mappings
         });
         clientTurnover.update({clientId:id,data,aggregate:turnoverData?.clientTurnoverTotal(data),pending,unavailable:turnoverError});
       }
@@ -941,18 +942,19 @@
         const request = ++eliosSalesRequest;
         const uid = auth.currentUser?.uid;
         if (!uid || uid !== salesAgent) return;
-        const [report, randal, view] = await Promise.all([loadEliosCrmRevenue({clients:clientsData}).catch(() => null), loadRandalSales().catch(() => null), loadViewSales().catch(() => null)]);
+        const [report, randal, view, reviglass] = await Promise.all([loadEliosCrmRevenue({clients:clientsData}).catch(() => null), loadRandalSales().catch(() => null), loadViewSales().catch(() => null), loadReviglassSales().catch(() => null)]);
         if (request !== eliosSalesRequest || auth.currentUser?.uid !== uid) return;
         eliosSales = report;
         randalSales = randal;
         viewSales = view;
+        reviglassSales = reviglass;
         eliosSalesReady = true;
         showEliosSales();
       }
       onAuthStateChanged(auth,user => {
         if (user?.uid === salesAgent) return;
         eliosSalesRequest++;
-        eliosSales = randalSales = viewSales = null;
+        eliosSales = randalSales = viewSales = reviglassSales = null;
         eliosSalesReady = true;
         showEliosSales();
       });

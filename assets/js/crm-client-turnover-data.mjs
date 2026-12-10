@@ -1,3 +1,4 @@
+import { reviglassDates } from './reviglass-releve.mjs';
 import { active, clean, postal } from './crm-client-integrity-core.mjs';
 import { eliosCode } from './elios-crm-reconciliation.mjs';
 import { ELIOS_STATS_CLIENTS_2026_08 } from './statistiques-elios-data.js';
@@ -194,7 +195,7 @@ function eliosSource(client, report) {
   return makeSource(ELIOS, 'Elios', snapshots, !report ? 'unavailable' : (accounts.length ? 'no-amount' : 'unmatched'));
 }
 
-export function clientTurnoverSources(client, { eliosReport = null, randalReport = null, viewReport = null, clients = [], mappings = eliosReport?.mappings || [] } = {}) {
+export function clientTurnoverSources(client, { eliosReport = null, randalReport = null, viewReport = null, reviglassReport = null, clients = [], mappings = eliosReport?.mappings || [] } = {}) {
   const elios = eliosSource(client, eliosReport);
   if (!client.id || !active(client)) return [elios];
   const identity = clientIdentity(clients, client);
@@ -209,6 +210,16 @@ export function clientTurnoverSources(client, { eliosReport = null, randalReport
       const complete = !expected || [...expected].every(code => found.has(code));
       return [period(accounts, dateFrom, dateTo, previousDateTo, complete)];
     });
+    if(id==='reviglass' && reviglassReport && reviglassReport.month){
+      const ids=[client.codeClient,...list(client.codesLRF)].map(codeLRF).filter(Boolean);
+      const matches=reviglassReport.rows.filter(row=>row.codeLRF&&ids.includes(row.codeLRF)&&
+        identity.eligible.filter(c=>[c.codeClient,...list(c.codesLRF)].map(codeLRF).includes(row.codeLRF)).length===1);
+      if(matches.length===1&&amountOrNull(matches[0].ca2026)!==null){
+        const row=matches[0],dates=reviglassDates(reviglassReport.month);
+        const account={name:row.name,method:'mapping',amount:amountOrNull(row.ca2026),previous:amountOrNull(row.ca2025)};
+        snapshots.unshift({...period([account],dates.dateFrom,dates.dateTo,dates.previousDateTo),monthly:true});
+      }
+    }
     return snapshots.length ? [makeSource(id, label, snapshots, 'no-amount')] : [];
   });
   return [elios, ...otherFactories];
