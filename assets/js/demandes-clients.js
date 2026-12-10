@@ -1,5 +1,6 @@
 import { db, auth } from './firebase.js';
-import { collection,onSnapshot,doc,updateDoc,query,where,getDocs,getDoc,limit,runTransaction,serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import { watchRequestList } from './account-request-list.js';
+import { collection,doc,updateDoc,query,where,getDocs,getDoc,limit,runTransaction,serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import { partnerOpeningEmail } from './partner-opening-config.js';
 
 const SEND='https://us-central1-le-roy-factory.cloudfunctions.net/sendGroupEmail';
@@ -10,16 +11,40 @@ const $=s=>document.querySelector(s);const esc=v=>String(v??'').replace(/&/g,'&a
 const depFromCp=cp=>{const s=String(cp||'').replace(/\s/g,'');if(!/^\d{5}$/.test(s))return'';if(s.startsWith('97')||s.startsWith('98'))return s.slice(0,3);if(s.startsWith('20'))return Number(s)>=20200?'2B':'2A';return s.slice(0,2)};
 const fmtCode=n=>`LRF-${String(n).padStart(5,'0')}`;
 
-if(!localStorage.getItem('agentLoggedIn'))location.href='agent.html';
-$('#logout-btn')?.addEventListener('click',()=>{localStorage.removeItem('agentLoggedIn');location.href='agent.html'});
 $('#panel-close').onclick=()=>$('#drawer').classList.remove('open');
 $('#drawer').addEventListener('click',e=>{if(e.target===$('#drawer'))$('#drawer').classList.remove('open')});
 
 function statusLabel(s){return s==='validee'?'Validée':s==='refusee'?'Refusée':s==='complement'?'Complément demandé':'À valider'}
 function statusClass(s){return s==='validee'?'s-validee':s==='refusee'?'s-refusee':s==='complement'?'s-complement':'s-attente'}
 function render(){const st=$('#status-filter').value,ty=$('#type-filter').value,q=$('#search').value.toLowerCase().trim();const rows=requests.filter(r=>(!st||r.status===st)&&(!ty||r.requestType===ty)&&(!q||[r.societe,r.codeClient,r.departement,r.departementAuth,r.ville].some(x=>String(x||'').toLowerCase().includes(q))));$('#requests-list').innerHTML=rows.length?rows.map(r=>`<div class="req-card" data-id="${esc(r.id)}"><div><div class="req-title">${esc(r.societe||'Sans nom')}</div><div class="req-meta">${r.requestType==='mise_a_jour'?'Mise à jour':'Ouverture'} · ${esc(r.codeClient||'Nouveau compte')} · Dép. ${esc(r.departement||r.departementAuth||'-')} · ${new Date(r.submittedAt?.toDate?r.submittedAt.toDate():r.submittedAt||Date.now()).toLocaleDateString('fr-FR')}</div></div><span class="status ${statusClass(r.status)}">${statusLabel(r.status)}</span></div>`).join(''):'<div class="section">Aucune demande.</div>';document.querySelectorAll('.req-card').forEach(c=>c.onclick=()=>openRequest(c.dataset.id))}
-['status-filter','type-filter','search'].forEach(id=>$('#'+id).addEventListener(id==='search'?'input':'change',render));
-onSnapshot(collection(db,'account_requests'),snap=>{requests=[];snap.forEach(d=>requests.push({...d.data(),id:d.id}));requests.sort((a,b)=>{const ad=a.submittedAt?.toMillis?.()||Date.parse(a.submittedAt||0),bd=b.submittedAt?.toMillis?.()||Date.parse(b.submittedAt||0);return bd-ad});render()});
+const requestList = $('#requests-list');
+['status-filter','type-filter','search'].forEach(id => {
+  $('#'+id).addEventListener(id === 'search' ? 'input' : 'change', () => {
+    if (requestList.dataset.state === 'ready') render();
+  });
+});
+watchRequestList({
+  list: requestList,
+  source: collection(db, 'account_requests'),
+  loadingText: 'Chargement des demandes clients…',
+  errorText: 'Impossible de charger les demandes clients.',
+  clear() {
+    requests = [];
+    current = null;
+    currentClient = null;
+    ++requestLoadSerial;
+    $('#drawer').classList.remove('open');
+    $('#panel-content').textContent = '';
+    $('#panel-title').textContent = 'Demande';
+    $('#panel-sub').textContent = '';
+  },
+  render(snapshot) {
+    requests = snapshot.docs.map(d => ({...d.data(), id: d.id}));
+    const submitted = r => r.submittedAt?.toMillis?.() || Date.parse(r.submittedAt || 0);
+    requests.sort((a,b) => submitted(b) - submitted(a));
+    render();
+  }
+});
 
 async function findExisting(r){
   if(r.requestType!=='mise_a_jour')return null;
@@ -81,6 +106,7 @@ function mergedPhones(newPrimary,existing){
 }
 async function validateRequest(){
   if(validationPending||!current||current.status==='validee')return;
+  const validatingUser = auth.currentUser;
   validationPending=true;const request={...current},client=currentClient?{...currentClient}:null;
   const button=$('#validate-request');if(button)button.disabled=true;
   try{
@@ -108,19 +134,23 @@ async function validateRequest(){
       tx.update(requestRef,{...e,status:'validee',validatedAt:serverTimestamp(),validatedBy:localStorage.getItem('agentName')||'Agent',clientId:clientRef.id,codeClientFinal:code,departementFinal:department,reviewEditedAt:serverTimestamp()});
       return{code,department,clientId:clientRef.id};
     });
-    Object.assign(current,e,{status:'validee',codeClientFinal:result.code,departementFinal:result.department,clientId:result.clientId});
+    if (auth.currentUser !== validatingUser) return;
+    if (current?.id === request.id) {
+      Object.assign(current,e,{status:'validee',codeClientFinal:result.code,departementFinal:result.department,clientId:result.clientId});
+    }
     if(result.alreadyValidated)alert(`Cette demande a déjà été validée. Client ${result.code}.`);
     else{
       let mailSent=false;try{await sendClientConfirmation(e.email,result.code,result.department,e.societe);mailSent=true;}catch(err){console.error('Mail confirmation',err);}
       alert(`Demande validée. Client ${result.code}. ${mailSent?'Le mail de confirmation a été envoyé.':'Le mail de confirmation n’a pas pu être envoyé.'}`);
     }
-    renderPanel();
+    if (current?.id === request.id) renderPanel();
   }catch(err){console.error('Validation demande client',err);alert(`Validation impossible : ${err?.message||err}`)}
   finally{validationPending=false;if(button&&current?.status!=='validee')button.disabled=false;}
 }
 async function accountApi(url,payload){
-  const token=await auth.currentUser?.getIdToken();
-  if(!token)throw new Error('Votre session a expiré. Reconnectez-vous au CRM.');
+  const sender=auth.currentUser;
+  const token=await sender?.getIdToken();
+  if(!token || auth.currentUser!==sender)throw new Error('Votre session a expiré. Reconnectez-vous au CRM.');
   const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`},body:JSON.stringify(payload)});
   const result=await response.json().catch(()=>({}));
   if(response.status===401)throw new Error('Votre session a expiré. Reconnectez-vous au CRM.');

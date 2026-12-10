@@ -1,5 +1,6 @@
 import { db } from './firebase.js';
-import { collection,onSnapshot,query,where } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+import { watchRequestList } from './account-request-list.js';
+import { collection,query,where } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fr=(v,d=2)=>Number(v||0).toLocaleString('fr-FR',{maximumFractionDigits:d});
@@ -51,8 +52,21 @@ function openOrder(id){
 }
 
 install();
-onSnapshot(query(collection(db,'account_requests'),where('requestType','==','commande_elios')),snap=>{
-  orders=[];snap.forEach(d=>orders.push({id:d.id,...d.data()}));
-  orders.sort((a,b)=>{const aa=a.submittedAt?.toMillis?.()||0,bb=b.submittedAt?.toMillis?.()||0;return bb-aa});
-  render();
+watchRequestList({
+  list: document.getElementById('elios-orders-list'),
+  source: query(collection(db, 'account_requests'), where('requestType', '==', 'commande_elios')),
+  loadingText: 'Chargement des commandes ELIOS…',
+  errorText: 'Impossible de charger les commandes ELIOS.',
+  clear() {
+    orders = [];
+    document.getElementById('elios-order-crm-drawer').classList.remove('open');
+    document.getElementById('elios-order-sub').textContent = '';
+    document.getElementById('elios-order-detail').textContent = '';
+  },
+  render(snapshot) {
+    orders = snapshot.docs.map(d => ({...d.data(), id: d.id}));
+    const submitted = order => order.submittedAt?.toMillis?.() || 0;
+    orders.sort((a,b) => submitted(b) - submitted(a));
+    render();
+  }
 });

@@ -25,5 +25,5 @@ function styles(){if(document.getElementById('pm-enhanced-style'))return;const s
 styles();
 const panel=document.getElementById('panel-content');if(panel)new MutationObserver(()=>setTimeout(enhance,0)).observe(panel,{childList:true,subtree:true});enhance();
 
-import('./elios-order-crm.js?v=20260907-order1')
+import('./elios-order-crm.js?v=20261210-demandes1')
   .catch(err=>console.error('Erreur commandes ELIOS CRM :',err));

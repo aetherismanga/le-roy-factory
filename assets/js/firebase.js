@@ -103,7 +103,7 @@ document.addEventListener("click", e => {
   }
 }, true);
 
-import("./account-requests-nav.js?v=20261203-report-receipts").catch(err => console.error("Erreur chargement navigation demandes clients :", err));
+import("./account-requests-nav.js?v=20261210-demandes1").catch(err => console.error("Erreur chargement navigation demandes clients :", err));
 import("./crm-settings-nav.js?v=20261119-partners1").catch(err => console.error("Erreur chargement sous-menu Paramètres :", err));
 if (currentPage === "clients.html" || currentPage === "comptes-rendus.html") {
   import("./cmr-unified.js?v=20261119-partners1").catch(err => console.error("Erreur chargement CMR unifié :", err));
@@ -161,7 +161,9 @@ function initCrmMobile() {
 
   menuBtn.addEventListener("click", () => sidebar.classList.contains("mobile-open") ? closeMenu() : openMenu());
   backdrop.addEventListener("click", closeMenu);
-  sidebar.querySelectorAll("a").forEach(a => a.addEventListener("click", closeMenu));
+  sidebar.addEventListener("click", event => {
+    if (event.target.closest("a[href]")) closeMenu();
+  });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
   document.body.append(backdrop, menuBtn);
 

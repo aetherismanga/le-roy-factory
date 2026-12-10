@@ -17,6 +17,7 @@ function element(value='') {
 function script(file, globals={}) {
   let source=readFileSync(new URL('../assets/js/'+file,import.meta.url),'utf8');
   source=source.replace(/^import[\s\S]*?;\s*$/gm,'');
+  source=source.replace(/^export function /gm,'function ');
   source=source.replace(/^init\(\)\.catch[\s\S]*$/m,'');
   const context=vm.createContext({console:quiet,Date,URLSearchParams,Set,Map,Promise,Number,
     setTimeout:()=>0,clearTimeout:noop,setInterval:()=>0,clearInterval:noop,
@@ -223,13 +224,18 @@ test('navigation save keeps the full calculated tour and updates its ID without 
   assert.equal(created.length,1);assert.equal(updated.length,1);assert.equal(updated[0].ref.id,'tour-saved');assert.equal(updated[0].payload.days[0].stops[0].note,'Voir le responsable');assert.equal(Object.hasOwn(updated[0].payload,'id'),false);
 });
 
-function requestHarness({readClient,initialRequest}={}) {
+function requestHarness({readClient,initialRequest,watchList=noop,loggedIn=true}={}) {
   const fields=new Map(),data=new Map(),writes=[],alerts=[],mails=[];
-  const getElement=s=>{if(!fields.has(s))fields.set(s,element());return fields.get(s)};
+  const getElement=s=>{
+    if(!fields.has(s)){
+      const node=element();node.events=new Map();node.addEventListener=(type,fn)=>node.events.set(type,fn);fields.set(s,node);
+    }
+    return fields.get(s);
+  };
   const document={readyState:'loading',addEventListener:noop,querySelector:getElement,querySelectorAll:()=>[]};
-  const store={getItem:key=>key==='agentLoggedIn'?'true':key==='agentName'?'Jérôme':null,setItem:noop,removeItem:noop};
+  const store={getItem:key=>key==='agentLoggedIn'?(loggedIn?'true':null):key==='agentName'?'Jérôme':null,setItem:noop,removeItem:noop};
   const snapshot=(ref)=>({id:ref.id,exists:()=>data.has(ref.collection+'/'+ref.id),data:()=>data.get(ref.collection+'/'+ref.id)});
-  const {context,run}=script('demandes-clients.js',{document,localStorage:store,db:{},collection:(_db,name)=>({name}),doc:(_db,collection,id)=>({collection,id}),query:()=>({}),where:()=>({}),limit:()=>({}),onSnapshot:noop,
+  const {context,run}=script('demandes-clients.js',{document,watchRequestList:watchList,localStorage:store,db:{},collection:(_db,name)=>({name}),doc:(_db,collection,id)=>({collection,id}),query:()=>({}),where:()=>({}),limit:()=>({}),onSnapshot:noop,
     getDoc:readClient|| (async ref=>snapshot(ref)),getDocs:async()=>({empty:true,docs:[]}),partnerOpeningEmail:()=>'',serverTimestamp:()=>42,alert:message=>alerts.push(message),
     fetch:async(_url,options)=>{mails.push(JSON.parse(options.body));return {ok:true,json:async()=>({success:true})}},
     runTransaction:async(_db,callback)=>{
@@ -243,6 +249,90 @@ function requestHarness({readClient,initialRequest}={}) {
   if(initialRequest){context.request=initialRequest;run('current=request;currentClient=null;');data.set('account_requests/'+initialRequest.id,{...initialRequest});}
   return {fields,data,writes,alerts,mails,context,run};
 }
+test('requests wait for the verified Firebase session, keep the error during filtering, and retry',async()=>{
+  const auth={currentUser:null}, subscriptions=[], pending=deferred();
+  let onUser;
+  const document={createElement:()=>({...element(),setAttribute:noop})};
+  const {run:helper}=script('account-request-list.js',{
+    auth,document,getAgentProfile:()=>null,verifiedAgentProfile:()=>pending.promise,
+    onAuthStateChanged:(_auth,callback)=>{onUser=callback},
+    onSnapshot:(source,next,error)=>{
+      const item={source,next,error,closed:false};subscriptions.push(item);
+      return ()=>{item.closed=true};
+    }
+  });
+  const watch=helper('watchRequestList');
+  // No local agent flag is present when Firebase begins restoring the mobile session.
+  const h=requestHarness({loggedIn:false,watchList:watch});
+  const list=h.fields.get('#requests-list');
+  list.replaceChildren=(message,button)=>{list.message=message;list.retry=button};
+  assert.match(list.textContent,/Chargement/);
+  const user={uid:'agent'};
+  auth.currentUser=user;
+  const restoring=onUser(user);
+  assert.equal(subscriptions.length,0);
+  pending.resolve({uid:'agent'});await restoring;
+  assert.equal(subscriptions.length,1);assert.equal(subscriptions[0].source.name,'account_requests');
+  subscriptions[0].error(new Error('unavailable'));
+  assert.equal(list.dataset.state,'error');assert.match(list.message.textContent,/Impossible de charger/);
+  assert.equal(list.retry.textContent,'Réessayer');
+  // Invoke the same change callback that a tap on the filter would trigger.
+  const onFilter=h.fields.get('#status-filter').events.get('change');
+  onFilter();assert.equal(list.dataset.state,'error');assert.equal(list.innerHTML,'');
+  await list.retry.onclick();
+  assert.equal(subscriptions.length,2);assert.equal(subscriptions[0].closed,true);
+  assert.equal(list.dataset.state,'loading');
+  const snapshot={docs:[{id:'one',data:()=>({societe:'Magasin test'})}]};
+  subscriptions[1].next(snapshot);
+  assert.match(list.innerHTML,/Magasin test/);assert.equal(list.dataset.state,'ready');
+  h.fields.get('#status-filter').value='validee';
+  onFilter();assert.match(list.innerHTML,/Aucune demande/);
+  auth.currentUser=null;await onUser(null);
+  assert.equal(subscriptions[1].closed,true);assert.equal(h.run('requests.length'),0);
+  subscriptions[1].next(snapshot);assert.equal(h.run('requests.length'),0);
+});
+
+test('ELIOS orders use the same guarded list and clear open details when the agent changes',()=>{
+  const elements=new Map();
+  const byId=id=>{
+    if(!elements.has(id))elements.set(id,element());
+    return elements.get(id);
+  };
+  let subscription;
+  const {run}=script('elios-order-crm.js',{
+    db:{},document:{getElementById:byId},watchRequestList:options=>{subscription=options},
+    collection:(_db,name)=>name,where:(field,op,value)=>[field,op,value],
+    query:(name,filter)=>({name,filter})
+  });
+  assert.equal(subscription.source.name,'account_requests');
+  assert.deepEqual(subscription.source.filter,['requestType','==','commande_elios']);
+  subscription.render({docs:[{id:'one',data:()=>({societe:'Client commande'})}]});
+  assert.match(byId('elios-orders-list').innerHTML,/Client commande/);
+  run("openOrder('one')");
+  assert.match(byId('elios-order-detail').innerHTML,/Client commande/);
+  let closed=false;
+  byId('elios-order-crm-drawer').classList.remove=()=>{closed=true};
+  subscription.clear();
+  assert.equal(closed,true);assert.equal(run('orders.length'),0);
+  assert.equal(byId('elios-order-detail').textContent,'');
+});
+
+test('a late authentication result never starts a listener for a previous agent',async()=>{
+  const previous={uid:'previous'},active={uid:'active'},pending=deferred(),listeners=[];
+  const auth={currentUser:previous},list=element();
+  let onUser;
+  const {run}=script('account-request-list.js',{
+    auth,list,getAgentProfile:user=>user===active?active:null,verifiedAgentProfile:()=>pending.promise,
+    onAuthStateChanged:(_auth,callback)=>{onUser=callback},
+    onSnapshot:()=>{listeners.push(auth.currentUser);return noop}
+  });
+  run("watchRequestList({list,loadingText:'Chargement',clear:()=>{}})");
+  const old=onUser(previous);
+  auth.currentUser=active;await onUser(active);
+  pending.resolve(previous);await old;
+  assert.deepEqual(listeners,[active]);
+});
+
 test('client request validation atomically creates one client and its status, and is idempotent on stale retry',async()=>{
   const initialRequest={id:'req-A',requestType:'ouverture',status:'attente',partenaires:[],attachments:[{role:'rib',filename:'rib.pdf'},{role:'kbis',filename:'kbis.pdf'}]};
   const h=requestHarness({initialRequest});h.data.set('crm_meta/client_codes',{lastNumber:31});
@@ -251,6 +341,18 @@ test('client request validation atomically creates one client and its status, an
   // Simulate a second browser that still has the old status but sees committed data.
   h.run(`current={...request,status:'attente'};`);await h.run('validateRequest()');
   assert.equal(h.writes.length,3);assert.equal(h.mails.length,1);assert.equal([...h.data.keys()].filter(key=>key.startsWith('clients/')).length,1);assert.match(h.alerts.at(-1),/déjà été validée/);
+});
+test('a committed validation confirms once for its original agent even after closing the detail',async()=>{
+  for (const switchAgent of [false,true]) {
+    const initialRequest={id:'req-A',requestType:'ouverture',attachments:[{role:'rib'},{role:'kbis'}]};
+    const h=requestHarness({initialRequest});
+    const save=h.run('validateRequest()');
+    h.run('current=null;currentClient=null;');
+    if (switchAgent) h.context.auth.currentUser={getIdToken:async()=>'other-agent'};
+    await save;
+    assert.equal(h.data.get('account_requests/req-A').status,'validee');
+    assert.equal(h.mails.length,switchAgent?0:1);
+  }
 });
 test('opening two client requests cannot show the stale first client after the second opens',async()=>{
   const a=deferred(),b=deferred();
