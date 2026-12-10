@@ -1,5 +1,5 @@
 @media (max-width:900px){
-  body.lrf-premium-v2 .hero-video-section.lrf-home-light-mode .hero-content > p{
+  html:is([data-lrf-home-mode="light"],[data-lrf-home-mode="christmas"]) body.lrf-premium-v2 .hero-video-section .hero-content > p{
     width:calc(100% - 34px)!important;
     max-width:620px!important;
     margin:0 auto 1.05rem!important;

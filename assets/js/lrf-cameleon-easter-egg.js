@@ -3,107 +3,90 @@
   if (window.__LRF_CAMELEON_VIDEO_EASTER__) return;
   window.__LRF_CAMELEON_VIDEO_EASTER__ = true;
 
-  const isDesktop = () => window.innerWidth >= 1000 && !window.matchMedia('(pointer: coarse)').matches;
-  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let running = false;
+  const sources = {
+    logo: new URL('../img/cameleon-noel-logo.webp', document.currentScript.src).href,
+    screen: new URL('../img/cameleon-noel-screen.webp', document.currentScript.src).href
+  };
+  const wideScreen = window.matchMedia('(min-width: 1000px)');
+  const coarsePointer = window.matchMedia('(pointer: coarse)');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const logoEnabled = () => wideScreen.matches && !coarsePointer.matches && !reducedMotion.matches;
 
-  function installStyle() {
-    if (document.getElementById('lrf-cameleon-video-style')) return;
-    const style = document.createElement('style');
-    style.id = 'lrf-cameleon-video-style';
-    style.textContent = `
-      #lrf-cameleon-video-stage{
-        position:fixed; inset:0; z-index:2147483000; pointer-events:none;
-        overflow:hidden; background:transparent!important;
-      }
-      #lrf-cameleon-video-stage video{
-        position:absolute; left:0; bottom:-9vh;
-        width:100vw; height:auto; max-width:none;
-        display:block; background:transparent!important;
-        object-fit:contain; object-position:center bottom;
-      }
-      @media(max-width:999px),(pointer:coarse){
-        #lrf-cameleon-video-stage{display:none!important}
-      }
-      @media(prefers-reduced-motion:reduce){
-        #lrf-cameleon-video-stage{display:none!important}
-      }
-    `;
-    document.head.appendChild(style);
-  }
+  function playCameleon(scene = 'logo') {
+    if (!sources[scene] || !wideScreen.matches || reducedMotion.matches ||
+        (scene === 'logo' && coarsePointer.matches) || window.__LRF_CAMELEON_ANY_RUNNING__) return;
 
-  function playAnimation() {
-    if (running || window.__LRF_CAMELEON_ANY_RUNNING__ || !isDesktop() || reduceMotion()) return;
     window.__LRF_CAMELEON_ANY_RUNNING__ = true;
-    running = true;
-    installStyle();
-
     const stage = document.createElement('div');
     stage.id = 'lrf-cameleon-video-stage';
-    stage.setAttribute('aria-hidden','true');
+    stage.setAttribute('aria-hidden', 'true');
+    stage.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2147483000';
 
-    const video = document.createElement('video');
-    video.src = 'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/videos/cameleon-site-alpha-v2.webm?v=20260918-alpha2';
-    video.muted = true;
-    video.playsInline = true;
-    video.preload = 'metadata';
-    video.disablePictureInPicture = true;
-    video.setAttribute('playsinline','');
-    video.setAttribute('webkit-playsinline','');
-    stage.appendChild(video);
+    const image = new Image();
+    image.alt = '';
+    image.draggable = false;
+    image.style.cssText = 'position:absolute;left:0;display:block;width:100vw;height:auto;max-width:none;opacity:1';
+    image.style.bottom = scene === 'screen' ? '-20vh' : '-9vh';
+    stage.appendChild(image);
     document.body.appendChild(stage);
 
-    const cleanup = () => {
+    // Both WebP sequences are single-play animations lasting ten seconds.
+    let timer = window.setTimeout(cleanup, 30000);
+    function cleanup() {
       if (!stage.isConnected) return;
-      try { video.pause(); } catch (_) {}
+      clearTimeout(timer);
       stage.remove();
-      running = false;
       window.__LRF_CAMELEON_ANY_RUNNING__ = false;
-    };
-
-    video.addEventListener('ended', cleanup, {once:true});
-    video.addEventListener('error', cleanup, {once:true});
-    video.play().catch(cleanup);
-    setTimeout(cleanup, 13000);
+      window.removeEventListener('pagehide', cleanup);
+      wideScreen.removeEventListener('change', cleanup);
+      reducedMotion.removeEventListener('change', cleanup);
+    }
+    image.addEventListener('load', () => {
+      if (!stage.isConnected) return;
+      clearTimeout(timer);
+      timer = window.setTimeout(cleanup, 10000);
+    }, { once: true });
+    image.addEventListener('error', cleanup, { once: true });
+    window.addEventListener('pagehide', cleanup, { once: true });
+    wideScreen.addEventListener('change', cleanup);
+    reducedMotion.addEventListener('change', cleanup);
+    image.src = sources[scene];
   }
+  window.lrfPlayChristmasChameleon = playCameleon;
 
-  function bind() {
-    if (!isDesktop()) return;
-    const logoLink = document.querySelector('header .logo');
-    if (!logoLink || logoLink.dataset.lrfCameleonVideoBound) return;
-    logoLink.dataset.lrfCameleonVideoBound = '1';
-    logoLink.style.cursor = 'pointer';
-
-    let clicks = 0;
+  function bindLogo() {
+    const logo = document.querySelector('header .logo');
+    if (!logo || logo.dataset.lrfCameleonVideoBound) return;
+    logo.dataset.lrfCameleonVideoBound = '1';
     let timer = 0;
-    logoLink.addEventListener('click', event => {
-      if (!isDesktop()) return;
-      clicks += 1;
-      clearTimeout(timer);
+    logo.addEventListener('click', event => {
+      if (!logoEnabled() || event.detail === 0 || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       event.stopPropagation();
-
-      if (clicks >= 2) {
-        clicks = 0;
-        playAnimation();
-        return;
+      if (timer) {
+        clearTimeout(timer);
+        timer = 0;
+        playCameleon();
+      } else {
+        timer = window.setTimeout(() => {
+          timer = 0;
+          location.assign(logo.href);
+        }, 320);
       }
-      timer = setTimeout(() => {
-        clicks = 0;
-        location.href = logoLink.href || 'index.html';
-      }, 320);
     }, true);
-
-    logoLink.addEventListener('dblclick', event => {
-      if (!isDesktop()) return;
+    logo.addEventListener('dblclick', event => {
+      if (!logoEnabled()) return;
       event.preventDefault();
       event.stopPropagation();
-      clicks = 0;
       clearTimeout(timer);
-      playAnimation();
+      timer = 0;
+      playCameleon();
     }, true);
   }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, {once:true});
-  else bind();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindLogo, { once: true });
+  } else {
+    bindLogo();
+  }
 })();

@@ -25,17 +25,63 @@ test('theme hydration reuses a matching head stylesheet even without its legacy 
  const source=read('assets/js/premium-public-theme.js');const definition=source.slice(source.indexOf('  const addStylesheet ='),source.indexOf("  addStylesheet('lrf-premium-v2-css'"));const fixture=dom(['assets/css/lrf-premium-v2.css?v=previous']);vm.runInNewContext(definition+"addStylesheet('lrf-premium-v2-css','assets/css/lrf-premium-v2.css?v=current');",{...fixture,URL,location:{href:'https://leroyfactory.fr/contact.html'}});assert.equal(fixture.appended.length,0);assert.equal(fixture.links[0].id,'lrf-premium-v2-css');
 });
 
-test('the saved home screen mode is chosen synchronously before any home content is parsed',()=>{
- const source=read('index.html');const script=source.match(/<script id="lrf-home-first-paint">([\s\S]*?)<\/script>/)?.[1];assert.ok(script);assert.ok(source.indexOf('lrf-home-first-paint')<source.indexOf('<body'));
- for(const [saved,expected] of [['dark','dark'],['light','light'],['invalid','light'],[null,'light']]){const document={documentElement:{dataset:{}}};vm.runInNewContext(script,{document,localStorage:{getItem:()=>saved}});assert.equal(document.documentElement.dataset.lrfHomeMode,expected);}
- const blocked={documentElement:{dataset:{}}};vm.runInNewContext(script,{document:blocked,localStorage:{getItem(){throw Error('blocked')}}});assert.equal(blocked.documentElement.dataset.lrfHomeMode,'light');
- assert.match(source,/<style id="lrf-home-bg-controller-style">/);assert.match(source,/data-lrf-home-mode="dark"[\s\S]*home-desktop-dark\.webp/);assert.match(source,/data-lrf-home-mode="dark"[\s\S]*home-mobile-dark\.webp/);assert.match(source,/data-lrf-home-mode="light"[\s\S]*brand-wordmark-wine\.svg/);assert.match(source,/data-lrf-home-mode="dark"[\s\S]*brand-wordmark-gold\.svg/);assert.doesNotMatch(source,/<img class="hero-logo"[^>]*logo03lrf\.png/);
+test('the saved home screen mode or monthly default is chosen before first paint', () => {
+  const page = read('index.html');
+  const script = page.match(/<script id="lrf-home-first-paint">([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(script);
+  assert.ok(page.indexOf('lrf-home-first-paint') < page.indexOf('<body'));
+  for (const [month, defaultMode] of [[11, 'christmas'], [0, 'light'], [10, 'light']]) {
+    const Clock = class { getMonth() { return month; } };
+    for (const saved of ['christmas', 'dark', 'light', null, 'invalid', 'storage blocked']) {
+      const document = { documentElement: { dataset: {} } };
+      const localStorage = { getItem() { if (saved === 'storage blocked') throw Error('blocked'); return saved; } };
+      vm.runInNewContext(script, { document, localStorage, Date: Clock });
+      const expected = ['christmas', 'light', 'dark'].includes(saved) ? saved : defaultMode;
+      assert.equal(document.documentElement.dataset.lrfHomeMode, expected);
+      assert.equal(document.documentElement.dataset.lrfDefaultHomeMode, defaultMode);
+    }
+  }
+  for (const asset of ['sapin-faience-pc.webp', 'sapin-faience-mobile.webp', 'home-desktop-dark.webp',
+    'home-mobile-dark.webp', 'bathroom-wide-light.webp', 'home-mobile-light.webp',
+    'brand-wordmark-wine.svg', 'brand-wordmark-gold.svg']) assert.ok(page.includes(asset), asset);
+  assert.doesNotMatch(page, /<img class="hero-logo"[^>]*logo03lrf\.png/);
 });
-test('home preference changes synchronize the initial CSS state before applying image styles',()=>{
- const source=read('assets/js/home-background-switcher.js');const definition=source.slice(source.indexOf('  const applyBackground = () => {'),source.indexOf('  let cameoRunning'));
- const changes=[];const document={documentElement:{dataset:{}}};const hero={classList:{toggle(){}},style:{setProperty(name){changes.push([name,document.documentElement.dataset.lrfHomeMode]);}}};
- vm.runInNewContext(definition+'applyBackground();',{document,hero,mode:'dark',media:{matches:false},IMAGES:{desktopDark:'dark.webp'},overlay:null,modeToggle:null,syncLogo(){}});assert.equal(document.documentElement.dataset.lrfHomeMode,'dark');assert.ok(changes.length>0);assert.ok(changes.every(([,mode])=>mode==='dark'));
- assert.doesNotMatch(read('assets/js/premium-public-theme.js'),/heroLogo\.src\s*=/);
+
+test('both home controls cycle the three wallpapers and preserve an explicit choice', () => {
+  const source = read('assets/js/home-background-switcher.js');
+  const root = { dataset: { lrfHomeMode: 'christmas', lrfDefaultHomeMode: 'light' } };
+  const makeButton = () => ({
+    addEventListener(type, handler) { this[type] = handler; },
+    setAttribute(name, value) { this[name] = value; }
+  });
+  const controls = [makeButton(), makeButton()];
+  const hero = { querySelectorAll: () => controls, querySelector: () => null, classList: { toggle() {} } };
+  const storage = new Map();
+  const events = {};
+  const cameos = [];
+  const window = {
+    innerWidth: 1400,
+    matchMedia: () => ({ matches: false }),
+    lrfPlayChristmasChameleon: (origin) => cameos.push(origin),
+    addEventListener(type, handler) { events[type] = handler; }
+  };
+  vm.runInNewContext(source, {
+    document: { documentElement: root, querySelector: () => hero }, window,
+    localStorage: { setItem(key, value) { storage.set(key, value); } }
+  });
+  assert.equal(storage.size, 0, 'loading the page keeps the seasonal default automatic');
+  for (const [i, mode] of ['light', 'dark', 'christmas'].entries()) {
+    controls[i % 2].click();
+    assert.equal(root.dataset.lrfHomeMode, mode);
+    assert.equal(storage.get('lrf-home-screen-mode'), mode);
+    assert.equal(controls[0]['aria-label'], controls[1]['aria-label']);
+  }
+  assert.deepEqual(cameos, ['screen']);
+  events.storage({ key: 'lrf-home-screen-mode', newValue: 'dark' });
+  assert.equal(root.dataset.lrfHomeMode, 'dark');
+  events.storage({ key: null, newValue: null });
+  assert.equal(root.dataset.lrfHomeMode, 'light', 'clearing preferences restores the seasonal default');
+  assert.doesNotMatch(read('assets/js/premium-public-theme.js'), /heroLogo\.src\s*=/);
 });
 
 test('the home hero, news rail and mobile promotion row are parsed with their final controls',()=>{
