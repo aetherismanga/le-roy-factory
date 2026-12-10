@@ -11,6 +11,7 @@ const origin = 'https://crm-turnover.invalid';
 const sdkOrigin = 'https://www.gstatic.com';
 const fixtureId = 'turnover-demo-azur';
 const zeroId = 'turnover-demo-zero';
+const historicalId = 'turnover-demo-historical';
 const missingId = 'turnover-demo-missing';
 const eliosCode = '997901';
 const viewCode = '0097901';
@@ -19,7 +20,8 @@ const amount = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EU
 const clients = [
   { id: fixtureId, type: 'client', societe: 'Négoce test Azur', codePostal: '13090', ville: 'Aix-en-Provence',
     codeClient: 'LRF-97901', codeElios: eliosCode, partenaires: ['elios-ceramica', 'view-ceramica', 'randal-pro', 'bilt'],
-    codesPartenaires: { 'elios-ceramica': eliosCode, 'view-ceramica': viewCode, 'randal-pro': randalCode } },
+    codesPartenaires: { 'elios-ceramica': eliosCode, 'view-ceramica': viewCode, 'randal-pro': randalCode, 'reviglass': 'TEST-REV-01' } },
+  { id: historicalId, type:'client', societe:'Négoce test Archive', codeClient:'LRF-97904', codesPartenaires:{reviglass:'TEST-REV-02'} },
   { id: zeroId, type: 'client', societe: 'Carrelages test montant nul', codeClient: 'LRF-97902', codeElios: '997902', partenaires: ['elios-ceramica'] },
   { id: missingId, type: 'client', societe: 'Carrelages test sans arrêté', codeClient: 'LRF-97903', codeElios: '997903', partenaires: ['elios-ceramica'] }
 ];
@@ -31,7 +33,16 @@ const sales = {
     { elios: '997902', name: clients[1].societe, ca2026: 0, ca2025: 75 }
   ]
 };
+const viewSales = {
+  schema: 1, dateFrom:'2026-01-01', dateTo:'2026-11-30', previousDateTo:'2025-11-30',
+  totalCurrent:1080, totalPrevious:600,
+  rows:[{factory:viewCode, name:clients[0].societe, ca2026:1080, ca2025:600}]
+};
 const stats = new Map([
+  ['statistiques-mi-juin-2025-data.js', ['MI_JUIN_2025_STATS', {
+    reviglass: [{factory:'TEST-REV-01',name:clients[0].societe,ca2025:45,ca2024:39},
+      {factory:'TEST-REV-02',name:clients[1].societe,ca2025:99,ca2024:32}]
+  }]],
   ['statistiques-view-data.js', ['VIEW_STATS_CLIENTS_2026_08', [
     { factory: viewCode, name: clients[0].societe, ca2026: 900, ca2025: 515 }
   ]]],
@@ -81,9 +92,9 @@ const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascrip
 
 async function openFixture(browser, options, { verified = true } = {}) {
   const context = await browser.newContext({ ...options, serviceWorkers: 'block' });
-  await context.addInitScript(({ verified, clients, sales }) => {
+  await context.addInitScript(({ verified, clients, sales, viewSales }) => {
     const fixture = window.__crmTurnoverFixture = {
-      clients, documents: { 'parametres/statistiques-elios': sales }, reads: [], writes: 0,
+      clients, documents: { 'parametres/statistiques-elios': sales, 'parametres/statistiques-view-2026': viewSales }, reads: [], writes: 0,
       authListeners: new Set(), verificationCount: 0
     };
     fixture.user = {
@@ -100,7 +111,7 @@ async function openFixture(browser, options, { verified = true } = {}) {
       fixture.user = null;
       for (const listener of fixture.authListeners) listener(null);
     };
-  }, { verified, clients, sales });
+  }, { verified, clients, sales, viewSales });
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
     const script = body => route.fulfill({ contentType: 'text/javascript', body, headers: { 'Access-Control-Allow-Origin': origin } });
@@ -166,26 +177,36 @@ async function checkVerified(browser, options, name) {
     await total.click();
     await expect(total).toHaveAttribute('aria-pressed', 'true');
     await expect(detail).toContainText(/25\/10\/2026/);
-    await expect(detail).toContainText(/2 usines sur 3/);
+    await expect(detail).toContainText(/2 usines sur 4/);
     await expect(detail).toContainText('Hors total de cette période');
     await expect(factories).toBeVisible();
     const selectable = await factories.locator('option:not(:disabled)').allTextContents();
     assert(!selectable.some(label => /bilt/i.test(label)), 'A permitted factory without a report cannot appear as a turnover scope');
+    await expect(factories.getByRole('option', {name:'Elios',exact:true})).toHaveCount(1);
+    const historical = factories.getByRole('option', {name:/reviglass/i});
+    await factories.selectOption(await historical.getAttribute('value'));
+    await expect(detail).toContainText(amount.format(45));
+    await expect(detail).toContainText(/15\/06\/2025/);
+    await expect(detail).toContainText('Historique');
     const factory = factories.getByRole('option', { name: /view/i });
     await factories.selectOption(await factory.getAttribute('value'));
-    await expect(detail).toContainText(amount.format(900));
-    await expect(detail).toContainText(/31\/08\/2026/);
+    await expect(detail).toContainText(amount.format(1080));
+    await expect(detail).toContainText(/30\/11\/2026/);
     const randal = factories.getByRole('option', { name: /randal/i });
     await factories.selectOption(await randal.getAttribute('value'));
     await expect(detail).toContainText(amount.format(300.66));
     await expect(detail).toContainText(/25\/10\/2026/);
+    await openClient(page, historicalId);
+    await expect(factories).toHaveValue('reviglass');
+    await expect(elios).toBeHidden();
+    await expect(detail).toContainText(amount.format(99));
     await openClient(page, zeroId);
     await expect(elios).toHaveAttribute('aria-pressed', 'true');
     await expect(elios).toContainText(amount.format(0));
-    await expect(factories).toBeHidden();
+    await expect(factories).toHaveValue('elios-ceramica');
     await openClient(page, missingId);
-    await expect(elios).toHaveAttribute('aria-pressed', 'true');
-    await expect(elios).toContainText('Non disponible');
+    await expect(factories).toBeHidden();
+    await expect(detail).toContainText('Aucun chiffre d’affaires disponible');
     await expect(slot).not.toContainText(amount.format(0));
     await expect(slot).not.toContainText(amount.format(1200.34));
     await page.evaluate(() => window.__crmTurnoverFixture.signOut());

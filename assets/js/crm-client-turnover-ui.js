@@ -27,16 +27,16 @@ function metric(label,amount,note){
 
 export function mountClientTurnover(host){
   host.innerHTML=`<h3 id="client-turnover-title" class="client-elios-sales-title">Chiffre d’affaires</h3>
-    <div class="client-turnover-scopes" role="group" aria-label="Chiffre d’affaires par périmètre">
+    <div class="client-turnover-scopes" role="group" aria-label="Raccourcis du chiffre d’affaires">
       <button type="button" data-turnover-scope="elios" aria-controls="client-turnover-detail" aria-pressed="true"><span>Elios</span><strong></strong></button>
-      <button type="button" data-turnover-scope="total" aria-controls="client-turnover-detail" aria-pressed="false"><span>Total général</span><strong></strong><small hidden></small></button>
+      <button type="button" data-turnover-scope="total" aria-controls="client-turnover-detail" aria-pressed="false"><span>Total des relevés</span><strong></strong><small hidden></small></button>
     </div>
-    <label class="client-turnover-factory" hidden>Autres usines <select id="client-turnover-factory" aria-controls="client-turnover-detail"></select></label>
+    <label class="client-turnover-factory" hidden>Fournisseur <select id="client-turnover-factory" aria-controls="client-turnover-detail"></select></label>
     <div id="client-turnover-detail" class="client-turnover-detail" role="region" aria-label="Détail du chiffre d’affaires"></div>`;
   host.setAttribute('aria-labelledby','client-turnover-title');
   const elios=host.querySelector('[data-turnover-scope=elios]'),overall=host.querySelector('[data-turnover-scope=total]');
   const select=host.querySelector('select'),detail=host.querySelector('#client-turnover-detail');
-  let currentId='',scope=eliosId,sources=[],total=null,loading=false,failed=false;
+  let currentId='',scope='',sources=[],total=null,loading=false,failed=false;
 
   function renderPeriod(text){
     const note=element('p','client-turnover-period',text);
@@ -44,12 +44,11 @@ export function mountClientTurnover(host){
   }
   function renderSource(source){
     if(!hasAmount(source?.amount)){
-      renderPeriod(source?.status==='unavailable'?'Le relevé Elios est indisponible.':'Aucun montant Elios associé à cette fiche.');
+      renderPeriod('Aucun chiffre d’affaires disponible pour cette fiche.');
       return;
     }
-    const period=periodFor(source),note=[period,source.complete===false?'Arrêté partiel':''].filter(Boolean).join(' · ');
-    if(source.id===eliosId){if(note)renderPeriod(note);}
-    else detail.append(metric(source.label,source.amount,note));
+    const period=periodFor(source),note=[period,source.dateTo && source.dateTo.slice(0,4)!==String(new Date().getFullYear())?'Historique':'',source.complete===false?'Relevé incomplet':''].filter(Boolean).join(' · ');
+    detail.append(metric(source.label,source.amount,note));
     if(!source.accounts?.length&&!hasAmount(source.previous))return;
     const accounts=element('details','client-turnover-accounts');
     accounts.append(element('summary','',source.accounts?.length>1?'Comptes usine et historique':'Compte usine et historique'));
@@ -88,7 +87,7 @@ export function mountClientTurnover(host){
   function showScope(){
     elios.setAttribute('aria-pressed',String(scope===eliosId));
     overall.setAttribute('aria-pressed',String(scope==='total'));
-    select.value=scope!==eliosId&&scope!=='total'?scope:'';
+    select.value=scope;
     detail.replaceChildren();
     if(loading){renderPeriod('Chargement du chiffre d’affaires…');return;}
     if(failed){renderPeriod('Le chiffre d’affaires est momentanément indisponible.');return;}
@@ -97,7 +96,7 @@ export function mountClientTurnover(host){
   }
   function update({clientId='',data=[],aggregate=null,pending=false,unavailable=false}={}){
     host.hidden=!clientId;
-    if(clientId!==currentId){currentId=clientId;scope=eliosId;}
+    if(clientId!==currentId){currentId=clientId;scope='';}
     sources=clientId?data.map(displaySource):[];total=clientId?aggregate:null;loading=clientId&&pending;failed=clientId&&unavailable;
     elios.querySelector('strong').textContent=loading?'…':salesEuro(sources.find(source=>source.id===eliosId)?.amount);
     overall.querySelector('strong').textContent=loading?'…':salesEuro(total?.amount);
@@ -105,14 +104,17 @@ export function mountClientTurnover(host){
     coverage.textContent=[total?.complete===false?'Sous-total':'',salesDate(total?.dateTo)].filter(Boolean).join(' · ');
     coverage.hidden=!hasAmount(total?.amount);
     if(!clientId){select.replaceChildren();select.parentElement.hidden=true;detail.replaceChildren();return;}
-    const other=sources.filter(source=>source.id!==eliosId&&hasAmount(source.amount));
-    select.replaceChildren(new Option('Choisir une usine',''),...other.map(source=>new Option(source.label,source.id)));
-    select.parentElement.hidden=!other.length;
-    if(scope!==eliosId&&scope!=='total'&&!other.some(source=>source.id===scope))scope=eliosId;
+    const reported=sources.filter(source=>hasAmount(source.amount));
+    select.replaceChildren(...reported.map(source=>new Option(source.label,source.id)),
+      ...(hasAmount(total?.amount)?[new Option('Total des relevés','total')]:[]));
+    select.parentElement.hidden=loading||failed||!reported.length;
+    elios.hidden=!reported.some(source=>source.id===eliosId);
+    overall.hidden=!hasAmount(total?.amount);
+    if(!Array.from(select.options).some(option=>option.value===scope))scope=reported[0]?.id||'';
     showScope();
   }
   elios.onclick=()=>{scope=eliosId;showScope();};
   overall.onclick=()=>{scope='total';showScope();};
-  select.onchange=()=>{scope=select.value||eliosId;showScope();};
+  select.onchange=()=>{scope=select.value;showScope();};
   return {update};
 }

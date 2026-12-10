@@ -14,7 +14,7 @@ const VIEW = 'view-ceramica';
 const RANDAL = 'randal-pro';
 const FACTORIES = [[VIEW, 'View'], [RANDAL, 'Randal'], ['reviglass', 'Reviglass'],
   ['floor-italia', 'Floor Italia'], ['petracers', 'Petracer’s'], ['pecchioli-firenze', 'Pecchioli Firenze'],
-  ['propamsa', 'Propamsa'], ['biopietra', 'Biopietra']];
+  ['cermed', 'Cermed'], ['propamsa', 'Propamsa'], ['biopietra', 'Biopietra']];
 const LEGAL = new Set(['sa', 'sas', 'sasu', 'sarl', 'eurl', 'sci', 'snc']);
 const GENERIC = new Set(['carrelage', 'carrelages', 'carreau', 'carreaux', 'materiaux', 'ceramique', 'design', 'concept', 'outlet']);
 const amountOrNull = value => typeof value === 'number' && Number.isFinite(value) ? value : null;

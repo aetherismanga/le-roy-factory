@@ -337,7 +337,7 @@
     import { loadViewSales } from "./assets/js/view-crm-sales.js";
     import { loadEliosCrmRevenue } from "./assets/js/elios-crm-revenue.js?v=20261203-client-ca";
     import { eliosClientMetric, eliosLinkedSearch, eliosUnmatchedSearch } from "./assets/js/elios-crm-revenue-ui.js?v=20261126-elios-search2";
-    import { mountClientTurnover } from "./assets/js/crm-client-turnover-ui.js?v=20261203-client-ca";
+    import { mountClientTurnover } from "./assets/js/crm-client-turnover-ui.js?v=20261210-fournisseurs";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
     import { collection, doc, setDoc, getDocs, runTransaction, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
@@ -552,7 +552,7 @@
           ? clientsData.find(item => item.id === id) : null;
         if (!client) { clientTurnover.update(); return; }
         if (!turnoverData && !turnoverError) {
-          turnoverLoading ??= import('./assets/js/crm-client-turnover-data.mjs?v=20261210-view')
+          turnoverLoading ??= import('./assets/js/crm-client-turnover-data.mjs?v=20261210-fournisseurs')
             .then(module => { turnoverData = module; })
             .catch(error => { turnoverError = true; console.warn('Chargement des relevés par usine',error); })
             .finally(renderClientRevenue);
