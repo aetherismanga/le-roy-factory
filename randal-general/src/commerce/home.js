@@ -63,7 +63,18 @@ async function updatePreview(p){lastPreviewProject=p;const ticket=++previewTurn,
 }
 function attachPreview(){const on=view==='quote'||view==='wizard'&&step>0,shell=$('#preview-shell');shell.hidden=!on;$('#live-estimate').hidden=!(view==='wizard'&&step>0);if(!on){preview?.setActive(false);return;}const parent=view==='quote'?$('#quote-layout'):$('#wizard-body');if(shell.parentElement!==parent)parent.prepend(shell);const p=currentComposition();if(p){updatePreview(p);if(view==='wizard')renderLiveQuote();commercialChanged();}}
 function error(message,target='#form-status'){const element=$(target);if(element)element.textContent=message;}
-function persistDraft(){localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));localStorage.setItem(FLOW_KEY,JSON.stringify({view:'wizard',step}));}
+function reportDraftSaveError(cause){
+ const message=['QuotaExceededError','SecurityError'].includes(cause?.name)
+  ? 'Le stockage est indisponible. Gardez cette page ouverte.'
+  : cause?.message||'L’enregistrement du brouillon a échoué.';
+ error(message);
+}
+function persistDraft(){
+ try{
+  localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));
+  localStorage.setItem(FLOW_KEY,JSON.stringify({view:'wizard',step}));
+ }catch(cause){reportDraftSaveError(cause);}
+}
 function image(url,alt){return `<img src="${esc(url)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;}
 // Viewport crops only: keep the official files intact and exclude their old
 // embedded dimension drawings, bevel insets and fragments of neighbouring rows.
@@ -84,11 +95,11 @@ function switchView(next,nextStep=step,{history=true,replace=false}={}){
  if(view==='quote'&&!project){try{project=checkedProject(read(QUOTE_KEY)||read(CURRENT_KEY));projectTitle=project.title||projectTitle;quoteMode=read(QUOTE_CONTEXT,{mode:'scene'}).mode;}catch{view='home';}}
  document.body.dataset.view=view;dispatchEvent(new Event('lrf-project-activated'));document.body.dataset.step=String(step);$('#landing').hidden=view!=='home';$('#wizard-panel').hidden=view!=='wizard';$('#quote-panel').hidden=view!=='quote';$('#general-collections').hidden=view!=='collections';$('#app-main').scrollTop=0;$('#return-home').hidden=view==='home';$('#beta-label').hidden=false;$('#open-3d').hidden=view!=='quote';
  if(history)updateURL(view,step,replace);
- if(view==='wizard'){try{persistDraft();}catch{error('Le stockage est indisponible. Gardez cette page ouverte.');}renderWizard();}
+ if(view==='wizard'){renderWizard();persistDraft();}
  if(view==='quote'){renderQuote();$('#quote-heading').focus({preventScroll:true});}if(view==='home'||view==='collections')attachPreview();
 }
 function patchDraft(patch){
- try{draft=updateDraft(draft,patch);project=null;persistDraft();renderWizard();error('');}catch(e){error(e.message);}
+ try{draft=updateDraft(draft,patch);project=null;renderWizard();persistDraft();}catch(e){error(e.message);}
 }
 const modelThumbnailCache=new Map();
 async function renderModelCards(){
@@ -237,8 +248,11 @@ $('#project-import').onchange=e=>{projectWorkspace.importFile(e.target.files?.[0
 $('#prepare-order').onclick=()=>projectWorkspace.order();
 const adminSend=document.createElement('button');adminSend.type='button';adminSend.className='lrf-admin-send';adminSend.id='send-project-administrator';adminSend.textContent='Transmettre un brouillon à l’administrateur';adminSend.onclick=()=>projectWorkspace.sendAdministrator();$('#quote-panel').append(adminSend);projectWorkspace.refreshLock();
 // A draft starts being checkpointed after the model step; choosing a model never opens a save dialog.
-const checkpointHome=()=>{if(currentComposition())projectWorkspace.checkpoint();};
-$('#next').addEventListener('click',checkpointHome);document.addEventListener('click',e=>{if(e.target.closest('[data-choice],[data-swatch],[data-width],[data-model],[data-collection]'))queueMicrotask(checkpointHome);});
+function checkpointHome(options){
+ if(!currentComposition())return;
+ try{projectWorkspace.checkpoint(options);}catch(cause){reportDraftSaveError(cause);}
+}
+$('#next').addEventListener('click',()=>checkpointHome());document.addEventListener('click',e=>{if(e.target.closest('[data-choice],[data-swatch],[data-width],[data-model],[data-collection]'))queueMicrotask(checkpointHome);});
 identityStarted=true;identity.load();
 
 onLocaleChange(()=>{renderAccount();if(document.querySelector('#order-dialog')?.open)updateOrderPreview();});

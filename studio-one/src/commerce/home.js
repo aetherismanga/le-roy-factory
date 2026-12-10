@@ -76,7 +76,7 @@ async function updatePreview(p){
   if(!previewPromise){status.hidden=false;status.querySelector('span').textContent='Préparation de votre composition 3D…';previewPromise=(previewModulePromise||import('./live-preview.js')).then(m=>{if(!m)throw Error('Aperçu indisponible');preview=m.createPreview(host,{onBasinSelect});return preview;});}
   const engine=await previewPromise;if(ticket!==previewTurn)return;engine.setActive(true);await engine.update(displayed);
   if(ticket!==previewTurn)return;status.hidden=true;$('#preview-retry').hidden=true;
-  clearTimeout(previewCapture);if(previewScope==='composition')previewCapture=setTimeout(()=>{if(ticket!==previewTurn||!currentComposition())return;cachedThumbnail=engine.snapshot({thumbnail:true});cachedThumbnailConfiguration=JSON.stringify(currentComposition().items);projectWorkspace.checkpoint({create:false,capture:true});},220);
+  clearTimeout(previewCapture);if(previewScope==='composition')previewCapture=setTimeout(()=>{if(ticket!==previewTurn||!currentComposition())return;cachedThumbnail=engine.snapshot({thumbnail:true});cachedThumbnailConfiguration=JSON.stringify(currentComposition().items);checkpointHome({create:false,capture:true});},220);
   if(view==='wizard'&&step===3){
    const png=await engine.thumbnail(draftProject({...draft,column:true}));
    if(ticket===previewTurn&&png&&$('#column-thumbnail')){columnThumbnails.set(columnThumbnailKey(),png);const img=document.createElement('img');img.src=png;img.alt='Colonne STUDIO ONE 14177 en 3D · '+finish(draft.columnFinish).name;$('#column-thumbnail').replaceChildren(img);}
@@ -86,7 +86,18 @@ async function updatePreview(p){
 }
 function attachPreview(){const on=view==='quote'||view==='wizard'&&step>0,shell=$('#preview-shell');shell.hidden=!on;$('#live-estimate').hidden=!(view==='wizard'&&step>0);if(!on){previewTurn++;clearTimeout(previewCapture);preview?.setActive(false);return;}const parent=view==='quote'?$('#quote-layout'):$('#wizard-body');if(shell.parentElement!==parent)parent.prepend(shell);const p=currentComposition();if(p){updatePreview(p);if(view==='wizard')renderLiveQuote();commercialChanged();}}
 function error(message,target='#form-status'){const element=$(target);if(element)element.textContent=message;}
-function persistDraft(){localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));localStorage.setItem(FLOW_KEY,JSON.stringify({view:'wizard',step}));}
+function reportDraftSaveError(cause){
+ const message=['QuotaExceededError','SecurityError'].includes(cause?.name)
+  ? 'Le stockage est indisponible. Gardez cette page ouverte.'
+  : cause?.message||'L’enregistrement du brouillon a échoué.';
+ error(message);
+}
+function persistDraft(){
+ try{
+  localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));
+  localStorage.setItem(FLOW_KEY,JSON.stringify({view:'wizard',step}));
+ }catch(cause){reportDraftSaveError(cause);}
+}
 function image(url,alt){return `<img src="${esc(url)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;}
 // Viewport crops only: keep the official files intact and exclude their old
 // embedded dimension drawings, bevel insets and fragments of neighbouring rows.
@@ -101,7 +112,7 @@ function switchView(next,nextStep=step,{history=true,replace=false}={}){
  if(view==='quote'&&!project){try{project=checkedProject(read(QUOTE_KEY)||read(CURRENT_KEY));projectTitle=project.title||projectTitle;quoteMode=read(QUOTE_CONTEXT,{mode:'scene'}).mode;}catch{view='home';}}
  document.body.dataset.view=view;dispatchEvent(new Event('lrf-project-activated'));document.body.dataset.step=String(step);$('#landing').hidden=view!=='home';$('#wizard-panel').hidden=view!=='wizard';$('#quote-panel').hidden=view!=='quote';$('#return-home').hidden=view==='home';$('#open-3d').hidden=view!=='quote';
  if(history)updateURL(view,step,replace);
- if(view==='wizard'){try{persistDraft();}catch{error('Le stockage est indisponible. Gardez cette page ouverte.');}renderWizard();}
+ if(view==='wizard'){renderWizard();persistDraft();}
  if(view==='quote'){renderQuote();$('#quote-heading').focus({preventScroll:true});}if(view==='home'){if(!$('#landing-image').getAttribute('src'))$('#landing-image').src=C.media+'hero-meuble-hd.webp';attachPreview();}
  document.documentElement.removeAttribute('data-initial-view');
  if(view==='wizard'&&step===0){if('requestIdleCallback'in window)requestIdleCallback(warmPreview,{timeout:1200});else setTimeout(warmPreview,120);}
@@ -112,13 +123,13 @@ function patchDraft(patch){
   next.top=next.width===PAIRED_WIDTH?'tampa':'plain';next.basinColor=defaultBasinColor(next.top);
   note=next.width===PAIRED_WIDTH?'Deux caissons de 70 cm sous un plan double vasque.':'Le plan assorti est sélectionné pour cette largeur.';
  }
- if(integratedTop(next.top)){
+ if(integratedTop(next.top)||['neris','torne'].includes(next.top)){
   next.basinLayout=resolveBasinLayout(next.top,next.width,next.format,next.basinLayout,draft);
   if(!basinEntry(next.top,next.basinColor,next.width,next.format,next.basinLayout))next.basinColor=defaultBasinColor(next.top);
  }
- try{const normalized=normalizeDraft(next);if(JSON.stringify(normalized)===JSON.stringify(draft))return;draft=normalized;project=null;persistDraft();
+ try{const normalized=normalizeDraft(next);if(JSON.stringify(normalized)===JSON.stringify(draft))return;draft=normalized;project=null;
   if(step===0){if(Object.hasOwn(patch,'facadeMode')){renderWizard();$('#guided-facade-mode')?.focus({preventScroll:true});}for(const card of document.querySelectorAll('[data-model]')){const selected=card.dataset.model===draft.format;card.setAttribute('aria-pressed',String(selected));if(selected&&!card.querySelector('.selected-mark')){const mark=document.createElement('span');mark.className='selected-mark';mark.setAttribute('aria-hidden','true');mark.textContent='✓';card.append(mark);}else if(!selected)card.querySelector('.selected-mark')?.remove();}}
-  else{const scroll=$('#step-content').scrollTop;renderWizard();$('#step-content').scrollTop=scroll;}error(note);
+  else{const scroll=$('#step-content').scrollTop;renderWizard();$('#step-content').scrollTop=scroll;}error(note);persistDraft();
  }catch(e){error(e.message);}
 }
 function basinPhoto(id,width,layout){
@@ -243,8 +254,11 @@ $('#project-import').onchange=e=>{projectWorkspace.importFile(e.target.files?.[0
 $('#prepare-order').onclick=()=>partnerForProject(project)?beginDocument('send'):projectWorkspace.order();
 const adminSend=document.createElement('button');adminSend.type='button';adminSend.className='lrf-admin-send';adminSend.id='send-project-administrator';adminSend.textContent='Transmettre un brouillon à l’administrateur';adminSend.onclick=()=>projectWorkspace.sendAdministrator();$('#quote-panel').append(adminSend);projectWorkspace.refreshLock();
 // A draft starts being checkpointed after the model step; choosing a model never opens a save dialog.
-const checkpointHome=()=>{if(currentComposition())projectWorkspace.checkpoint();};
-$('#next').addEventListener('click',checkpointHome);document.addEventListener('click',e=>{if(e.target.closest('[data-choice],[data-swatch],[data-width],[data-model],[data-collection]'))queueMicrotask(checkpointHome);});
+function checkpointHome(options){
+ if(!currentComposition())return;
+ try{projectWorkspace.checkpoint(options);}catch(cause){reportDraftSaveError(cause);}
+}
+$('#next').addEventListener('click',()=>checkpointHome());document.addEventListener('click',e=>{if(e.target.closest('[data-choice],[data-swatch],[data-width],[data-model],[data-collection]'))queueMicrotask(checkpointHome);});
 identityStarted=true;identity.load();
 
 
