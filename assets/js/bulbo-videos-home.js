@@ -2,12 +2,32 @@
   const isHome = (location.pathname.split('/').pop() || 'index.html').toLowerCase() === 'index.html';
   if (!isHome) return;
 
-  const mobile = window.matchMedia('(max-width: 900px)');
-  if (!mobile.matches) return;
-
-  const logoWrap = document.querySelector('.hero-logo-wrapper');
-  if (!logoWrap || window.__LRF_BULBO_VIDEOS_HOME__) return;
+  const badge = document.getElementById('bulbo-mobile-trigger');
+  if (!badge || window.__LRF_BULBO_VIDEOS_HOME__) return;
   window.__LRF_BULBO_VIDEOS_HOME__ = true;
+
+  const desktop = window.matchMedia('(min-width: 901px)');
+  const mobileOffer = document.querySelector('.home-header-promos > .viewlots26-header');
+  const desktopOffer = document.querySelector('.lrf-desktop-promo-stack > .viewlots26-desktop');
+  // A media-query change can hide the old location just before the change event runs.
+  let restoreFocusAfterMove = false;
+  badge.addEventListener('blur', event => {
+    restoreFocusAfterMove = !event.relatedTarget && !badge.getClientRects().length;
+  });
+  const placeBadge = () => {
+    const focused = document.activeElement === badge || restoreFocusAfterMove;
+    if (desktop.matches) desktopOffer.before(badge);
+    else mobileOffer.after(badge);
+    if (focused) {
+      // The desktop offers become visible in their own resize animation frame.
+      requestAnimationFrame(() => badge.focus({ preventScroll: true }));
+    }
+    restoreFocusAfterMove = false;
+  };
+  if (mobileOffer && desktopOffer) {
+    placeBadge();
+    desktop.addEventListener('change', placeBadge);
+  }
 
   const SLIDES = [
     'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/bulbo/diapo-01.webp?v=20260921-4',
@@ -15,16 +35,6 @@
     'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/bulbo/diapo-03.webp?v=20260921-4',
     'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/bulbo/diapo-04.webp?v=20260921-4'
   ];
-
-  const badge = document.getElementById('bulbo-mobile-trigger') || document.createElement('button');
-  badge.type = 'button';
-  badge.id = 'bulbo-mobile-trigger';
-  badge.setAttribute('aria-label', 'Voir les vidéos BULBO');
-  badge.setAttribute('aria-haspopup', 'dialog');
-  if (!badge.childNodes.length) badge.innerHTML =
-    '<span class="bulbo-trigger-shell">' +
-      '<img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/bulbo-videos-badge.webp?v=20260920-bulbo2" alt="" width="256" height="256" decoding="async">' +
-    '</span>';
 
   const badgeImg = badge.querySelector('img');
   if (badgeImg) {
@@ -35,10 +45,7 @@
     }, { once: true });
   }
 
-  logoWrap.classList.add('bulbo-ready');
-  if (!badge.isConnected) logoWrap.appendChild(badge);
-
-  const overlay = document.createElement('div');
+  const overlay = document.createElement('dialog');
   overlay.id = 'bulbo-video-overlay';
   overlay.hidden = true;
   overlay.setAttribute('role', 'dialog');
@@ -91,8 +98,7 @@
   const video = overlay.querySelector('video');
   const slides = Array.from(overlay.querySelectorAll('.bulbo-bg-slide'));
 
-  let lastFocus = null;
-  let closeTimer = 0;
+  let selectedCard = null;
   let slideIndex = 0;
   let slideshowTimer = 0;
   let slidesHydrated = false;
@@ -152,18 +158,17 @@
   };
 
   const openOverlay = () => {
-    window.clearTimeout(closeTimer);
-    lastFocus = document.activeElement;
+    if (overlay.open) return;
+    selectedCard = null;
     hydrateSlides();
     setSlide(slideIndex);
     startSlideshow();
     showChoices();
     overlay.hidden = false;
     document.body.classList.add('bulbo-video-open');
-    requestAnimationFrame(() => {
-      overlay.classList.add('is-open');
-      closeButton && closeButton.focus({ preventScroll: true });
-    });
+    overlay.showModal();
+    overlay.classList.add('is-open');
+    closeButton.focus({ preventScroll: true });
   };
 
   const closeOverlay = () => {
@@ -171,12 +176,9 @@
     stopSlideshow();
     overlay.classList.remove('is-open');
     document.body.classList.remove('bulbo-video-open');
-    closeTimer = window.setTimeout(() => {
-      overlay.hidden = true;
-      if (lastFocus && typeof lastFocus.focus === 'function') {
-        lastFocus.focus({ preventScroll: true });
-      }
-    }, 280);
+    overlay.close();
+    overlay.hidden = true;
+    badge.focus({ preventScroll: true });
   };
 
   const playCard = (card) => {
@@ -185,6 +187,7 @@
     const poster = card.getAttribute('data-poster');
     const label = card.getAttribute('data-title') || 'Vidéo BULBO';
 
+    selectedCard = card;
     choices.hidden = true;
     playerView.hidden = false;
     if (playerTitle) playerTitle.textContent = label;
@@ -193,6 +196,7 @@
     if (poster) video.setAttribute('poster', poster);
     if (src) video.setAttribute('src', src);
     video.load();
+    backButton.focus({ preventScroll: true });
 
     const p = video.play();
     if (p && typeof p.catch === 'function') p.catch(() => {});
@@ -200,7 +204,10 @@
 
   badge.addEventListener('click', openOverlay);
   closeButton && closeButton.addEventListener('click', closeOverlay);
-  backButton && backButton.addEventListener('click', showChoices);
+  backButton.addEventListener('click', () => {
+    showChoices();
+    selectedCard?.focus({ preventScroll: true });
+  });
 
   overlay.querySelectorAll('.bulbo-video-card').forEach(card => {
     card.addEventListener('click', () => playCard(card));
@@ -214,11 +221,8 @@
 
   panel && panel.addEventListener('click', event => event.stopPropagation());
 
-  document.addEventListener('keydown', event => {
-    if (overlay.hidden) return;
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      closeOverlay();
-    }
+  overlay.addEventListener('cancel', event => {
+    event.preventDefault();
+    closeOverlay();
   });
 })();

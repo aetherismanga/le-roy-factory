@@ -95,6 +95,14 @@ test('the Christmas switch restores the normal background and remembers its stat
   assert.doesNotMatch(read('assets/js/premium-public-theme.js'), /heroLogo\.src\s*=/);
 });
 
+test('BULBO has one video launcher immediately after VIEW in the mobile header before scripts', () => {
+  const page = read('index.html');
+  assert.equal((page.match(/id="bulbo-mobile-trigger"/g) || []).length, 1);
+  const header = page.split('<header>')[1].split('</header>')[0];
+  const afterView = header.split('<a class="viewlots26-header"')[1].split('</a>')[1];
+  assert.match(afterView, /^\s*<button\b[^>]*id="bulbo-mobile-trigger"[^>]*aria-haspopup="dialog"/);
+});
+
 test('the home hero, news rail and mobile promotion row are parsed with their final controls',()=>{
  const source=read('index.html'),head=source.split('</head>')[0],body=source.split('<body')[1];
  assert.match(head,/<link id="lrf-home-promotions-css"[^>]+home-promotions\.css/);
@@ -103,9 +111,7 @@ test('the home hero, news rail and mobile promotion row are parsed with their fi
   assert.equal(tags.filter(tag=>(tag.match(/class="([^"]*)"/)?.[1]||'').split(/\s+/).includes(name)).length,1,name+' appears once before scripts');
  }
  assert.equal(tags.filter(tag=>tag.includes('id="lrf-open-search"')).length,1);
- assert.equal(tags.filter(tag=>tag.includes('id="bulbo-mobile-trigger"')).length,1);
  assert.match(body,/nav-container revi-promos-ready/);
- assert.match(body,/hero-logo-wrapper bulbo-ready/);
  assert.doesNotMatch(body,/<a[^>]+class="hero-btn btn-gold">Nos partenaires<\/a>/);
  const positions=['viewlots26-desktop','aq-lisboa-desktop','bilt-talox-desktop','elios-rentree-desktop'].map(name=>body.indexOf('class="'+name+'"'));
  assert.deepEqual(positions.slice().sort((a,b)=>a-b),positions,'news order is final');
