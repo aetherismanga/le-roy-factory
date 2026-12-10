@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - 'scripts/randal_public_prices.py'
-      - '.github/workflows/publish-randal-public-prices.yml'
       - 'assets/pdf/RANDAL%20V04.pdf'
 
 permissions:
@@ -26,15 +25,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install PyMuPDF
-        run: python -m pip install --disable-pip-version-check pymupdf
+      - name: Install PDF and image tools
+        run: python -m pip install --disable-pip-version-check pymupdf Pillow
       - name: Convert public catalogue prices
         run: python scripts/randal_public_prices.py
-      - name: Publish only the converted RANDAL PDF
+      - name: Export the interactive pages from the public PDF
+        run: python scripts/export_randal_reader_pages.py
+      - name: Publish the RANDAL public PDF and interactive pages
         run: |
           git config user.name "LRF Catalogue Bot"
           git config user.email "actions@users.noreply.github.com"
-          git add assets/pdf/RANDAL-V04.pdf
+          git add assets/pdf/RANDAL-V04.pdf assets/img/randal-reader randal-catalogue-interactif.html
           if git diff --cached --quiet; then
             echo "Catalogue déjà à jour"
             exit 0
