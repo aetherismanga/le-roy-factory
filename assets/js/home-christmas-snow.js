@@ -12,8 +12,12 @@
       pointer-events: none;
       opacity: 0;
       transition: opacity .65s ease;
-      -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 11%, transparent 33%, transparent 68%, #000 88%);
-      mask-image: linear-gradient(90deg, #000 0%, #000 11%, transparent 33%, transparent 68%, #000 88%);
+      --snow-sides: linear-gradient(90deg, #000 0% 17%, #000a 29%, transparent 43% 58%, #000a 71%, #000 84%);
+      --snow-fine: #fff 0 .85px, #ffffffdc 1.25px, #9fb1bf55 1.6px, transparent 2.35px;
+      --snow-medium: #fff 0 1.45px, #fffffff2 1.9px, #a4b7c266 2.3px, transparent 3.3px;
+      --snow-large: #fff 0 2.1px, #ffffffed 2.6px, #a6b8c16b 3.1px, transparent 4.4px;
+      -webkit-mask-image: var(--snow-sides);
+      mask-image: var(--snow-sides);
     }
     .lrf-home-snow[hidden] { display: none !important; }
     .lrf-home-snow.is-falling { opacity: 1; }
@@ -21,29 +25,41 @@
       content: '';
       position: absolute;
       inset: -260px -16px 0;
-      background-size: 223px var(--snow-repeat);
+      background-size: var(--snow-width) var(--snow-repeat);
       animation: lrf-snow-fall var(--snow-duration) linear infinite;
       animation-play-state: paused;
     }
     .lrf-home-snow::before {
-      --snow-repeat: 223px;
-      --snow-duration: 8s;
+      --snow-width: 211px;
+      --snow-repeat: 207px;
+      --snow-duration: 6s;
       background-image:
-        radial-gradient(circle at 16px 48px, #fffffff0 0 .85px, transparent 2.1px),
-        radial-gradient(circle at 78px 162px, #ffffffdc 0 .65px, transparent 1.65px),
-        radial-gradient(circle at 94px 26px, #ffffffc9 0 .8px, transparent 1.65px),
-        radial-gradient(circle at 171px 96px, #ffffffe8 0 1px, transparent 2px),
-        radial-gradient(circle at 201px 192px, #ffffffdc 0 .8px, transparent 1.9px);
+        radial-gradient(circle at 13px 36px, var(--snow-fine)),
+        radial-gradient(circle at 46px 126px, var(--snow-medium)),
+        radial-gradient(circle at 69px 16px, var(--snow-fine)),
+        radial-gradient(circle at 81px 87px, var(--snow-fine)),
+        radial-gradient(circle at 106px 175px, var(--snow-medium)),
+        radial-gradient(circle at 137px 30px, var(--snow-fine)),
+        radial-gradient(circle at 153px 109px, var(--snow-medium)),
+        radial-gradient(circle at 189px 75px, var(--snow-fine)),
+        radial-gradient(circle at 191px 157px, var(--snow-fine)),
+        radial-gradient(circle at 26px 187px, var(--snow-medium)),
+        radial-gradient(circle at 117px 65px, var(--snow-fine)),
+        radial-gradient(circle at 144px 194px, var(--snow-fine));
     }
     .lrf-home-snow::after {
-      --snow-repeat: 257px;
-      --snow-duration: 5.9s;
+      --snow-width: 239px;
+      --snow-repeat: 229px;
+      --snow-duration: 4.7s;
       background-position: -47px 11px;
-      background-size: 271px var(--snow-repeat);
       background-image:
-        radial-gradient(circle at 48px 141px, #fff 0 1.35px, transparent 2.65px),
-        radial-gradient(circle at 125px 39px, #fffffff0 0 1px, transparent 2px),
-        radial-gradient(circle at 206px 221px, #ffffffe8 0 1.5px, transparent 3.2px);
+        radial-gradient(circle at 36px 151px, var(--snow-large)),
+        radial-gradient(circle at 106px 35px, var(--snow-medium)),
+        radial-gradient(circle at 202px 213px, var(--snow-large)),
+        radial-gradient(circle at 149px 117px, var(--snow-medium)),
+        radial-gradient(circle at 220px 59px, var(--snow-medium)),
+        radial-gradient(circle at 18px 70px, var(--snow-medium)),
+        radial-gradient(circle at 84px 198px, var(--snow-large));
     }
     .lrf-home-snow.is-falling::before, .lrf-home-snow.is-falling::after { animation-play-state: running; }
     @keyframes lrf-snow-fall {
