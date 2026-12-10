@@ -19,6 +19,7 @@
     .partner-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.65rem;margin-bottom:1rem}
     .partner-tab{min-height:72px;padding:.8rem;border:1px solid #DDD7CA;border-radius:12px;background:#fff;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:.2rem;transition:.18s}.partner-tab span{font-weight:800;color:#1A2530;font-size:.85rem}.partner-tab small{font-size:.7rem;color:#858077}.partner-tab.active{background:#111;border-color:#D4AF37;box-shadow:0 5px 16px rgba(0,0,0,.12)}.partner-tab.active span{color:#FFD700}.partner-tab.active small{color:#fff}
     .stats-period-filters{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:.7rem;background:#fff;border:1px solid #E8E2D7;border-radius:12px;padding:.85rem;margin-bottom:1rem}.filter-block{display:flex;flex-direction:column;gap:.3rem}.filter-block label{font-size:.7rem;text-transform:uppercase;font-weight:800;color:#777}.filter-block select{min-height:42px;border:1px solid #DAD5CB;border-radius:9px;background:#fff;padding:.6rem .7rem;font:inherit;color:#222}
+    main:not(:has(.partner-tab.active[data-partner="view-ceramica"])) #view-sales-import{display:none!important}
     .stats-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:.75rem;margin-bottom:1.2rem}.kpi-card{background:#fff;border:1px solid #E8E2D7;border-radius:12px;padding:1rem;display:flex;flex-direction:column;gap:.25rem}.kpi-card>span{font-size:.75rem;color:#777;font-weight:700}.kpi-card strong{font-size:1.3rem;color:#111}.kpi-card small{font-weight:800;font-size:.74rem}.up{color:#07814b!important}.down{color:#c33b32!important}.new{color:#2167c7!important}.stop{color:#a33!important}.neutral{color:#777!important}
     .stats-panel{background:#fff;border:1px solid #E8E2D7;border-radius:12px;padding:1rem}.stats-panel-head{display:flex;justify-content:space-between;gap:1rem;align-items:flex-end;margin-bottom:.7rem;flex-wrap:wrap}.stats-panel-head h2{margin:0;font-size:1.15rem}.stats-panel-head p{margin:.25rem 0 0;color:#777;font-size:.82rem}.stats-tools,.stats-sector-tools{display:flex;gap:.55rem;align-items:center;flex-wrap:wrap}.stats-tools input,.stats-tools select,.stats-sector-tools select{min-height:42px;border:1px solid #DAD5CB;border-radius:9px;background:#fff;padding:.6rem .75rem;font:inherit;color:#333}.stats-tools input{min-width:240px}.stats-subtools{display:flex;justify-content:space-between;gap:.7rem;align-items:center;flex-wrap:wrap;margin-bottom:.7rem}.stats-count{font-size:.78rem;color:#777;font-weight:700}.stats-detail-notice{display:none;background:#FFF8E8;border:1px solid #E8D79F;color:#695C32;border-radius:9px;padding:.8rem;margin-bottom:.8rem;font-size:.82rem}
     .stats-table-wrap{overflow:auto;border:1px solid #ECE7DE;border-radius:10px}.stats-table{width:100%;border-collapse:collapse;min-width:1050px}.stats-table th{background:#F8F6F2;text-align:left;font-size:.72rem;color:#625D55;padding:.7rem;border-bottom:1px solid #E7E2D9;white-space:nowrap}.stats-table td{padding:.72rem;border-bottom:1px solid #F0ECE5;font-size:.83rem}.stats-table td strong{display:block}.stats-table td small{display:block;color:#92908B;font-size:.67rem;margin-top:3px}.evo{display:inline-flex;padding:.28rem .5rem;border-radius:999px;background:#F3F4F6;font-size:.74rem;font-weight:800}.evo.up{background:#E8F7EF}.evo.down,.evo.stop{background:#FDEDEC}.evo.new{background:#EAF2FD}.no-data{text-align:center;color:#777;padding:2rem!important}.muted-code{color:#aaa}.lrf-code{font-size:.82rem}.lrf-edit{display:flex;gap:.25rem;align-items:center}.lrf-edit input{width:88px;min-height:32px;border:1px solid #D9D4CB;border-radius:7px;padding:.35rem .45rem;font:inherit;font-size:.76rem}.lrf-save{width:32px;height:32px;border:0;border-radius:7px;background:#111;color:#FFD700;font-weight:800;cursor:pointer}.mobile-lrf{margin-top:.7rem;padding-top:.6rem;border-top:1px solid #F0ECE5}.mobile-lrf>small{display:block;color:#8B877F;font-size:.65rem;text-transform:uppercase;font-weight:700;margin-bottom:.35rem}
@@ -59,6 +60,14 @@
       <div class="filter-block"><label for="stats-owner">Commercial</label><select id="stats-owner"><option value="all">Tous</option><option value="jerome">Jérôme — 11, 30, 34, 66</option><option value="coryne">Coryne — autres départements</option><option value="unknown">Département à compléter</option></select></div>
       <div class="filter-block"><label for="stats-dept">Département</label><select id="stats-dept"><option value="all">Tous les départements</option></select></div>
     </div>
+    <details id="view-sales-import" class="stats-panel" hidden style="margin-bottom:1rem">
+      <summary>Importer un relevé VIEW dans le CMR</summary>
+      <p>Cette opération enregistre uniquement le relevé privé VIEW dans l’espace agents.</p>
+      <label for="view-sales-json">Données du relevé VIEW (JSON vérifié)</label>
+      <textarea id="view-sales-json" rows="3" maxlength="450000" spellcheck="false" style="display:block;width:100%;margin:.5rem 0"></textarea>
+      <button type="button" class="partner-tab">Enregistrer le relevé VIEW</button>
+      <p role="status" aria-live="polite"></p>
+    </details>
     <div id="stats-kpis" class="stats-kpis"></div>
     <section class="stats-panel">
       <div class="stats-panel-head"><div><h2 id="stats-title">Statistiques</h2><p id="stats-period"></p></div><div id="stats-tools" class="stats-tools"><input id="stats-search" type="search" placeholder="Client, N° usine, code LRF, département…"><select id="stats-filter"><option value="all">Tous les clients</option><option value="up">En hausse</option><option value="down">En baisse</option><option value="new">Nouveaux</option><option value="stop">Sans vente</option></select></div></div>
@@ -69,7 +78,7 @@
       <div id="stats-mobile-list" class="stats-mobile-list"></div>
     </section>
   </main>
-  <script type="module" src="assets/js/statistiques.js?v=20261204-randal"></script>
+  <script type="module" src="assets/js/statistiques.js?v=20261210-view"></script>
   <script>document.getElementById('logout-btn')?.addEventListener('click',()=>{localStorage.removeItem('agentLoggedIn');location.href='agent.html'})</script>
 </body>
 </html>

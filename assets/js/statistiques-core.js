@@ -6,7 +6,7 @@ import { MI_JUIN_2025_STATS } from './statistiques-mi-juin-2025-data.js';
 import { FIN_2025_STATS } from './statistiques-fin-2025-data.js';
 import { RANDAL_FIN_2025_STATS } from './statistiques-randal-fin-2025-data.js';
 import { RANDAL_STATS_2026_10_25 } from './statistiques-randal-octobre-2026-data.js';
-import { STATS_PERIODS, eliosStatsRows } from './statistiques-periods.js?v=20261204-randal';
+import { STATS_PERIODS, eliosStatsRows } from './statistiques-periods.js?v=20261210-view';
 
 const PARTNERS=[
   ['elios-ceramica','ELIOS CERAMICA'],['view-ceramica','VIEW CERAMICA'],['la-fenice','LA FENICE'],
@@ -26,7 +26,7 @@ let selectedYear=null;
 let periodMode='annual';
 let activeCodesEditor=null;
 
-const euro=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:(currentPartner==='elios-ceramica'||currentPartner==='randal-pro')?2:0}).format(Number(n||0));
+const euro=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:['elios-ceramica','randal-pro','view-ceramica'].includes(currentPartner)?2:0}).format(Number(n||0));
 const num=n=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}).format(Number(n||0));
 const pct=v=>v==null?'Nouveau':`${v>=0?'+':''}${(v*100).toFixed(1).replace('.',',')} %`;
 const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(sarl|sasu|sas|sa|eurl|societe|etablissement|ets|sci)\b/g,'').replace(/[^a-z0-9]/g,'');
@@ -108,6 +108,8 @@ function currentPeriod(){
 }
 
 function detailRowsFor(partner,key){
+  const viewRows=partner==='view-ceramica' && STATS_PERIODS[partner]?.periods[key]?.viewRows;
+  if(viewRows) return viewRows.map(r=>({...r,partner}));
   const rows = partner === 'randal-pro' && STATS_PERIODS[partner]?.periods[key]?.randalRows;
   if (rows) return rows.map(r=>({...r,partner}));
   if(partner==='randal-pro'&&(key==='2026-10'||key==='2026-12'))return RANDAL_STATS_2026_10_25.clients.map(r=>({...r,partner}));
@@ -129,7 +131,7 @@ function rowValuesForYear(r,y){
 function subtractDetailRows(partner,endKey,baseKey,y){
   const end=detailRowsFor(partner,endKey),base=baseKey?detailRowsFor(partner,baseKey):[];
   if(!end.length)return [];
-  const keyOf=r=>`${String(r.factory||r.elios||'').trim()}|${norm(r.name)}`;
+  const keyOf=r=>{const code=String(r.factory||r.elios||'').trim();return partner==='view-ceramica'&&code ? code : `${code}|${norm(r.name)}`;};
   const baseMap=new Map(base.map(r=>[keyOf(r),r]));
   return end.map(r=>{
     const b=baseMap.get(keyOf(r));
@@ -458,6 +460,7 @@ function init(){
   const refreshStats = ()=>{renderPartners();renderPeriodSelectors();render()};
   window.addEventListener('lrf-elios-stats-updated',refreshStats);
   window.addEventListener('lrf-randal-stats-updated',refreshStats);
+  window.addEventListener('lrf-view-stats-updated',refreshStats);
   window.addEventListener('lrf-elios-stats-links-updated',renderClients);
 
   document.getElementById('stats-year').addEventListener('change',e=>{

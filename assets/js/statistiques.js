@@ -1,11 +1,12 @@
+import {loadViewSales, enableViewSalesImport} from './view-crm-sales.js';
 import {loadRandalSales} from './randal-crm-sales.js';
 import {loadEliosCrmSales} from './elios-crm-sales.js';
 import {loadEliosCrmRevenue} from './elios-crm-revenue.js';
-import {installRandalStatsPeriod, installEliosStatsPeriod, installEliosStatsLinks} from './statistiques-periods.js?v=20261204-randal';
-import './statistiques-core.js?v=20261204-randal';
-import './statistiques-commissions.js?v=20261204-randal';
-import './statistiques-ux-fix.js?v=20261204-randal';
-import './statistiques-annual-note.js?v=20261204-randal';
+import {installViewStatsPeriod, installRandalStatsPeriod, installEliosStatsPeriod, installEliosStatsLinks} from './statistiques-periods.js?v=20261210-view';
+import './statistiques-core.js?v=20261210-view';
+import './statistiques-commissions.js?v=20261210-view';
+import './statistiques-ux-fix.js?v=20261210-view';
+import './statistiques-annual-note.js?v=20261210-view';
 import './statistiques-ui-final.js?v=20261126-elios';
 
 async function refreshRandalStats() {
@@ -30,3 +31,12 @@ async function refreshEliosStats() {
 window.addEventListener('focus',refreshEliosStats);
 window.addEventListener('online',refreshEliosStats);
 refreshEliosStats();
+
+function showViewReport(report) {
+  if (installViewStatsPeriod(report)) window.dispatchEvent(new Event('lrf-view-stats-updated'));
+}
+function refreshViewStats(){loadViewSales().then(showViewReport).catch(()=>{});}
+window.addEventListener('online',refreshViewStats);
+window.addEventListener('focus',refreshViewStats);
+enableViewSalesImport(showViewReport).catch(()=>{});
+refreshViewStats();

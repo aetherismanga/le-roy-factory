@@ -8,7 +8,7 @@ import { MI_JUIN_2025_STATS } from './statistiques-mi-juin-2025-data.js';
 import { FIN_2025_STATS } from './statistiques-fin-2025-data.js';
 import { RANDAL_FIN_2025_STATS } from './statistiques-randal-fin-2025-data.js';
 import { RANDAL_STATS_2026_10_25 } from './statistiques-randal-octobre-2026-data.js';
-import { STATS_PERIODS, eliosStatsRows } from './statistiques-periods.js?v=20261204-randal';
+import { STATS_PERIODS, eliosStatsRows } from './statistiques-periods.js?v=20261210-view';
 
 const JEROME_DEPTS=new Set(['11','30','34','66']);
 const SETTINGS_KEY='lrf-commission-rates-v1';
@@ -60,6 +60,8 @@ function dept(c,r=null){
   return d;
 }
 function detailRows(partner,key){
+  const viewRows=partner==='view-ceramica' && STATS_PERIODS[partner]?.periods[key]?.viewRows;
+  if(viewRows) return viewRows;
   const rows = partner === 'randal-pro' && STATS_PERIODS[partner]?.periods[key]?.randalRows;
   if (rows) return rows;
   if(partner==='randal-pro'&&(key==='2026-10'||key==='2026-12'))return RANDAL_STATS_2026_10_25.clients;
@@ -133,6 +135,7 @@ function render(){
 }
 function observeUI(){
   window.addEventListener('lrf-randal-stats-updated',render);
+  window.addEventListener('lrf-view-stats-updated',render);
   window.addEventListener('lrf-elios-stats-updated',render);
   window.addEventListener('lrf-elios-stats-links-updated',render);
   document.addEventListener('click',e=>{if(e.target.closest('.partner-tab'))setTimeout(render,50)});

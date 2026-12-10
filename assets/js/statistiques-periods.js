@@ -85,3 +85,22 @@ export function eliosStatsRows(key) {
   if (key === '2026-08' || key === '2026-12') return ELIOS_STATS_CLIENTS_2026_08;
   return [];
 }
+
+let latestViewSignature;
+export function installViewStatsPeriod(report) {
+  if (!report) return false;
+  const key=report.dateTo.slice(0,7), annual=report.dateTo.slice(0,4)+'-12';
+  const periods=STATS_PERIODS['view-ceramica'].periods;
+  const signature=JSON.stringify(report);
+  if(latestViewSignature===signature || periods[annual]?.dateTo > report.dateTo) return false;
+  const through=frDay.format(new Date(report.dateTo)), y=Number(report.dateTo.slice(0,4)), m=Number(key.slice(5));
+  const incomplete=report.dateTo !== y+'-12-31';
+  const base={y,m,label:'Cumul au '+through,ca:report.totalCurrent,prev:report.totalPrevious,
+    dateFrom:report.dateFrom,dateTo:report.dateTo,previousDateTo:report.previousDateTo,incomplete,viewRows:report.rows};
+  periods[key]=base;
+  periods[annual]={...base,m:12,label:incomplete?'Année '+y+' — cumul au '+through:'Année complète '+y,
+    ...(key!==annual?{sourceKey:key}:{}),availableThroughLabel:'jusqu’au '+through,
+    missingLabel:incomplete?'du '+frDay.format(new Date(Date.parse(report.dateTo)+86400000))+' au 31 décembre '+y:''};
+  latestViewSignature=signature;
+  return true;
+}

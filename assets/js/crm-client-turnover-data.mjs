@@ -145,9 +145,10 @@ function archive(rows, dateTo, compareTo, historical = false) {
     value: historical ? 'ca2025' : 'ca2026', pastValue: historical ? 'ca2024' : 'ca2025' };
 }
 
-function datasetsFor(partner, randalReport) {
+function datasetsFor(partner, randalReport, viewReport) {
   const datasets = [];
   if (partner === VIEW) {
+    if (viewReport) datasets.push(archive(viewReport.rows, viewReport.dateTo, viewReport.previousDateTo));
     datasets.push(archive(VIEW_STATS_CLIENTS_2026_08, '2026-08-31', '2025-08-31'));
     datasets.push(archive(VIEW_STATS_CLIENTS_2026_07, '2026-07-31', '2025-07-31'));
     datasets.push(archive(FIN_2025_STATS[VIEW], '2025-12-31', '2024-12-31', true));
@@ -193,13 +194,13 @@ function eliosSource(client, report) {
   return makeSource(ELIOS, 'Elios', snapshots, !report ? 'unavailable' : (accounts.length ? 'no-amount' : 'unmatched'));
 }
 
-export function clientTurnoverSources(client, { eliosReport = null, randalReport = null, clients = [], mappings = eliosReport?.mappings || [] } = {}) {
+export function clientTurnoverSources(client, { eliosReport = null, randalReport = null, viewReport = null, clients = [], mappings = eliosReport?.mappings || [] } = {}) {
   const elios = eliosSource(client, eliosReport);
   if (!client.id || !active(client)) return [elios];
   const identity = clientIdentity(clients, client);
   const otherFactories = FACTORIES.flatMap(([id, label]) => {
     const factory = factoryIdentity(id, identity, mappings);
-    const datasets = datasetsFor(id, randalReport);
+    const datasets = datasetsFor(id, randalReport, viewReport);
     const expected = factory.codesByClient.get(client.id);
     const snapshots = datasets.flatMap(({ rows, dateFrom, dateTo, previousDateTo, value, pastValue }) => {
       const accounts = boundAccounts(rows, client, identity, factory, value, pastValue);

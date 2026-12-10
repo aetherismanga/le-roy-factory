@@ -6,7 +6,7 @@ import { MI_JUIN_2025_STATS } from './statistiques-mi-juin-2025-data.js';
 import { FIN_2025_STATS } from './statistiques-fin-2025-data.js';
 import { RANDAL_FIN_2025_STATS } from './statistiques-randal-fin-2025-data.js';
 import { RANDAL_STATS_2026_10_25 } from './statistiques-randal-octobre-2026-data.js';
-import { STATS_PERIODS, eliosStatsRows } from './statistiques-periods.js?v=20261204-randal';
+import { STATS_PERIODS, eliosStatsRows } from './statistiques-periods.js?v=20261210-view';
 
 const PARTNERS=[
   ['elios-ceramica','ELIOS CERAMICA'],['view-ceramica','VIEW CERAMICA'],['la-fenice','LA FENICE'],['reviglass','REVIGLASS'],['biopietra','BIOPIETRA'],['petracers',"PETRACER'S"],['pecchioli-firenze','PECCHIOLI FIRENZE'],['bulbo','BULBO'],['randal-pro','RANDAL PRO'],['floor-italia','FLOOR ITALIA'],['propamsa','PROPAMSA'],['cermed','CERMED'],['neobath','NEOBATH'],['koibath','KOIBATH'],['aquahome','AQUAHOME'],['opal','OPAL'],['bilt','BILT']
@@ -18,7 +18,7 @@ let busyUi=false;
 
 const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(sarl|sasu|sas|sa|eurl|societe|etablissement|ets|sci)\b/g,'').replace(/[^a-z0-9]/g,'');
-const euro=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:(activePartner()==='elios-ceramica'||activePartner()==='randal-pro')?2:0}).format(Number(n||0));
+const euro=n=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:['elios-ceramica','randal-pro','view-ceramica'].includes(activePartner())?2:0}).format(Number(n||0));
 const pct=v=>v==null?'Nouveau':`${v>=0?'+':''}${(v*100).toFixed(1).replace('.',',')} %`;
 
 function activePartner(){return document.querySelector('.partner-tab.active')?.dataset.partner||'elios-ceramica'}
@@ -68,6 +68,8 @@ function rowValues(r,year){const current=Number(r[`ca${year}`]??(year===2026?r.c
 function status(v){if(v.current<=0&&v.previous>0)return 'stop';if(v.previous===0&&v.current>0)return 'new';return (v.evolution??0)>0?'up':'down'}
 
 function annualRowsForPartner(partner,year){
+  const viewRows=partner==='view-ceramica' && STATS_PERIODS[partner]?.periods[year+'-12']?.viewRows;
+  if(viewRows) return viewRows.map(r=>({...r,partner}));
   const imported = partner === 'randal-pro' && STATS_PERIODS[partner]?.periods[year+'-12']?.randalRows;
   if (imported) return imported.map(r=>({...r,partner}));
   if(partner==='randal-pro'&&year===2026)return RANDAL_STATS_2026_10_25.clients.map(r=>({...r,partner}));
@@ -149,6 +151,7 @@ function fixHeadings(){const th=document.querySelector('.stats-table th:nth-chil
 function refreshAfterMain(){setTimeout(()=>{ensureSimplePeriod();normalizeOldAnnualMode();rebuildSimplePeriod();fixHeadings();if(hiddenMode()==='annual')renderAnnualListing()},90)}
 function init(){
   window.addEventListener('lrf-randal-stats-updated',refreshAfterMain);
+  window.addEventListener('lrf-view-stats-updated',refreshAfterMain);
   window.addEventListener('lrf-elios-stats-updated',refreshAfterMain);
   window.addEventListener('lrf-elios-stats-links-updated',renderAnnualListing);
   injectStyles();ensureSimplePeriod();fixHeadings();document.addEventListener('click',e=>{if(e.target.closest('.partner-tab'))refreshAfterMain()});document.getElementById('stats-year')?.addEventListener('change',refreshAfterMain);document.getElementById('stats-period-type')?.addEventListener('change',refreshAfterMain);document.getElementById('stats-month')?.addEventListener('change',refreshAfterMain);document.getElementById('stats-range-apply')?.addEventListener('click',refreshAfterMain);document.getElementById('stats-search')?.addEventListener('input',()=>{if(hiddenMode()==='annual')setTimeout(renderAnnualListing,0)});['stats-filter','stats-owner','stats-dept'].forEach(id=>document.getElementById(id)?.addEventListener('change',()=>{if(hiddenMode()==='annual')setTimeout(renderAnnualListing,0)}));
