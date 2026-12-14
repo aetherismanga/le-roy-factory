@@ -139,8 +139,8 @@ export async function renderSaxsoCatalogue(root) {
       <p class="sx-results" data-sx-results aria-live="polite"></p><div data-sx-grid class="sx-grid"></div>
     </section>
     <section class="sx-net-access" id="sx-tarifs" aria-label="Tarifs et documents">
-      <div><div class="sx-eyebrow">Documents professionnels</div><h2>Tarifs et catalogue</h2><p>Tarif rendu – 4 palettes mix. Livraison non déchargée.</p><p data-sx-net-status role="status"></p></div>
-      <div class="sx-net-actions"><a class="sx-button" href="tarifs-pro.html#saxso">Tarif illustré PDF</a><button class="sx-outline" type="button" data-sx-net-load>Afficher les prix nets</button><button class="sx-outline" data-sx-pdf>Catalogue général PDF</button></div>
+      <div><div class="sx-eyebrow">Espace professionnel</div><h2>Tarif pro interactif SAXSO</h2><p>Tarif rendu – 4 palettes mix. Livraison non déchargée.</p><p data-sx-net-status role="status"></p></div>
+      <div class="sx-net-actions"><button class="sx-button" type="button" data-sx-net-load>Afficher les prix nets HT</button><button class="sx-outline" data-sx-pdf>Catalogue général PDF</button></div>
       <details data-sx-net-details hidden><summary>Consulter la grille des prix nets</summary><div class="sx-net-table-wrap"><table class="sx-net-table"><thead><tr><th>Produit et format</th><th>Prix net HT</th></tr></thead><tbody data-sx-net-rows></tbody></table></div></details>
     </section>
     <div class="sx-selection-bar"><div><strong>Mon panier</strong><span data-sx-count>Panier vide</span></div><button class="sx-button" data-sx-cart>Voir le panier</button></div>
@@ -416,6 +416,7 @@ export async function renderSaxsoCatalogue(root) {
       netPrices=loaded;refreshPrices();
       $('[data-sx-net-status]').textContent='Prix nets HT affichés sur les références correspondantes. Les autres produits restent sur demande.';
       button.textContent='Actualiser les prix nets';
+      if(location.hash==='#sx-tarifs')$('[data-sx-net-details]').open=true;
     }catch(error){if(epoch===netEpoch&&root.isConnected)$('[data-sx-net-status]').textContent=/accès PRO a expiré/.test(error.message)?'Connectez-vous à l’Accès PRO avec votre code LRF pour consulter les prix nets SAXSO.':error.message;}
     finally{if(epoch===netEpoch&&root.isConnected)button.disabled=false;}
   }
@@ -427,6 +428,11 @@ export async function renderSaxsoCatalogue(root) {
     $('[data-sx-net-status]').textContent='Votre session a changé. Affichez à nouveau les prix nets pour vérifier votre accès.';
   });
   renderGrid();updateCount(checkout.summary());root.dataset.saxsoMounted='ready';
+  if(location.hash==='#sx-tarifs'){
+    const section=$('#sx-tarifs');
+    section.style.scrollMarginTop='100px';
+    requestAnimationFrame(()=>section.scrollIntoView({block:'start'}));
+  }
   loadPrices();
   const requested=new URLSearchParams(location.search).get('collection');
   const requestedId=requested==='desert-light'?'desert-light-exterieur':requested;

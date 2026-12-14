@@ -209,7 +209,8 @@ function setCardAccess(card,allowed,admin=false){
     if(!isTariff)return;
     if(allowed){
       a.classList.remove("pro-locked-btn");a.onclick=null;
-      if(!href.startsWith("mailto:")){a.setAttribute("target","_blank");a.setAttribute("rel","noopener")}
+      if(a.hasAttribute("data-pro-same-tab")){a.removeAttribute("target");a.removeAttribute("rel")}
+      else if(!href.startsWith("mailto:")){a.setAttribute("target","_blank");a.setAttribute("rel","noopener")}
     }else{
       a.classList.add("pro-locked-btn");a.removeAttribute("target");a.onclick=e=>{e.preventDefault();e.stopPropagation();showLockedPartner(partnerName)};
     }

@@ -101,9 +101,14 @@ test('the PRO card uses secured virtual links and never includes a public purcha
   const map=vm.runInNewContext('new Map(['+mappings+'])');
   for(const id of ids) {
     const path='assets/pdf/'+id+'.pdf';
-    assert(html.includes('lien:"'+path+'"'));
+    if(id==='saxso-distributeurs-2026') assert(html.includes('lien:"'+path+'"'));
+    else assert(!html.includes('lien:"'+path+'"'));
     assert.equal(map.get(path),id);
     assert.equal(existsSync(join(root,path)),false);
   }
+  assert.match(html,/lien:"saxso-catalogue-interactif\.html#sx-tarifs"/);
+  assert.match(html,/data-pro-same-tab class="btn saxso-pro-button"/);
+  assert.match(html,/<details class="saxso-pro-docs">/);
+  assert.doesNotMatch(html,/Tarif public HT . D.part d.p.t 2026/);
   assert.doesNotMatch(html,/1JlzPHfHGYD2INpzNwqx0q03E6jW0n6zI|drive\.google\.com/);
 });

@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     installProEmptyPlaceholders();
 
     if (window.location.pathname.toLowerCase().endsWith('tarifs-pro.html')) {
-        import('./tarifs-pro-client-access.js?v=20261112-saxso1')
+        import('./tarifs-pro-client-access.js?v=20261214-saxso-same-tab')
             .then(() => installProEmptyPlaceholders())
             .catch(err => console.error('Erreur chargement accès tarifs PRO client :', err));
     }
