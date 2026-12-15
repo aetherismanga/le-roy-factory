@@ -49,7 +49,11 @@ async function sendClientMail(payload, config, transporter, archive = archiveSen
   }
   // A failed archive must never turn a successful send into a retryable failure.
   let sentCopy;
-  try { sentCopy = await archive(raw, config); }
+  const accountUpdate = payload.mailKind === 'client-direct' && !privateRecipients &&
+    recipients.length === 1 && payload.subject.trim() === 'Mise à jour de votre compte LE ROY FACTORY';
+  const save = archive === archiveSent && config.smtpUser === 'jerome@leroyfactory.fr' &&
+    (accountUpdate || payload.mailKind === 'account-invitation') ? mirrorInvitation : archive;
+  try { sentCopy = await save(raw, config); }
   catch (_) { sentCopy = { status: 'failed', mailbox: config.smtpUser }; }
   const rejected=recipients.filter(email=>!accepted.includes(email.trim().toLowerCase()));
   return { ...info, sentCopy, rejected, deliveryStatus: rejected.length?'partial':'smtp_accepted' };
@@ -107,7 +111,6 @@ async function mirrorInvitation(raw,config,archive=archiveSent,copy=copyToAgency
 
 async function sendAccountInvitation(payload, config, transporter, archive) {
   if (!Array.isArray(payload.bccRecipients) || payload.bccRecipients.length!==1) throw new Error('Un seul e-mail client est obligatoire.');
-  const save = !archive && config.smtpUser==='jerome@leroyfactory.fr' ? mirrorInvitation : archive;
-  return sendClientMail(payload, config, transporter, save);
+  return sendClientMail({...payload,mailKind:'account-invitation'}, config, transporter, archive);
 }
 module.exports = { sendAccountInvitation, sendClientMail, archiveSent, mirrorInvitation, copyToAgency, withSent };
