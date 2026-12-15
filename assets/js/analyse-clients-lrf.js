@@ -186,10 +186,34 @@ function renderBreakdown(sel,rows,empty){
   const host=$(sel);if(!host)return;const max=Math.max(1,...rows.map(x=>x.count||0));
   host.innerHTML=rows.length?rows.slice(0,8).map(r=>`<div class="lrf-page-row"><div class="lrf-page-name" title="${esc(r.name)}">${esc(partnerLabel(r.name))}</div><div class="lrf-page-track"><div class="lrf-page-fill" style="width:${Math.max(3,Math.round((r.count/max)*100))}%"></div></div><div class="lrf-page-count">${Number(r.count||0).toLocaleString('fr-FR')}</div></div>`).join(''):`<div class="lrf-empty">${esc(empty)}</div>`;
 }
+function formatEstimate(s) {
+  if (!Number.isFinite(s) || s <= 0) return '';
+  const n=Math.floor(s), h=Math.floor(n/3600), m=Math.floor(n/60)%60, sec=n%60;
+  return [h?`${h} h`:'',m?`${m} min`:'',!h&&sec?`${sec} s`:''].filter(Boolean).join(' ');
+}
+function consultationTitle(item) { return item.name || item.ref || 'Produit non précisé'; }
+function consultationMarkup(details) {
+  if (!details) return '<p class="lrf-report-muted">Détail des références indisponible sur cette réponse.</p>';
+  const items=details.items || [], duration=formatEstimate(details.estimatedSeconds);
+  const time=duration ? `Temps entre actions, estimé : ${duration}. Seuls les intervalles de deux minutes maximum entre événements d'une même visite sont comptés. Ce n'est pas le temps devant l'écran.` : (details.estimateStatus==='filtered'?'Temps non estimé avec un filtre fabricant ou action.':'Temps non estimable : trop peu d’événements rapprochés dans une même visite.');
+  const list=items.map(item=>{
+    const ref=item.ref && item.ref!==item.name?`Réf. ${item.ref}`:!item.ref?'Référence non enregistrée':'';
+    const meta=[item.partner?partnerLabel(item.partner):'',item.collection,ref].filter(Boolean).join(' · ');
+    const counts=[item.productViews?`${item.productViews} ${item.productViews===1?'vue produit':'vues produit'}`:'',item.stockViews?`${item.stockViews} ${item.stockViews===1?'consultation de stock':'consultations de stock'}`:''].filter(Boolean).join(' · ');
+    return `<li><strong>${esc(consultationTitle(item))}</strong><span>${esc(meta)}</span><span>${esc(counts)} · ${esc(fmtDate(item.lastAt,true))}</span></li>`;
+  }).join('');
+  const unknown=Number(details.unidentified)||0;
+  return `<p class="lrf-report-muted">${esc(time)}</p>` +
+    (list?`<ul class="lrf-consultation-list">${list}</ul>`:'<p class="lrf-report-muted">Aucun produit identifié sur cette période.</p>') +
+    (unknown?`<p class="lrf-report-muted">${unknown} consultation${unknown===1?'':'s'} sans produit identifiable, dont ${Number(details.unidentifiedStocks)||0} de stock.</p>`:'') +
+    (details.identifiedCount>items.length?`<p class="lrf-report-muted">${items.length} éléments récents sur ${details.identifiedCount}. Réduisez la période pour voir le détail.</p>`:'');
+}
 function clientCard(c){
-  const interest=interestFor(c);
+  const last=c.consultationDetails?.items?.[0];
+  const time=formatEstimate(c.consultationDetails?.estimatedSeconds);
+  const interest=last ? consultationTitle(last) + (last.ref && last.ref!==last.name?' · Réf. '+last.ref:'') : interestFor(c);
   const presence=c.isOnline?'En ligne sur le site':c.lastSeenAt?`Site : ${fmtDate(c.lastSeenAt,true)}`:'Pas d’activité web sur la période';
-  return `<article class="lrf-client-card" data-client-id="${esc(c.id)}" data-client-company="${esc(c.societe)}"><div class="lrf-client-card-head"><div><h3>${esc(c.societe)}</h3><p class="lrf-report-muted">${esc(c.codeClient)} · ${esc(c.ville||'Ville non renseignée')}${c.departement?` (${esc(c.departement)})`:''}</p></div><span class="lrf-site-status ${c.isOnline?'is-online':''}">${esc(presence)}</span></div><p class="lrf-client-facts">${esc(summaryFor(c))}</p><p class="lrf-client-interest"><span>Consultation principale</span>${esc(interest || 'Intérêt produit non identifié')}</p><div data-client-revenue>${clientTurnoverMarkup(c,eliosReport,randalFigures?.get(c.id))}</div><button class="lrf-report-open" type="button" data-detail-client="${esc(c.id)}" aria-label="Compte rendu de ${esc(c.societe)}">Compte rendu <span aria-hidden="true">→</span></button></article>`;
+  return `<article class="lrf-client-card" data-client-id="${esc(c.id)}" data-client-company="${esc(c.societe)}"><div class="lrf-client-card-head"><div><h3>${esc(c.societe)}</h3><p class="lrf-report-muted">${esc(c.codeClient)} · ${esc(c.ville||'Ville non renseignée')}${c.departement?` (${esc(c.departement)})`:''}</p></div><span class="lrf-site-status ${c.isOnline?'is-online':''}">${esc(presence)}</span></div><p class="lrf-client-facts">${esc(summaryFor(c))}</p><p class="lrf-client-interest"><span>${last?'Dernier produit consulté':'Consultation principale'}</span>${esc(interest || 'Intérêt produit non identifié')}</p>${time?`<p class="lrf-report-muted lrf-consultation-time">Temps estimé entre actions : ${esc(time)}</p>`:''}<div data-client-revenue>${clientTurnoverMarkup(c,eliosReport,randalFigures?.get(c.id))}</div><button class="lrf-report-open" type="button" data-detail-client="${esc(c.id)}" aria-label="Compte rendu de ${esc(c.societe)}">Compte rendu <span aria-hidden="true">→</span></button></article>`;
 }
 function renderClients(){
   const host=$('#lrf-client-cards'); if(!host || !data)return;
@@ -259,6 +283,7 @@ function openClientDetail(id){
   if(highlight)highlight.innerHTML=`<p class="lrf-report-muted">${data.orderAnalytics?.incomplete?'Confirmation des commandes indisponible dans le suivi actuel.':`${c.orderViews||0} commande(s) signalée(s) comme confirmée(s) par le suivi du site.`} Les commandes usine hors site ne sont pas couvertes.</p>`;
   const metrics=[['Dernière activité web',fmtDate(c.lastSeenAt)],['Visites du site',c.sessions||0],['Consultations produit',c.productViews||0],['Tarifs consultés',c.tariffViews||0],['Stocks consultés',c.stockViews||0],['Commandes suivies',data.orderAnalytics?.incomplete?'Non vérifié':c.orderViews||0]];
   $('#lrf-detail-metrics').innerHTML=metrics.map(([l,v])=>`<div><span>${esc(l)}</span><strong>${esc(v)}</strong></div>`).join('');
+  $('#lrf-detail-consultations').innerHTML=consultationMarkup(c.consultationDetails);
   const events=(data.timeline||[]).filter(e=>e.clientId===id).slice().sort((a,b)=>b.at-a.at).slice(0,50);
   $('#lrf-detail-timeline').innerHTML=events.length?events.map(e=>`<div class="lrf-detail-event"><span aria-hidden="true">${actionIcon(e.action)}</span><div><strong>${esc(e.actionLabel)}</strong><small>${esc(eventDetail(e))}</small><time>${fmtDate(e.at,true)}</time></div></div>`).join(''):'<div class="lrf-empty">Aucun événement détaillé disponible pour cette période.</div>';
   $('#lrf-detail-fiche').href=`clients.html?focus=${encodeURIComponent(c.id)}`;

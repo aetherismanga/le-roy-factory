@@ -161,3 +161,9 @@ body.crm-body.lrf-reports-page .lrf-ca-drawer summary { min-height:44px; padding
 
 .lrf-drawer-head { flex-shrink:0; }
 .lrf-drawer-body { flex:1; min-height:0; }
+
+.lrf-consultation-time{margin:0;overflow-wrap:anywhere}
+.lrf-consultation-list{list-style:none;padding:0;margin:.6rem 0;display:grid;gap:.45rem}
+.lrf-consultation-list li{padding:.65rem .8rem;border:1px solid #e4e6de;border-radius:.65rem;min-width:0;overflow-wrap:anywhere}
+.lrf-consultation-list span,.lrf-consultation-list strong{display:block}
+.lrf-consultation-list span{font-size:.9rem}
