@@ -1,5 +1,5 @@
 import {checkCatalogue,searchCatalogue,restoreBasket,basketText,LIMIT,STORE} from './propamsa-catalogue-model.mjs?v=3';
-import {canRequestNet,fetchPropamsaNet,euro} from './propamsa-net-pro.mjs?v=1';
+import {canRequestNet,fetchPropamsaNet,euro} from './propamsa-net-pro.mjs?v=2';
 const DATA=new URL('../data/propamsa-catalogue-2026.json?v=3',import.meta.url);
 let catalogue;
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));

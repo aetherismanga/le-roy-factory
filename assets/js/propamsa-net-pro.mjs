@@ -1,5 +1,5 @@
 const ENDPOINT='https://gettariffpdf-5m3lsyu7bq-uc.a.run.app';
-const VISUALS=new URL('../data/propamsa-tarifs-visuels.json?v=1',import.meta.url);
+const VISUALS=new URL('../data/propamsa-tarifs-visuels.json?v=2',import.meta.url);
 const photoSafe=v=>/^assets\/img\/propamsa\/[a-z0-9-]+\.webp$/.test(v||'');
 const GROUPS=Object.freeze({colle:'Colles',joint:'Joints',epoxy:'Joints époxy',facade:'Façade',ciment:'Ciment'});
 const ro=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
@@ -28,17 +28,18 @@ export async function fetchPropamsaNet({agent=false,signal}={}){
   return {...result,rows:result.rows.filter(x=>Array.isArray(x)&&/^[A-Z][0-9]{4,8}$/.test(x[0])&&x[1]&&known.has(x[2])&&Number.isSafeInteger(x[3])&&x[3]>0&&x[4])};
 }
 function table(container,result,visuals){
-  let group='colle';
-  container.innerHTML=`<p>Prix net par conditionnement. Références à indiquer à la commande.</p><div class="prop-net-tabs" role="group" aria-label="Familles de tarifs">${Object.entries(GROUPS).map(([id,name])=>`<button type="button" aria-pressed="${id===group}" data-net-group="${id}">${name}</button>`).join('')}</div><label class="prop-net-search">Référence ou produit<input type="search" placeholder="Ex. P0020 ou VAT" autocomplete="off"></label><p data-net-summary role="status"></p><div data-net-rows class="prop-net-rows"></div>`;
-  const q=container.querySelector('input'),out=container.querySelector('[data-net-rows]');
+  let group='colle', limit=24;
+  container.innerHTML=`<p>Prix net par conditionnement. Références à indiquer à la commande.</p><div class="prop-net-tabs" role="group" aria-label="Familles de tarifs">${Object.entries(GROUPS).map(([id,name])=>`<button type="button" aria-pressed="${id===group}" data-net-group="${id}">${name}</button>`).join('')}</div><label class="prop-net-search">Référence ou produit<input type="search" placeholder="Ex. P0020 ou VAT" autocomplete="off"></label><p data-net-summary role="status"></p><div data-net-rows class="prop-net-rows"></div><button hidden type="button" data-net-more>Afficher plus</button>`;
+  const q=container.querySelector('input'),out=container.querySelector('[data-net-rows]'),more=container.querySelector('[data-net-more]');
   function paint(){
     const tokens=norm(q.value).split(/\s+/).filter(Boolean);
     const rows=result.rows.filter(x=>x[2]===group&&tokens.every(t=>norm(x[0]+' '+x[1]).includes(t)));
     container.querySelector('[data-net-summary]').textContent=rows.length+' référence'+(rows.length===1?'':'s');
-    out.innerHTML=rows.length?rows.map(([ref,name,,cents,pack])=>{const v=visuals[ref]||{};return `<article${photoSafe(v.photo)?' class="prop-net-has-photo"':''}>${photoSafe(v.photo)?`<img src="${esc(v.photo)}" width="72" height="72" loading="lazy" decoding="async" alt="Visuel fabricant · ${esc(name)}">`:''}<div><strong>${esc(name)}</strong>${v.grade?` <span class="prop-net-class" data-grade="${esc(v.grade)}" title="${esc(v.gradeFull)}">${esc(v.grade)}</span>`:''}<small>${esc(ref)} · ${esc(pack)}</small>${photoSafe(v.photo)?'':'<small>Visuel non disponible</small>'}</div><b>${euro(cents)}<small>prix net</small></b></article>`;}).join(''):'<p>Aucune référence dans cette rubrique.</p>';
+    more.hidden=rows.length<=limit;
+    out.innerHTML=rows.length?rows.slice(0,limit).map(([ref,name,,cents,pack])=>{const v=visuals[ref]||{};return `<article${photoSafe(v.photo)?' class="prop-net-has-photo"':''}>${photoSafe(v.photo)?`<img src="${esc(v.photo)}" width="72" height="72" loading="lazy" decoding="async" alt="Visuel fabricant · ${esc(name)}">`:''}<div><strong>${esc(name)}</strong>${v.grade?` <span class="prop-net-class" data-grade="${esc(v.grade)}" title="${esc(v.gradeFull)}">${esc(v.grade)}</span>`:''}<small>${esc(ref)} · ${esc(pack)}</small>${photoSafe(v.photo)?(v.groupPhoto?'<small>Visuel de gamme</small>':''):'<small>Visuel non disponible</small>'}</div><b>${euro(cents)}<small>prix net</small></b></article>`;}).join(''):'<p>Aucune référence dans cette rubrique.</p>';
   }
-  container.querySelectorAll('[data-net-group]').forEach(x=>x.onclick=()=>{group=x.dataset.netGroup;container.querySelectorAll('[data-net-group]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.netGroup===group)));paint();});
-  q.oninput=paint;paint();
+  container.querySelectorAll('[data-net-group]').forEach(x=>x.onclick=()=>{group=x.dataset.netGroup;limit=24;container.querySelectorAll('[data-net-group]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.netGroup===group)));paint();});
+  q.oninput=()=>{limit=24;paint();};more.onclick=()=>{limit+=24;paint();};paint();
 }
 let current;
 document.addEventListener('click',async e=>{
