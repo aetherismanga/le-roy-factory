@@ -31,7 +31,7 @@ const PARTNER_NAMES = {
 
 const firebaseApp = getApps().length ? getApp() : initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(firebaseApp);
-const norm=v=>{const value=String(v||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");return value==="saxo"||value==="saxco"?"saxso":value;};
+const norm=v=>{const value=String(v||"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");return ["saxo","saxco"].includes(value)?"saxso":["molins","propamsa","propamsamolins","molinspropamsa"].includes(value)?"molinspropamsa":value;};
 const esc=v=>String(v||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\"/g,"&quot;");
 const depFromCp=cp=>{const s=String(cp||"").replace(/\s/g,"");if(!/^\d{5}$/.test(s))return"";if(s.startsWith("97")||s.startsWith("98"))return s.slice(0,3);if(s.startsWith("20"))return Number(s)>=20200?"2B":"2A";return s.slice(0,2)};
 const clientDep=c=>String(c.departement||depFromCp(c.codePostal||c.code_postal)||"").trim().toUpperCase();
@@ -203,10 +203,11 @@ function setCardAccess(card,allowed,admin=false){
   if(!badge){badge=document.createElement("span");badge.className="pro-access-badge";card.querySelector("h3")?.insertAdjacentElement("afterend",badge)}
   badge.className=`pro-access-badge${allowed?" allowed":""}${admin?" admin":""}`;
   badge.textContent=admin?"★ Accès administrateur":allowed?"✓ Tarif accessible":"🔒 Tarif sur demande";
+  if(!admin)card.querySelectorAll('[data-tariff-agent-only]').forEach(row=>row.remove());
   card.querySelectorAll('a[href]').forEach(a=>{
     const href=a.getAttribute('href')||"";
     const isTariff=a.textContent.trim().toLowerCase().includes("tarif")||/\.pdf($|\?)/i.test(href)||href.startsWith("mailto:jerome@leroyfactory.fr");
-    if(!isTariff)return;
+    if(!isTariff&&!a.dataset.secureTariffId)return;
     if(allowed){
       a.classList.remove("pro-locked-btn");a.onclick=null;
       if(a.hasAttribute("data-pro-same-tab")){a.removeAttribute("target");a.removeAttribute("rel")}

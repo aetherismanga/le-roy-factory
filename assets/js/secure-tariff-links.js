@@ -146,7 +146,12 @@
     else{
       if(isAdminSession(s))throw new Error('Reconnectez-vous à l’Espace Agent.');
       if(!s)throw new Error('Votre accès PRO a expiré. Saisissez à nouveau votre Code LRF et votre département.');
-      body.codeClient=s.codeClient;body.departement=s.departement;
+      if(tariffId.startsWith('propamsa-')){
+        if(!s.sessionToken)throw new Error('Reconnectez-vous à l’Espace PRO pour ouvrir le tarif Propamsa.');
+        body.sessionToken=s.sessionToken;
+      }else{
+        body.codeClient=s.codeClient;body.departement=s.departement;
+      }
     }
     const response=await fetch(ENDPOINT,{method:'POST',headers,body:JSON.stringify(body),cache:'no-store'});
     if(!response.ok){
