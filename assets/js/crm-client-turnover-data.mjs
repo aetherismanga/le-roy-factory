@@ -28,7 +28,7 @@ const codeLRF = value => /^LRF-\d{5}$/i.test(clean(value)) ? clean(value).toUppe
 function companyKey(value) {
   const words = clean(value).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/&/g, ' et ').split(/[^a-z0-9]+/).filter(word => word && !LEGAL.has(word));
-  return words.some(word => word.length >= 4 && !GENERIC.has(word)) ? words.join(' ') : '';
+  return words.some(word => word.length >= 4 && !GENERIC.has(word)) || (words.length===2 && /^[a-z]{3}$/.test(words[0]) && /^\d{2,3}$/.test(words[1])) ? words.join(' ') : '';
 }
 
 function factoryCodes(client, partner) {

@@ -21,6 +21,7 @@ async function save(value,user) {
 }
 export function mountPrivateClientPeriods() {
  const panel=document.querySelector('#ca-fiches-prive');if(!panel)return;
+ const file=panel.querySelector('input[type=file]');
  const box=panel.querySelector('[data-fiche-results]'),status=panel.querySelector('[role=status]'),input=panel.querySelector('textarea'),button=panel.querySelector('button');
  const fmt=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}),format=v=>v===null?'non documenté':fmt.format(v/100);
  let current=null;
@@ -28,7 +29,7 @@ export function mountPrivateClientPeriods() {
  function p(text){const e=document.createElement('p');e.textContent=text;box.append(e);}
  async function coverage(d,user){
   try {
-   const [{privatePeriodCoverage},cs,mp]=await Promise.all([import('./crm-client-turnover-data.mjs?v=20261215-periodes'),getDocsFromServer(collection(db,'clients')),getDocsFromServer(collection(db,'statistiques_lrf_mappings'))]);
+   const [{privatePeriodCoverage},cs,mp]=await Promise.all([import('./crm-client-turnover-data.mjs?v=20261215-periodes2'),getDocsFromServer(collection(db,'clients')),getDocsFromServer(collection(db,'statistiques_lrf_mappings'))]);
    if(auth.currentUser!==user)return null;
    const unpack=s=>s.docs.map(x=>({...x.data(),id:x.id}));
    return new Map(d.reports.map(r=>[r.f,privatePeriodCoverage(r,unpack(cs),unpack(mp))]));
@@ -43,9 +44,15 @@ export function mountPrivateClientPeriods() {
   }
  }
  onAuthStateChanged(auth,async user=>{
-  current=null;audit=null;panel.hidden=true;box.replaceChildren();input.value='';status.textContent='';
+  current=null;audit=null;panel.hidden=true;box.replaceChildren();input.value='';file.value='';status.textContent='';
   try{if(!user||!await verifiedAgentProfile(user)||auth.currentUser!==user)return;current=user;panel.hidden=false;const d=await loadPrivateClientPeriods(user);if(d)audit=await coverage(d,user);if(current===user)render(d);}
   catch{if(current===user)p('Impossible de relire les relevés privés.');}
+ });
+ file.addEventListener('change',async ()=>{
+  const user=current, selected=file.files[0];
+  if(!user||auth.currentUser!==user||!selected)return;
+  try { if(selected.size>110000)throw Error('Fichier trop volumineux.'); const value=await selected.text(); if(current===user&&auth.currentUser===user){input.value=value;status.textContent='Fichier chargé, prêt à vérifier.';} }
+  catch(e){if(current===user)status.textContent=e.message;}finally{file.value='';}
  });
  button.addEventListener('click',async ()=>{
   const user=current;if(!user||auth.currentUser!==user)return;

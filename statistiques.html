@@ -72,7 +72,7 @@
       <p>Les relevés sont partiels, et les chiffres déclarés restent séparés de la facturation. Une fiche ne reçoit le chiffre que si le compte usine ou le nom du client concorde sans ambiguïté.</p>
       <div data-fiche-results></div>
       <details><summary>Importer les relevés privés par client</summary>
-        <label for="ca-fiches-json">Données de facturation par client (JSON)</label><textarea id="ca-fiches-json" rows="4" style="width:100%" autocomplete="off"></textarea>
+        <label for="ca-fiches-file">Joindre un fichier JSON privé</label><input id="ca-fiches-file" type="file" accept=".json,application/json"><br><label for="ca-fiches-json">Données de facturation par client (JSON)</label><textarea id="ca-fiches-json" rows="4" style="width:100%" autocomplete="off"></textarea>
         <button type="button">Enregistrer et vérifier le détail par client</button><p role="status" aria-live="polite"></p>
       </details>
     </section>
@@ -118,7 +118,7 @@
   </main>
   <script type="module" src="assets/js/statistiques.js?v=20261210-reviglass"></script>
   <script type="module" src="assets/js/crm-ca-facture.js?v=1"></script>
-  <script type="module">import {mountPrivateClientPeriods} from './assets/js/crm-client-periods-store.js?v=1'; mountPrivateClientPeriods();</script>
+  <script type="module">import {mountPrivateClientPeriods} from './assets/js/crm-client-periods-store.js?v=2'; mountPrivateClientPeriods();</script>
   <script>document.getElementById('logout-btn')?.addEventListener('click',()=>{localStorage.removeItem('agentLoggedIn');location.href='agent.html'})</script>
 </body>
 </html>
