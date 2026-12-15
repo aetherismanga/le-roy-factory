@@ -55,6 +55,18 @@
     <div class="crm-topbar"><div class="welcome-box"><h1>Statistiques commerciales</h1><p>Ventes par partenaire, période, secteur et client.</p></div></div>
     <section class="stats-intro"><h2>Partenaires</h2><p>Choisis un partenaire, une année et une période. Les périodes incomplètes restent incluses.</p></section>
     <div id="partner-tabs" class="partner-tabs"></div>
+    <section id="crm-ca-facture" class="stats-panel" hidden style="margin-bottom:1rem">
+      <h2>Chiffre d’affaires facturé · relevés complémentaires</h2>
+      <p>Montants facturés uniquement. Les mois absents ne sont ni estimés ni comptés comme zéro. Ce bloc ne modifie aucun relevé existant.</p>
+      <div class="tablewrap" style="overflow:auto" data-ca-reports></div>
+      <details>
+        <summary>Importer des relevés de facturation privés</summary>
+        <label for="crm-ca-facture-json">Relevés vérifiés (JSON, montants en centimes)</label>
+        <textarea id="crm-ca-facture-json" rows="4" style="width:100%" autocomplete="off"></textarea>
+        <button type="button">Enregistrer et vérifier les relevés</button>
+        <p role="status" aria-live="polite"></p>
+      </details>
+    </section>
     <section id="reviglass-sales-panel" class="stats-panel" hidden style="margin-bottom:1rem">
       <h2>Réviglass : relevé mensuel</h2>
       <p data-reviglass-summary></p>
@@ -96,6 +108,7 @@
     </section>
   </main>
   <script type="module" src="assets/js/statistiques.js?v=20261210-reviglass"></script>
+  <script type="module" src="assets/js/crm-ca-facture.js?v=1"></script>
   <script>document.getElementById('logout-btn')?.addEventListener('click',()=>{localStorage.removeItem('agentLoggedIn');location.href='agent.html'})</script>
 </body>
 </html>
