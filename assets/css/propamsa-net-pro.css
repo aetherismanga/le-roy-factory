@@ -17,3 +17,4 @@
 #propamsa .pro-info-row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
 #propamsa .pro-info-row>div{flex:1 1 11rem;min-width:0}
 #propamsa .pro-info-row>a{white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.prop-net-search select{border:1px solid #8da296;border-radius:8px;min-height:44px;padding:.35rem .65rem;font:inherit;background:#fff;color:#163026}

@@ -69,3 +69,10 @@
 .propamsa-panel .prop-short-links{margin:.5rem 0;gap:.35rem}
 .propamsa-panel .prop-short-links a{font-size:.79rem;min-height:38px;padding:.29rem .52rem}
 @media(max-width:400px){.propamsa-panel .prop-quick{grid-template-columns:minmax(0,1fr)}.propamsa-panel .prop-quick>button{width:max-content}.propamsa-panel .prop-quick-filters .prop-family{font-size:.81rem}}
+.prop-order-v4 .prop-order-toolbar{grid-template-columns: minmax(0,1.25fr) minmax(0,.8fr) minmax(0,.8fr) auto;gap:.45rem;margin:.75rem 0 .45rem}
+.prop-order-v4 .prop-conditions small{display:block;color:#54685d}.prop-order-v4 .prop-price-info{font-size:.84rem;margin:.3rem 0;color:#3d5a48}
+.prop-order-v4 [data-prop-note]{display:block;box-sizing:border-box;width:100%;padding:.55rem;border:1px solid #aeb8af;border-radius:8px;font:inherit}
+.prop-order-v4 .prop-actions{margin-top:.45rem;align-items:end}.prop-order-v4 .prop-short-links{font-size:.87rem}
+.prop-order-print{display:none}
+@media(max-width:720px){.prop-order-v4 .prop-order-toolbar{grid-template-columns:1fr 1fr}.prop-order-v4 .prop-order-toolbar>label:first-child{grid-column:1/-1}.prop-order-v4 .prop-order-toolbar>button{width:max-content}.prop-order-v4 .prop-order-toolbar [data-prop-sort-wrap]:not([hidden])~button{grid-column:1/-1}}
+@media print{body.prop-print-active>*:not(.prop-order-print){display:none!important}body.prop-print-active>.prop-order-print{display:block!important;color:#111;background:#fff;margin:12mm}body.prop-print-active>.prop-order-print pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11pt/1.5 system-ui,sans-serif}}
