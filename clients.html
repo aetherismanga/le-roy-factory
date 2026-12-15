@@ -335,10 +335,11 @@
     import { cloneExtra } from "./assets/js/crm-extra-save-core.mjs";
     import { loadRandalSales } from "./assets/js/randal-crm-sales.js";
     import { loadViewSales } from "./assets/js/view-crm-sales.js";
+    import {loadPrivateClientPeriods} from "./assets/js/crm-client-periods-store.js?v=1";
     import { loadReviglassSales } from "./assets/js/reviglass-crm-sales.js";
     import { loadEliosCrmRevenue } from "./assets/js/elios-crm-revenue.js?v=20261203-client-ca";
     import { eliosClientMetric, eliosLinkedSearch, eliosUnmatchedSearch } from "./assets/js/elios-crm-revenue-ui.js?v=20261126-elios-search2";
-    import { mountClientTurnover } from "./assets/js/crm-client-turnover-ui.js?v=20261210-reviglass";
+    import { mountClientTurnover } from "./assets/js/crm-client-turnover-ui.js?v=20261215-periodes";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
     import { collection, doc, setDoc, getDocs, runTransaction, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
@@ -410,7 +411,7 @@
 
       // 4. Variables locales
       let clientsData = [];
-      let eliosSales = null, randalSales = null, viewSales = null, reviglassSales = null;
+      let eliosSales = null, randalSales = null, viewSales = null, reviglassSales = null, privatePeriods = null;
       let eliosSalesRequest = 0;
       let eliosSalesReady = false;
       let currentEditingId = null;
@@ -553,14 +554,14 @@
           ? clientsData.find(item => item.id === id) : null;
         if (!client) { clientTurnover.update(); return; }
         if (!turnoverData && !turnoverError) {
-          turnoverLoading ??= import('./assets/js/crm-client-turnover-data.mjs?v=20261210-reviglass')
+          turnoverLoading ??= import('./assets/js/crm-client-turnover-data.mjs?v=20261215-periodes')
             .then(module => { turnoverData = module; })
             .catch(error => { turnoverError = true; console.warn('Chargement des relevés par usine',error); })
             .finally(renderClientRevenue);
         }
         const pending = !turnoverError && (!eliosSalesReady || !turnoverData);
         const data = pending || turnoverError ? [] : turnoverData.clientTurnoverSources(client,{
-          eliosReport:eliosSales,randalReport:randalSales,viewReport:viewSales,reviglassReport:reviglassSales,clients:clientsData,mappings:eliosSales?.mappings
+          eliosReport:eliosSales,randalReport:randalSales,viewReport:viewSales,reviglassReport:reviglassSales,privatePeriods,clients:clientsData,mappings:eliosSales?.mappings
         });
         clientTurnover.update({clientId:id,data,aggregate:turnoverData?.clientTurnoverTotal(data),pending,unavailable:turnoverError});
       }
@@ -942,19 +943,20 @@
         const request = ++eliosSalesRequest;
         const uid = auth.currentUser?.uid;
         if (!uid || uid !== salesAgent) return;
-        const [report, randal, view, reviglass] = await Promise.all([loadEliosCrmRevenue({clients:clientsData}).catch(() => null), loadRandalSales().catch(() => null), loadViewSales().catch(() => null), loadReviglassSales().catch(() => null)]);
+        const [report, randal, view, reviglass, supplemental] = await Promise.all([loadEliosCrmRevenue({clients:clientsData}).catch(() => null), loadRandalSales().catch(() => null), loadViewSales().catch(() => null), loadReviglassSales().catch(() => null), loadPrivateClientPeriods().catch(() => null)]);
         if (request !== eliosSalesRequest || auth.currentUser?.uid !== uid) return;
         eliosSales = report;
         randalSales = randal;
         viewSales = view;
         reviglassSales = reviglass;
+        privatePeriods = supplemental;
         eliosSalesReady = true;
         showEliosSales();
       }
       onAuthStateChanged(auth,user => {
         if (user?.uid === salesAgent) return;
         eliosSalesRequest++;
-        eliosSales = randalSales = viewSales = reviglassSales = null;
+        eliosSales = randalSales = viewSales = reviglassSales = privatePeriods = null;
         eliosSalesReady = true;
         showEliosSales();
       });

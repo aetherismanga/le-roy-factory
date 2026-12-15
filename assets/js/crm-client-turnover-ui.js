@@ -47,9 +47,9 @@ export function mountClientTurnover(host){
       renderPeriod('Aucun chiffre d’affaires disponible pour cette fiche.');
       return;
     }
-    const period=periodFor(source),note=[source.monthly?'Relevé mensuel':'',period,source.dateTo && source.dateTo.slice(0,4)!==String(new Date().getFullYear())?'Historique':'',source.complete===false?'Relevé incomplet':''].filter(Boolean).join(' · ');
+    const period=periodFor(source),note=[source.monthly?'Relevé mensuel':'',period,source.note||'',source.dateTo && source.dateTo.slice(0,4)!==String(new Date().getFullYear())?'Historique':'',source.complete===false?'Relevé incomplet':''].filter(Boolean).join(' · ');
     detail.append(metric(source.label,source.amount,note));
-    const history=source.monthly?source.periods.filter(p=>!p.monthly&&hasAmount(p.amount)):[];
+    const history=(source.periods||[]).filter(p=>(p.dateFrom!==source.dateFrom||p.dateTo!==source.dateTo)&&hasAmount(p.amount));
     if(!source.accounts?.length&&!hasAmount(source.previous)&&!history.length)return;
     const accounts=element('details','client-turnover-accounts');
     accounts.append(element('summary','',source.accounts?.length>1?'Comptes usine et historique':'Compte usine et historique'));
@@ -68,7 +68,7 @@ export function mountClientTurnover(host){
       }
       accounts.append(list);
     }
-    for(const entry of history)accounts.append(metric('Historique',entry.amount,periodFor(entry)));
+    for(const entry of history)accounts.append(metric(entry.monthly?'Relevé mensuel':'Autre période',entry.amount,periodFor(entry)));
     detail.append(accounts);
   }
   function renderTotal(){

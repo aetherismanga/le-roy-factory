@@ -1,3 +1,4 @@
+import {privateClientDataset} from './crm-client-periods-private.mjs?v=1';
 import { reviglassDates } from './reviglass-releve.mjs';
 import { active, clean, postal } from './crm-client-integrity-core.mjs';
 import { eliosCode } from './elios-crm-reconciliation.mjs';
@@ -15,7 +16,7 @@ const VIEW = 'view-ceramica';
 const RANDAL = 'randal-pro';
 const FACTORIES = [[VIEW, 'View'], [RANDAL, 'Randal'], ['reviglass', 'Reviglass'],
   ['floor-italia', 'Floor Italia'], ['petracers', 'Petracer’s'], ['pecchioli-firenze', 'Pecchioli Firenze'],
-  ['cermed', 'Cermed'], ['propamsa', 'Propamsa'], ['biopietra', 'Biopietra']];
+  ['koibath','Koi Bath'], ['neobath','Neobath'], ['bilt','BILT'], ['cermed', 'Cermed'], ['propamsa', 'Propamsa'], ['biopietra', 'Biopietra']];
 const LEGAL = new Set(['sa', 'sas', 'sasu', 'sarl', 'eurl', 'sci', 'snc']);
 const GENERIC = new Set(['carrelage', 'carrelages', 'carreau', 'carreaux', 'materiaux', 'ceramique', 'design', 'concept', 'outlet']);
 const amountOrNull = value => typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -124,6 +125,8 @@ function boundAccounts(rows, client, identity, factory, value, pastValue) {
     } else {
       const name = names[index];
       if (!identity.hasPopulation || !name || name !== company || (code && expected.size) || !locationMatches(row, client)) return [];
+      // A chain name without a branch/location in the supplier report is not a unique account.
+      if(row.privateSource && !clean(row.dept) && /\b(richardson|ciffreo|chausson|point p|union materiaux|batiman|gedimat|balitrand|comtat)\b/.test(name)) return [];
       const candidates = identity.eligible.filter(candidate => companyKey(candidate.societe || candidate.nomSociete || candidate.nom) === name && locationMatches(row, candidate));
       const matchingRows = rows.filter((other, otherIndex) => names[otherIndex] === name && locationMatches(other, client));
       if (candidates.length !== 1 || candidates[0] !== client || matchingRows.length !== 1) return [];
@@ -195,20 +198,21 @@ function eliosSource(client, report) {
   return makeSource(ELIOS, 'Elios', snapshots, !report ? 'unavailable' : (accounts.length ? 'no-amount' : 'unmatched'));
 }
 
-export function clientTurnoverSources(client, { eliosReport = null, randalReport = null, viewReport = null, reviglassReport = null, clients = [], mappings = eliosReport?.mappings || [] } = {}) {
+export function clientTurnoverSources(client, { eliosReport = null, randalReport = null, viewReport = null, reviglassReport = null, privatePeriods = null, clients = [], mappings = eliosReport?.mappings || [] } = {}) {
   const elios = eliosSource(client, eliosReport);
   if (!client.id || !active(client)) return [elios];
   const identity = clientIdentity(clients, client);
   const otherFactories = FACTORIES.flatMap(([id, label]) => {
     const factory = factoryIdentity(id, identity, mappings);
-    const datasets = datasetsFor(id, randalReport, viewReport);
+    const supplemental=privatePeriods?.reports?.find(r=>r.f===id);
+    const datasets = [...(supplemental?[privateClientDataset(supplemental)]:[]), ...datasetsFor(id, randalReport, viewReport).filter(d=>!supplemental||d.dateFrom!==supplemental.start||d.dateTo!==supplemental.end)];
     const expected = factory.codesByClient.get(client.id);
-    const snapshots = datasets.flatMap(({ rows, dateFrom, dateTo, previousDateTo, value, pastValue }) => {
+    const snapshots = datasets.flatMap(({ rows, dateFrom, dateTo, previousDateTo, value, pastValue, partial, note }) => {
       const accounts = boundAccounts(rows, client, identity, factory, value, pastValue);
       if (!accounts.length) return [];
       const found = new Set(accounts.map(account => eliosCode(account.code)));
       const complete = !expected || [...expected].every(code => found.has(code));
-      return [period(accounts, dateFrom, dateTo, previousDateTo, complete)];
+      return [{...period(accounts, dateFrom, dateTo, previousDateTo, complete&&!partial),note}];
     });
     if(id==='reviglass' && reviglassReport && reviglassReport.month){
       const ids=[client.codeClient,...list(client.codesLRF)].map(codeLRF).filter(Boolean);
@@ -217,12 +221,27 @@ export function clientTurnoverSources(client, { eliosReport = null, randalReport
       if(matches.length===1&&amountOrNull(matches[0].ca2026)!==null){
         const row=matches[0],dates=reviglassDates(reviglassReport.month);
         const account={name:row.name,method:'mapping',amount:amountOrNull(row.ca2026),previous:amountOrNull(row.ca2025)};
-        snapshots.unshift({...period([account],dates.dateFrom,dates.dateTo,dates.previousDateTo),monthly:true});
+        const entry={...period([account],dates.dateFrom,dates.dateTo,dates.previousDateTo),monthly:true};
+        if(snapshots[0]?.note) snapshots.splice(1,0,entry);else snapshots.unshift(entry);
       }
     }
     return snapshots.length ? [makeSource(id, label, snapshots, 'no-amount')] : [];
   });
   return [elios, ...otherFactories];
+}
+
+export function privatePeriodCoverage(report,clients,mappings) {
+  const identity=clientIdentity(clients,clients[0]);
+  const factory=factoryIdentity(report.f,identity,mappings);
+  const dataset=privateClientDataset(report);
+  const matched=new Set();
+  for(const client of identity.eligible){
+    for(const result of boundAccounts(dataset.rows,client,identity,factory,dataset.value,dataset.pastValue)){
+      const rows=dataset.rows.filter(r=>r.name===result.name&&clean(r.factory)===result.code);
+      if(rows.length===1)matched.add(rows[0]);
+    }
+  }
+  return {matched:matched.size,total:dataset.rows.length,unmatched:dataset.rows.filter(r=>!matched.has(r)).map(r=>[r.name,r.factory].filter(Boolean).join(' · '))};
 }
 
 export function randalClientFigures(report, clients, mappings) {
