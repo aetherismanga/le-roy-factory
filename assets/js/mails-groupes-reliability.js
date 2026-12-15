@@ -116,7 +116,9 @@ async function loadReliableHistory(){
       const status=String(i.statut||'Statut indisponible');
       const scheduled=asDate(i.scheduledAt);
       const detail=scheduled&&status.toLowerCase().includes('programm')?`<small style="display:block;color:#777;margin-top:3px">Prévu : ${scheduled.toLocaleString('fr-FR')}</small>`:'';
-      const trace=i.sentCopy?`<small style="display:block;margin-top:3px">${i.sentCopy.status==='saved'?'Copie dans Envoyés OVH':'Copie dans Envoyés non confirmée'}</small>`:'';
+      const gmail=i.sentCopy?.gmail;
+      const gmailTrace=gmail ? (gmail.status==='saved'?' · Copie vérifiée dans Envoyés Gmail':' · Copie Gmail non confirmée') : '';
+      const trace=i.sentCopy?`<small style="display:block;margin-top:3px">${i.sentCopy.status==='saved'?'Copie dans Envoyés OVH':'Copie OVH non confirmée'}${gmailTrace}</small>`:'';
       const refused=i.rejected?.length?`<small style="display:block;color:#B42318">Adresses refusées : ${esc(i.rejected.join(', '))}</small>`:'';
       const err=i.erreur?`<small style="display:block;color:#B42318;margin-top:3px">${esc(i.erreur)}</small>`:'';
       const count=i.nbDestinataires==null?'Non récupérable':`${Number(i.nbDestinataires||0)} contact(s)`;

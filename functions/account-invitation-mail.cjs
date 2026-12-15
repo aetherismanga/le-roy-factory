@@ -55,8 +55,59 @@ async function sendClientMail(payload, config, transporter, archive = archiveSen
   return { ...info, sentCopy, rejected, deliveryStatus: rejected.length?'partial':'smtp_accepted' };
 }
 
-async function sendAccountInvitation(payload, ...args) {
-  if (!Array.isArray(payload.bccRecipients) || payload.bccRecipients.length!==1) throw new Error('Un seul e-mail client est obligatoire.');
-  return sendClientMail(payload, ...args);
+
+const AGENCY = 'agenceleroyfactory@gmail.com';
+async function withSent(host, user, pass, run, Client = ImapFlow) {
+  if (!pass) throw new Error('Accès IMAP non configuré');
+  const imap = new Client({
+    host, port:993, secure:true, auth:{user,pass}, logger:false,
+    connectionTimeout:10000, greetingTimeout:10000, socketTimeout:15000, disableAutoIdle:true
+  });
+  imap.on('error', () => {});
+  try {
+    await imap.connect();
+    const sent = (await imap.list()).find(f=>f.specialUse==='\\Sent');
+    if (!sent) throw new Error('Dossier Envoyés introuvable');
+    await imap.mailboxOpen(sent.path,{readOnly:true});
+    return await run(imap,sent.path);
+  } finally { await imap.logout().catch(()=>imap.close()); }
 }
-module.exports = { sendAccountInvitation, sendClientMail, archiveSent };
+
+// IMAP APPEND only. Never submit to SMTP here, including when recovering a copy.
+async function copyToAgency(raw, date, password, Client = ImapFlow) {
+  const headers = raw.toString('latin1',0,65536).split(/\r?\n\r?\n/)[0];
+  const id = /^Message-ID:\s*(<[^<>\s]+>)/im.exec(headers)?.[1];
+  if (!id) throw new Error('Message-ID absent');
+  return withSent('imap.gmail.com',AGENCY,password,async (imap,path)=>{
+    async function exists() {
+      const hits = await imap.search({header:{'Message-ID':id}},{uid:true});
+      if (!Array.isArray(hits)) throw new Error('Recherche non confirmée');
+      return hits.length>0;
+    }
+    if (!await exists()) {
+      if (!await imap.append(path,raw,['\\Seen'],date) || !await exists())
+        throw new Error('Copie Gmail non confirmée');
+    }
+    return {status:'saved',mailbox:AGENCY};
+  },Client);
+}
+
+async function mirrorInvitation(raw,config,archive=archiveSent,copy=copyToAgency) {
+  let ovh;
+  try { ovh=await archive(raw,config); }
+  catch { ovh={status:'failed',mailbox:config.smtpUser}; }
+  try {
+    const gmail=await copy(raw,new Date(),process.env.GMAIL_AGENCY_APP_PASSWORD);
+    return {...ovh,gmail};
+  } catch {
+    console.warn('Copie Gmail non confirmée après acceptation SMTP');
+    return {...ovh,gmail:{status:'unconfirmed',mailbox:AGENCY}};
+  }
+}
+
+async function sendAccountInvitation(payload, config, transporter, archive) {
+  if (!Array.isArray(payload.bccRecipients) || payload.bccRecipients.length!==1) throw new Error('Un seul e-mail client est obligatoire.');
+  const save = !archive && config.smtpUser==='jerome@leroyfactory.fr' ? mirrorInvitation : archive;
+  return sendClientMail(payload, config, transporter, save);
+}
+module.exports = { sendAccountInvitation, sendClientMail, archiveSent, mirrorInvitation, copyToAgency, withSent };
