@@ -55,6 +55,7 @@ const TARIFFS = {
   "propamsa-public-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/tarif-juillet-2026.pdf", "filename": "Molins-Propamsa-tarif-juillet-2026.pdf", "pdfSha256": "89746ffad03e110347415ec2a5be76e1eed6628463f1393d7d1f2a719f37b68a", "agentOnly": false, "driveExactName": "Molins Propamsa - Tarif juillet 2026 FR.pdf"},
   "propamsa-franco-camion-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/remises-franco-camion-complet.pdf", "filename": "Molins-Propamsa-remises-franco-camion-complet.pdf", "pdfSha256": "f953cbdd30ce87bae4a8aff551457ee1c8f3f9b90c5b4852c97a4d2dc3237497", "agentOnly": true, "driveExactName": "Molins Propamsa - Remises franco camion complet.pdf"},
   "propamsa-depart-usine-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/remises-depart-usine.pdf", "filename": "Molins-Propamsa-remises-depart-usine.pdf", "pdfSha256": "6425693343142327734810ee5f6af5f118e4a72941b6c84e509d030b220c1cb0", "agentOnly": true, "driveExactName": "Molins Propamsa - Remises départ usine.pdf"},
+  "propamsa-net-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/net-depart-2026-07-7c9cfba88a99.json", "filename": "Molins-Propamsa-Prix-nets.json", "pdfSha256": "7c9cfba88a996c6d909efc32b1892136171a46620f4d83a8bcfc96a4f3415c50", "contentType": "application/json", "driveExactName": "Leroy Factory - Barème net Propamsa - 7c9cfba88a99.json"},
   'bilt': { partner:'bilt', source:'assets/pdf/bilt.pdf', storagePath:'private-tariffs/bilt/bilt.pdf', filename:'BILT-Tarifs.pdf' },
   'uptrend-2026': { partner:'uptrend', storagePath:'private-tariffs/uptrend/uptrend2026.pdf', filename:'UPTREND-Tarifs-2026.pdf' }
 };
@@ -139,7 +140,7 @@ async function ensureDrivePdf(def) {
       if(def.driveExactName){
         const {data}=await authorizedClient.request({
           url:'https://www.googleapis.com/drive/v3/files',
-          params:{q:"trashed = false and mimeType = 'application/pdf' and name = '"+def.driveExactName+"'",fields:'nextPageToken,files(id)',pageSize:2}
+          params:{q:"trashed = false and mimeType = '"+(def.contentType||'application/pdf')+"' and name = '"+def.driveExactName+"'",fields:'nextPageToken,files(id)',pageSize:2}
         });
         if(data.nextPageToken || data.files?.length!==1 || !/^[a-zA-Z0-9_-]+$/.test(data.files[0]?.id||''))throw new Error('Source privée Molins indisponible ou ambiguë.');
         sourceId=data.files[0].id;
@@ -190,6 +191,9 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
     const agent=await getAgentFromRequest(req);
     let client=null;
     if(def.partner==='propamsa'){
+      res.set('Cache-Control','private, no-store, max-age=0');
+      res.set('X-Content-Type-Options','nosniff');
+      if(tariffId!=='propamsa-net-2026')return res.status(404).json({success:false,error:'Ouvrez les prix nets dans Tarifs Pro.'});
       if(!agent){
         const session=await clientFromSessionToken(sessionToken,{renew:false});
         client=session?.client||null;
@@ -199,7 +203,18 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
         await writeClientActivity(client,{action:'tariff_view',page:`tarif:${tariffId}`,title:def.filename,partner:def.partner,tariffId:String(tariffId)}).catch(()=>{});
       }
       await ensureDrivePdf(def);
-      return streamPrivateFile(res,bucket.file(def.storagePath),def.filename,'application/pdf');
+      const [bytes]=await bucket.file(def.storagePath).download({validation:'crc32c'});
+      if(createHash('sha256').update(bytes).digest('hex')!==def.pdfSha256)throw new Error('Tarif net privé non conforme.');
+      const list=JSON.parse(bytes.toString('utf8'));
+      const groups=new Set(['colle','joint','epoxy','facade','ciment','primaires']);
+      if(list.version!==1||list.effectiveDate!=='2026-07-01'||list.currency!=='EUR'||!Array.isArray(list.rows)||!list.rows.length||list.rows.length>600)throw new Error('Tarif net privé invalide.');
+      const seen=new Set(),rows=list.rows.map(row=>{
+        if(!Array.isArray(row)||row.length!==5)throw new Error('Ligne tarifaire privée invalide.');
+        const [ref,title,group,cents,pack]=row;
+        if(!/^[A-Z][0-9]{4,8}$/.test(ref)||seen.has(ref)||!groups.has(group)||!Number.isSafeInteger(cents)||cents<1||cents>1e8||typeof title!=='string'||!title||title.length>220||typeof pack!=='string'||!pack||pack.length>90)throw new Error('Montant ou conditionnement non valide.');
+        seen.add(ref);return [ref,title,group,cents,pack];
+      });
+      return res.json({success:true,version:1,effectiveDate:list.effectiveDate,currency:'EUR',rows});
     }
     if(!agent){
       client=await verifiedClient(codeClient,departement);
@@ -242,7 +257,7 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
     return streamPrivateFile(res,bucket.file(def.storagePath),def.filename,'application/pdf');
   } catch(e){
     console.error('getTariffPdf',e.code||e.name);
-    return res.status(req.body?.tariffId?.startsWith?.('elios-2026')?503:500).json({success:false,error:'Impossible d’ouvrir ce tarif.'});
+    return res.status((req.body?.tariffId==='propamsa-net-2026'||req.body?.tariffId?.startsWith?.('elios-2026'))?503:500).json({success:false,error:'Impossible d’ouvrir ce tarif.'});
   }
 });
 
