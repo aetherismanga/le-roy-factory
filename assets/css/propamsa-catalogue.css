@@ -54,3 +54,18 @@
 .prop-variants button{margin:0 .35rem .35rem 0}
 @media(max-width:850px){.propamsa-panel .prop-gammes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.propamsa-panel .prop-family{grid-template-columns:minmax(0,44px) 1fr;font-size:.77rem;min-height:65px}.prop-family img{height:44px}.propamsa-panel .prop-media{height:170px}.prop-detail-grid figure img{height:170px}}
+
+.prop-grade{justify-self:start;display:inline-flex;align-items:center;font-size:1.04rem;letter-spacing:.025em;line-height:1.15;padding:.33em .6em;border-radius:.5rem;background:#20452f;color:#fff;font-weight:840}
+.prop-grade[data-grade=C1]{background:#265577}
+.prop-grade[data-grade=C2]{background:#284e3d}
+.prop-grade[data-grade=C2S1]{background:#6f3a14}
+.prop-grade[data-grade=C2S2]{background:#533166}
+.prop-grade[data-grade=R2],.prop-grade[data-grade=RG]{background:#733548}
+.prop-full-grade{display:block;color:#465b4f;margin:.35rem 0}
+.prop-price{color:#176442;font-weight:850;font-size:1.05rem}
+.propamsa-panel .prop-quick{grid-template-columns:minmax(0,1fr) auto;gap:.45rem;margin:.75rem 0 .45rem}
+.propamsa-panel .prop-quick-filters{display:flex;flex-wrap:wrap;gap:.35rem;margin:.35rem 0 .45rem}
+.propamsa-panel .prop-quick-filters .prop-family{display:inline-flex;min-height:44px;font-size:.86rem;line-height:1.15;padding:.33rem .6rem;white-space:nowrap;align-items:center;text-align:center}
+.propamsa-panel .prop-short-links{margin:.5rem 0;gap:.35rem}
+.propamsa-panel .prop-short-links a{font-size:.79rem;min-height:38px;padding:.29rem .52rem}
+@media(max-width:400px){.propamsa-panel .prop-quick{grid-template-columns:minmax(0,1fr)}.propamsa-panel .prop-quick>button{width:max-content}.propamsa-panel .prop-quick-filters .prop-family{font-size:.81rem}}

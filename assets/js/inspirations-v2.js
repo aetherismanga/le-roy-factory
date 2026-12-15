@@ -180,7 +180,7 @@
       if(target)return;
       productGrid.innerHTML='<section data-propamsa-selection></section>';
       target=productGrid.querySelector('[data-propamsa-selection]');
-      import('./propamsa-catalogue.js?v=2').then(m=>{if(target.isConnected)return m.renderPropamsa(target);}).catch(()=>{if(target.isConnected)target.innerHTML='<a href="propamsa-catalogue-interactif.html">Ouvrir le catalogue en pleine page</a>';});
+      import('./propamsa-catalogue.js?v=3').then(m=>{if(target.isConnected)return m.renderPropamsa(target);}).catch(()=>{if(target.isConnected)target.innerHTML='<a href="propamsa-catalogue-interactif.html">Ouvrir le catalogue en pleine page</a>';});
       return;
     }
     if(state.partner==='SAXSO'){
@@ -261,7 +261,7 @@
   function renderWorkspace(){const previousOpalBadge=state.partner==='Opal'&&productGrid.querySelector('[data-opal-catalogue-content]')?{text:$('#workspace-pro-badge').textContent,className:$('#workspace-pro-badge').className}:null;if(state.partner==="Petracer's")window.LRF_PETRACER_SELECTION?.setCategory?.(state.category);if(state.partner==='Bulbo')window.LRF_BULBO_SELECTION?.setCategory?.(state.category);workspace.dataset.category=state.category;workspace.dataset.partner=state.partner;const p=PARTNERS[state.partner];if(!p){workspace.classList.remove('open');return}workspace.classList.add('open');$('#workspace-logo').src=p.logo;$('#workspace-title').textContent=state.partner;$('#workspace-sub').textContent=state.partner==='Bilt'?'Outillage & systèmes de pose · espace produits dédié':state.poolGroup?'Pool Surfaces · collections piscine':`${p.country} · espace produits dédié`;const allowed=hasAccess(p.slug),isBio=state.partner==='Biopietra';const badge=$('#workspace-pro-badge');badge.style.display='';badge.textContent=allowed?'✓ Tarif PRO accessible':'🔒 Tarif PRO non associé à ce compte';badge.className=`pro-badge${allowed?' allowed':''}`;const link=$('#workspace-pro-link');link.hidden=!allowed;link.style.display=allowed?'inline-flex':'none';link.href=state.partner==='Bilt'&&allowed?'commande-bilt.html':'tarifs-pro.html';link.textContent=state.partner==='Bilt'&&allowed?'Commander BILT':`Voir tarif PRO ${state.partner}`;
     if(state.partner==='Opal'){badge.textContent=previousOpalBadge?.text||'Catalogue · prix publics TTC';badge.className=previousOpalBadge?.className||'pro-badge';link.hidden=true;link.style.display='none';}
     if(state.partner==='SAXSO'){badge.textContent='Catalogue · Demande de chiffrage';badge.className='pro-badge';link.hidden=true;link.style.display='none';}
-    if (state.partner==='Molins / Propamsa') { badge.textContent='515 références · Sélection sans prix'; badge.className='pro-badge'; link.hidden=false; link.style.display='inline-flex'; link.href='tarifs-pro.html#propamsa'; link.textContent='Accès Pro Propamsa'; }
+    if (state.partner==='Molins / Propamsa') { badge.textContent='4 familles · Sélection Propamsa'; badge.className='pro-badge'; link.hidden=false; link.style.display='inline-flex'; link.href='tarifs-pro.html#propamsa'; link.textContent='Accès Pro Propamsa'; }
     const isRandal=state.partner==='Randal Pro';
     const filters=$('#v2-filters');
     if(filters){

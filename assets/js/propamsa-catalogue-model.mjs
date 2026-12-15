@@ -6,11 +6,11 @@ export function checkCatalogue(data) {
  if(!data||!Array.isArray(data.items)||!data.items.length||typeof data.families!=='object')throw Error('Catalogue invalide.');
  const codes=new Set();
  const items=data.items.map(row=>{
-  const [ref,title,fam,media]=row;
+  const [ref,title,fam,media,grade,gradeFull]=row;
   if(!/^[A-Z][0-9]{4,8}$/.test(ref)||codes.has(ref)||!title||!data.families[fam])throw Error('Référence invalide ou dupliquée.');
   codes.add(ref);
   const x=data.media?.[media]||{};
-  return {ref,title,fam,photo:(safe(x.photo)||/^assets\/img\/propamsa\/[a-z0-9-]+\.webp$/.test(x.photo||""))?x.photo:'',link:safe(x.link)?x.link:'',sheet:safe(x.sheet)?x.sheet:'',photoNote:typeof x.photoNote==='string'?x.photoNote:'',search:norm(ref+' '+title+' '+data.families[fam])};
+  return {ref,title,fam,grade:/^(C[12](S[12])?|R2|RG|CG2)$/.test(grade||'')?grade:'',gradeFull:/^[A-Z0-9 ]{2,24}$/.test(gradeFull||'')?gradeFull:'',descript:typeof x.descript==='string'?x.descript:'',fallback:typeof x.fallback==='string'?x.fallback:'',photo:(safe(x.photo)||/^assets\/img\/propamsa\/[a-z0-9-]+\.webp$/.test(x.photo||""))?x.photo:'',link:safe(x.link)?x.link:'',sheet:safe(x.sheet)?x.sheet:'',photoNote:typeof x.photoNote==='string'?x.photoNote:'',search:norm(ref+' '+title+' '+data.families[fam]+' '+(grade||'')+' '+(gradeFull||''))};
  });
  return {items,families:data.families};
 }
