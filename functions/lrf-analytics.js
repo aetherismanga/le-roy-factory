@@ -225,6 +225,7 @@ function summarizeConsultations(events, estimate = true) {
 
 const getLrfAnalytics = onRequest({timeoutSeconds:60,memory:'512MiB'}, async (req,res) => {
   res.set('X-LRF-Analytics-Version', '20261103-reports2');
+  res.set('X-LRF-Consultations-Version', '20261215-1');
   if (cors(req,res,true)) return;
   if (req.method !== 'POST') return res.status(405).json({success:false,error:'Méthode non autorisée'});
   const agent = await requireAgent(req,res);
