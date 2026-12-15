@@ -1,8 +1,8 @@
-import {logisticsFor,kg} from './propamsa-order-model.mjs?v=1';
+import {logisticsFor,kg} from './propamsa-order-model.mjs?v=2';
 const ENDPOINT='https://gettariffpdf-5m3lsyu7bq-uc.a.run.app';
 const VISUALS=new URL('../data/propamsa-tarifs-visuels.json?v=2',import.meta.url);
 const photoSafe=v=>/^assets\/img\/propamsa\/[a-z0-9-]+\.webp$/.test(v||'');
-const LOGISTICS=new URL('../data/propamsa-logistique.json?v=1',import.meta.url);
+const LOGISTICS=new URL('../data/propamsa-logistique.json?v=2',import.meta.url);
 const GROUPS=Object.freeze({colle:'Colles',joint:'Joints',epoxy:'Joints époxy',facade:'Façade',ciment:'Ciment'});
 const ro=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'});
 export const euro=cents=>ro.format(cents/100);
@@ -38,7 +38,7 @@ function table(container,result,visuals,logistics){
     const rows=result.rows.filter(x=>x[2]===group&&tokens.every(t=>norm(x[0]+' '+x[1]).includes(t))).sort((a,b)=>direction==='desc'?b[3]-a[3]:a[3]-b[3]);
     container.querySelector('[data-net-summary]').textContent=rows.length+' référence'+(rows.length===1?'':'s');
     more.hidden=rows.length<=limit;
-    out.innerHTML=rows.length?rows.slice(0,limit).map(([ref,name,,cents,pack])=>{const v=visuals[ref]||{},li=logistics?.skus?.[ref]||{};const order=logisticsFor({fam:{colle:'colles',joint:'joints-ciment',epoxy:'joints-epoxy',ciment:'ciments'}[group]},li,[ref,name,group,cents,pack]);const pal=order.palette?.salesUnits?`<small>Palette : ${order.palette.salesUnits} unités${order.palette.netKg?' · '+esc(kg(order.palette.netKg))+' net':''}</small>`:'';return `<article${photoSafe(v.photo)?' class="prop-net-has-photo"':''}>${photoSafe(v.photo)?`<img src="${esc(v.photo)}" width="72" height="72" loading="lazy" decoding="async" alt="Visuel fabricant · ${esc(name)}">`:''}<div><strong>${esc(name)}</strong>${v.grade?` <span class="prop-net-class" data-grade="${esc(v.grade)}" title="${esc(v.gradeFull)}">${esc(v.grade)}</span>`:''}<small>${esc(ref)} · ${esc(pack)}</small>${pal}${photoSafe(v.photo)?(v.groupPhoto?'<small>Visuel de gamme</small>':''):'<small>Visuel non disponible</small>'}</div><b>${euro(cents)}<small>prix net</small></b></article>`;}).join(''):'<p>Aucune référence dans cette rubrique.</p>';
+    out.innerHTML=rows.length?rows.slice(0,limit).map(([ref,name,,cents,pack])=>{const v=visuals[ref]||{},li=logistics?.skus?.[ref]||{};const order=logisticsFor({fam:{colle:'colles',joint:'joints-ciment',epoxy:'joints-epoxy',ciment:'ciments'}[group]},li,[ref,name,group,cents,pack]);const pal=order.palette?.salesUnits?`<small>Palette : ${order.palette.salesUnits} ${esc(order.palette.unitLabel||'unités')}${order.palette.netKg?' · '+esc(kg(order.palette.netKg))+' net':''}</small>`:'';return `<article${photoSafe(v.photo)?' class="prop-net-has-photo"':''}>${photoSafe(v.photo)?`<img src="${esc(v.photo)}" width="72" height="72" loading="lazy" decoding="async" alt="Visuel fabricant · ${esc(name)}">`:''}<div><strong>${esc(name)}</strong>${v.grade?` <span class="prop-net-class" data-grade="${esc(v.grade)}" title="${esc(v.gradeFull)}">${esc(v.grade)}</span>`:''}<small>${esc(ref)} · ${esc(pack)}</small>${pal}${photoSafe(v.photo)?(v.groupPhoto?'<small>Visuel de gamme</small>':''):'<small>Visuel non disponible</small>'}</div><b>${euro(cents)}<small>prix net</small></b></article>`;}).join(''):'<p>Aucune référence dans cette rubrique.</p>';
   }
   container.querySelectorAll('[data-net-group]').forEach(x=>x.onclick=()=>{group=x.dataset.netGroup;limit=24;container.querySelectorAll('[data-net-group]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.netGroup===group)));paint();});
   q.oninput=()=>{limit=24;paint();};container.querySelector('[data-net-sort]').onchange=e=>{direction=e.target.value;limit=24;paint();};more.onclick=()=>{limit+=24;paint();};paint();

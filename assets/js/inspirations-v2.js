@@ -180,7 +180,7 @@
       if(target)return;
       productGrid.innerHTML='<section data-propamsa-selection></section>';
       target=productGrid.querySelector('[data-propamsa-selection]');
-      import('./propamsa-catalogue.js?v=5').then(m=>{if(target.isConnected)return m.renderPropamsa(target);}).catch(()=>{if(target.isConnected)target.innerHTML='<a href="propamsa-catalogue-interactif.html">Ouvrir le catalogue en pleine page</a>';});
+      import('./propamsa-catalogue.js?v=6').then(m=>{if(target.isConnected)return m.renderPropamsa(target);}).catch(()=>{if(target.isConnected)target.innerHTML='<a href="propamsa-catalogue-interactif.html">Ouvrir le catalogue en pleine page</a>';});
       return;
     }
     if(state.partner==='SAXSO'){

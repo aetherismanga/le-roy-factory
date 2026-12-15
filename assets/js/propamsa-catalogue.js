@@ -1,9 +1,9 @@
 import {checkCatalogue,searchCatalogue,restoreBasket,LIMIT} from './propamsa-catalogue-model.mjs?v=4';
-import {canRequestNet,fetchPropamsaNet} from './propamsa-net-pro.mjs?v=3';
-import {lineFor,logisticsFor,modeFor,plural,recipients,kg,euro,exportText,isCount} from './propamsa-order-model.mjs?v=1';
+import {canRequestNet,fetchPropamsaNet} from './propamsa-net-pro.mjs?v=4';
+import {lineFor,logisticsFor,modeFor,plural,recipients,kg,euro,exportText,isCount} from './propamsa-order-model.mjs?v=2';
 const STORE='lrf-propamsa-selection-order-v2';
 const DATA=new URL('../data/propamsa-catalogue-2026.json?v=4',import.meta.url);
-const META=new URL('../data/propamsa-logistique.json?v=1',import.meta.url);
+const META=new URL('../data/propamsa-logistique.json?v=2',import.meta.url);
 const titles={'colles':'Colles','joints-ciment':'Joints','joints-epoxy':'Joints époxy','primaires':'Primaires','nattes':'Nattes et armatures','ragreages':'Ragréages','ciments':'Ciments'};
 const esc=s=>String(s??'').replace(/[<>"'&]/g,x=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[x]));
 const safeUrl=u=>typeof u==='string'&&(
@@ -55,9 +55,9 @@ export async function renderPropamsa(host){
  function lines(){return Object.entries(basket).map(([ref,n])=>lineFor(byRef.get(ref),n,data(ref),prices.get(ref)));}
  function summary(specs,compact=false){
   const {price,palette,orderNetKg,mode,unitsPerOrder}=specs;
-  const pal=palette&&Number.isInteger(palette.salesUnits)?`<small>Palette : ${palette.salesUnits} unités${palette.netKg?' · '+esc(kg(palette.netKg))+' net':''}</small>`:'';
+  const pal=palette&&Number.isInteger(palette.salesUnits)?`<small>Palette : ${palette.salesUnits} ${esc(palette.unitLabel||'unités')}${palette.netKg?' · '+esc(kg(palette.netKg))+' net':''}</small>`:'';
   const unitLine=price?`<strong class="prop-price">${euro(price.unitCents)} ${price.perPack>1?'env. / '+esc(price.unit):'net / '+esc(price.unit)}</strong>${price.perPack>1?`<small>${euro(price.cents)} net le carton · ${price.perPack} unités</small>`:''}`:'';
-  const packLine=`<small>Commande : ${esc(mode)}${unitsPerOrder&&mode!=='rouleau'&&mode!=='conditionnement'?' de '+unitsPerOrder+' unité(s)':''}${orderNetKg?' · '+esc(kg(orderNetKg))+' net':compact?'':' · Poids à confirmer'}</small>`;
+  const packLine=`<small>Commande : ${esc(mode)}${unitsPerOrder&&mode!=='rouleau'&&mode!=='conditionnement'?' de '+unitsPerOrder+' '+esc(mode==='palette'&&palette?.unitLabel||'unité(s)'):''}${orderNetKg?' · '+esc(kg(orderNetKg))+' net':compact?'':' · Poids à confirmer'}</small>`;
   return `<div class="prop-conditions">${unitLine}${specs.unitKg&&!compact?`<small>Poids net unitaire : ${esc(kg(specs.unitKg))}</small>`:''}${packLine}${pal|| (mode==='palette'?'<small>Nombre d’unités par palette à confirmer.</small>':'')}</div>`;
  }
  function rows(){return searchCatalogue(pack.items,q.value,sel.value).sort((a,b)=>{

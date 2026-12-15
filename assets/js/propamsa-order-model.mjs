@@ -38,7 +38,7 @@ export function exportText(lines,{name='',note='',includePrices=false}={}){
  const safe=(v,n)=>String(v||'').replace(/[\x00-\x1F\x7F]/g,' ').slice(0,n).trim();
  const verified=lines.every(x=>x.netKg!==null), priced=includePrices&&lines.every(x=>x.netCents!==null);
  return ['Demande de commande Molins / Propamsa','Pour Jérôme et Coryne · LE ROY FACTORY',...(name?['Client : '+safe(name,140)]:[]),'',
-  ...lines.map(x=>`${x.ref} · ${safe(x.title,200)} · ${x.q} ${plural(x.mode,x.q)}${x.unitsPerOrder?' × '+x.unitsPerOrder+' unité(s)':''} · ${x.netKg===null?'poids à confirmer':kg(x.netKg)+' net produit'}${includePrices?(x.netCents===null?' · montant à confirmer':' · '+euro(x.netCents)+' net'):''}`),
+  ...lines.map(x=>`${x.ref} · ${safe(x.title,200)} · ${x.q} ${plural(x.mode,x.q)}${x.unitsPerOrder?' × '+x.unitsPerOrder+' '+(x.mode==='palette'&&x.palette?.unitLabel||'unité(s)'):''} · ${x.netKg===null?'poids à confirmer':kg(x.netKg)+' net produit'}${includePrices?(x.netCents===null?' · montant à confirmer':' · '+euro(x.netCents)+' net'):''}`),
   '', verified?'Poids net produits : '+kg(lines.reduce((a,x)=>a+x.netKg,0))+' (hors emballages/palettes).':'Poids total à confirmer.',
   ...(includePrices?[priced?'Total net : '+euro(lines.reduce((a,x)=>a+x.netCents,0)):'Total net à confirmer.']:[]),
   ...(note?['','Note : '+safe(note,600)]:[]),'','Demande soumise à confirmation de Le Roy Factory. Aucune commande automatique à l’usine.'].join('\n');
