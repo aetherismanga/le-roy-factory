@@ -10,7 +10,7 @@
     ['mosaique',['reviglass']],['parement',['saxso','biopietra']],
     ['meubles',['randal-pro','neobath','petracers','bulbo']],
     ['robinetterie',['aquahome','opal','reitano-rubinetterie','petracers']],
-    ['sanitaire',['petracers','uptrend']],['outillages',['bilt']]
+    ['sanitaire',['petracers','uptrend']],['outillages',['bilt','propamsa']]
   ];
   const aliases={r11:'selection-lrf-exterieur-r11',exterieur:'selection-lrf-exterieur-r11',elios:'elios-ceramica',view:'view-ceramica',petracer:'petracers',pecchioli:'pecchioli-firenze',randal:'randal-pro',opalhome:'opal',saxo:'saxso'};
   const partner=categories.flatMap(([,partners])=>partners).find(slug=>normalise(slug)===requested)||aliases[requested]||'';

@@ -7,7 +7,7 @@
     {id:'meubles',label:'Meubles',icon:'▥',partners:['Randal Pro','Neobath',"Petracer's",'Bulbo']},
     {id:'robinetterie',label:'Robinetterie & miroir',icon:'◉',partners:['Aquahome','Opal','Reitano Rubinetterie',"Petracer's"]},
     {id:'sanitaire',label:'Sanitaire',icon:'○',partners:["Petracer's",'UPTREND']},
-    {id:'outillages',label:'Outillages / divers',icon:'⚒',partners:['Bilt']}
+    {id:'outillages',label:'Outillages / divers',icon:'⚒',partners:['Bilt','Molins / Propamsa']}
   ];
   const PARTNERS={
     'Elios Ceramica':{slug:'elios-ceramica',logo:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios.png',country:'Italie',data:'elios'},
@@ -23,6 +23,7 @@
     'Randal Pro':{slug:'randal-pro',logo:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/randal.png',country:'Espagne'},
     'Aquahome':{slug:'aquahome',logo:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/aquahome.png',country:'Espagne'},
     'Opal':{slug:'opal',logo:'assets/img/opal-catalogue-2026/opal-wordmark.svg',country:'Espagne'},
+    'Molins / Propamsa':{slug:'propamsa',logo:'assets/img/propamsa/logo-molins.svg',country:'Espagne'},
     'Bilt':{slug:'bilt',logo:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/bilt.png',country:'International'},
     'UPTREND':{slug:'uptrend',logo:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/uptrend.svg',country:'International'},
     'Reitano Rubinetterie':{slug:'reitano-rubinetterie',logo:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/reitano.svg',country:'Italie'}
@@ -173,6 +174,15 @@
     return true;
   }
   function renderProducts(){
+    if(state.partner==='Molins / Propamsa'){
+      count.textContent='Catalogue interactif Molins / Propamsa';
+      let target=productGrid.querySelector('[data-propamsa-selection]');
+      if(target)return;
+      productGrid.innerHTML='<section data-propamsa-selection></section>';
+      target=productGrid.querySelector('[data-propamsa-selection]');
+      import('./propamsa-catalogue.js?v=1').then(m=>{if(target.isConnected)return m.renderPropamsa(target);}).catch(()=>{if(target.isConnected)target.innerHTML='<a href="propamsa-catalogue-interactif.html">Ouvrir le catalogue en pleine page</a>';});
+      return;
+    }
     if(state.partner==='SAXSO'){
       count.textContent='Catalogue SAXSO · Pierres naturelles';
       let target=productGrid.querySelector('[data-saxso-selection]');
@@ -251,6 +261,7 @@
   function renderWorkspace(){const previousOpalBadge=state.partner==='Opal'&&productGrid.querySelector('[data-opal-catalogue-content]')?{text:$('#workspace-pro-badge').textContent,className:$('#workspace-pro-badge').className}:null;if(state.partner==="Petracer's")window.LRF_PETRACER_SELECTION?.setCategory?.(state.category);if(state.partner==='Bulbo')window.LRF_BULBO_SELECTION?.setCategory?.(state.category);workspace.dataset.category=state.category;workspace.dataset.partner=state.partner;const p=PARTNERS[state.partner];if(!p){workspace.classList.remove('open');return}workspace.classList.add('open');$('#workspace-logo').src=p.logo;$('#workspace-title').textContent=state.partner;$('#workspace-sub').textContent=state.partner==='Bilt'?'Outillage & systèmes de pose · espace produits dédié':state.poolGroup?'Pool Surfaces · collections piscine':`${p.country} · espace produits dédié`;const allowed=hasAccess(p.slug),isBio=state.partner==='Biopietra';const badge=$('#workspace-pro-badge');badge.style.display='';badge.textContent=allowed?'✓ Tarif PRO accessible':'🔒 Tarif PRO non associé à ce compte';badge.className=`pro-badge${allowed?' allowed':''}`;const link=$('#workspace-pro-link');link.hidden=!allowed;link.style.display=allowed?'inline-flex':'none';link.href=state.partner==='Bilt'&&allowed?'commande-bilt.html':'tarifs-pro.html';link.textContent=state.partner==='Bilt'&&allowed?'Commander BILT':`Voir tarif PRO ${state.partner}`;
     if(state.partner==='Opal'){badge.textContent=previousOpalBadge?.text||'Catalogue · prix publics TTC';badge.className=previousOpalBadge?.className||'pro-badge';link.hidden=true;link.style.display='none';}
     if(state.partner==='SAXSO'){badge.textContent='Catalogue · Demande de chiffrage';badge.className='pro-badge';link.hidden=true;link.style.display='none';}
+    if (state.partner==='Molins / Propamsa') { badge.textContent='515 références · Sélection sans prix'; badge.className='pro-badge'; link.hidden=false; link.style.display='inline-flex'; link.href='tarifs-pro.html#propamsa'; link.textContent='Accès Pro Propamsa'; }
     const isRandal=state.partner==='Randal Pro';
     const filters=$('#v2-filters');
     if(filters){

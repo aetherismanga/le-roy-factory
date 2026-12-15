@@ -72,6 +72,14 @@
     "presentation": "Céramique artistique et historique façonnée à Florence."
   },
   {
+    "id": "propamsa",
+    "nom": "Molins / Propamsa",
+    "categorie": "outillage",
+    "pays": "Espagne",
+    "site": "https://www.molins.es/construction-solutions/fr/",
+    "presentation": "Joints, colles, ragréages, mortiers, étanchéité et solutions techniques pour la pose et le chantier."
+  },
+  {
     "id": "bulbo",
     "nom": "Bulbo",
     "categorie": "carrelage-exception",

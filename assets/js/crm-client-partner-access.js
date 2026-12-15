@@ -9,7 +9,7 @@ if (!window.__LRF_CLIENT_PARTNER_ACCESS__) {
     'reviglass':['Reviglass','reviglass.png'], 'biopietra':['Biopietra','biopietra.png'], 'petracers':["Petracer's",'petracer.png'],
     'pecchioli-firenze':['Pecchioli Firenze','pecchioli.png'], 'bulbo':['Bulbo','bulbo.png'], 'randal-pro':['Randal Pro','randal.png'],
     'neobath':['Neobath','neobath.png'], 'koibath':['Koibath','koibath.png'], 'aquahome':['Aquahome','aquahome.png'],
-    'opal':['Opal','opal.png'], 'bilt':['BILT','bilt.png'], 'reitano-rubinetterie':['Reitano Rubinetterie','reitano.svg'], 'uptrend':['UPTREND','uptrend.svg']
+    'opal':['Opal','opal.png'], 'propamsa':['Molins / Propamsa','propamsa/logo-molins.svg'], 'bilt':['BILT','bilt.png'], 'reitano-rubinetterie':['Reitano Rubinetterie','reitano.svg'], 'uptrend':['UPTREND','uptrend.svg']
   };
 
   let clients = [];
@@ -106,7 +106,7 @@ if (!window.__LRF_CLIENT_PARTNER_ACCESS__) {
 
   function partnerVisual(id, logo) {
     if (id === 'opal') return '<span class="opal-mirror-logo" aria-label="Opal — miroir"></span>';
-    const source = id === 'saxso' || id === 'life-ceramica' ? `assets/img/${esc(logo)}` : `https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/${esc(logo)}`;
+    const source = ['saxso','life-ceramica','propamsa'].includes(id) ? `assets/img/${esc(logo)}` : `https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/${esc(logo)}`;
     return `<img src="${source}" alt="">`;
   }
 
