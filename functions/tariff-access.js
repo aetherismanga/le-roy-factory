@@ -52,6 +52,9 @@ const TARIFFS = {
   'neobath-anima': { partner:'neobath', source:'assets/pdf/neobathANIMA.pdf', storagePath:'private-tariffs/neobath/neobathANIMA.pdf', filename:'NEOBATH-ANIMA-Tarifs.pdf' },
   'neobath-dna-pdf': { partner:'neobath', source:'assets/pdf/neobathDNA.pdf', storagePath:'private-tariffs/neobath/neobathDNA.pdf', filename:'NEOBATH-DNA-Tarifs.pdf' },
   'aquahome': { partner:'aquahome', source:'assets/pdf/AQUAHOME.pdf', storagePath:'private-tariffs/aquahome/AQUAHOME.pdf', filename:'AQUAHOME-Tarifs.pdf' },
+  "propamsa-public-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/tarif-juillet-2026.pdf", "filename": "Molins-Propamsa-tarif-juillet-2026.pdf", "pdfSha256": "89746ffad03e110347415ec2a5be76e1eed6628463f1393d7d1f2a719f37b68a", "agentOnly": false, "driveExactName": "Molins Propamsa - Tarif juillet 2026 FR.pdf"},
+  "propamsa-franco-camion-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/remises-franco-camion-complet.pdf", "filename": "Molins-Propamsa-remises-franco-camion-complet.pdf", "pdfSha256": "f953cbdd30ce87bae4a8aff551457ee1c8f3f9b90c5b4852c97a4d2dc3237497", "agentOnly": true, "driveExactName": "Molins Propamsa - Remises franco camion complet.pdf"},
+  "propamsa-depart-usine-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/remises-depart-usine.pdf", "filename": "Molins-Propamsa-remises-depart-usine.pdf", "pdfSha256": "6425693343142327734810ee5f6af5f118e4a72941b6c84e509d030b220c1cb0", "agentOnly": true, "driveExactName": "Molins Propamsa - Remises départ usine.pdf"},
   'bilt': { partner:'bilt', source:'assets/pdf/bilt.pdf', storagePath:'private-tariffs/bilt/bilt.pdf', filename:'BILT-Tarifs.pdf' },
   'uptrend-2026': { partner:'uptrend', storagePath:'private-tariffs/uptrend/uptrend2026.pdf', filename:'UPTREND-Tarifs-2026.pdf' }
 };
@@ -62,7 +65,7 @@ const ALIASES = {
   'elios-ceramica':['elios-ceramica','elios'], 'view-ceramica':['view-ceramica','view'], 'la-fenice':['la-fenice','lafenice','la fenice'],
   'reviglass':['reviglass'], 'life-ceramica':['life-ceramica','life ceramica','life cerámica','life'], 'biopietra':['biopietra'], 'petracers':['petracers','petracer','petracerss'],
   'pecchioli-firenze':['pecchioli-firenze','pecchioli'], 'bulbo':['bulbo'], 'saxso':['saxso','saxo','saxco'], 'randal-pro':['randal-pro','randal'],
-  'neobath':['neobath'], 'aquahome':['aquahome'], 'bilt':['bilt'], 'uptrend':['uptrend']
+  'propamsa':['propamsa','molins','molins-propamsa'], 'neobath':['neobath'], 'aquahome':['aquahome'], 'bilt':['bilt'], 'uptrend':['uptrend']
 };
 
 function clean(v,max=120){ return String(v||'').trim().slice(0,max); }
@@ -132,7 +135,16 @@ async function ensureDrivePdf(def) {
     const promise = (async () => {
       const auth = new GoogleAuth({scopes:['https://www.googleapis.com/auth/drive.readonly']});
       const authorizedClient = await auth.getClient();
-      const response = await authorizedClient.request({url:`https://www.googleapis.com/drive/v3/files/${def.driveId}?alt=media`,responseType:'arraybuffer'});
+      let sourceId=def.driveId;
+      if(def.driveExactName){
+        const {data}=await authorizedClient.request({
+          url:'https://www.googleapis.com/drive/v3/files',
+          params:{q:"trashed = false and mimeType = 'application/pdf' and name = '"+def.driveExactName+"'",fields:'nextPageToken,files(id)',pageSize:2}
+        });
+        if(data.nextPageToken || data.files?.length!==1 || !/^[a-zA-Z0-9_-]+$/.test(data.files[0]?.id||''))throw new Error('Source privée Molins indisponible ou ambiguë.');
+        sourceId=data.files[0].id;
+      }
+      const response = await authorizedClient.request({url:`https://www.googleapis.com/drive/v3/files/${sourceId}?alt=media`,responseType:'arraybuffer'});
       const bytes = Buffer.from(response.data);
       const contentType=def.contentType||'application/pdf';
       const valid=contentType==='application/json'
@@ -177,6 +189,18 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
     if(!def)return res.status(404).json({success:false,error:'Tarif inconnu'});
     const agent=await getAgentFromRequest(req);
     let client=null;
+    if(def.partner==='propamsa'){
+      if(!agent){
+        const session=await clientFromSessionToken(sessionToken,{renew:false});
+        client=session?.client||null;
+        if(!client)return res.status(401).json({success:false,error:'Connexion professionnelle vérifiée requise.'});
+        if(def.agentOnly)return res.status(403).json({success:false,error:'Document réservé aux agents.'});
+        if(!clientCanAccess(client,def.partner))return res.status(403).json({success:false,error:'Ce tarif n’est pas autorisé pour ce compte.'});
+        await writeClientActivity(client,{action:'tariff_view',page:`tarif:${tariffId}`,title:def.filename,partner:def.partner,tariffId:String(tariffId)}).catch(()=>{});
+      }
+      await ensureDrivePdf(def);
+      return streamPrivateFile(res,bucket.file(def.storagePath),def.filename,'application/pdf');
+    }
     if(!agent){
       client=await verifiedClient(codeClient,departement);
       if(!client)return res.status(403).json({success:false,error:'Identifiant client ou département incorrect.'});
