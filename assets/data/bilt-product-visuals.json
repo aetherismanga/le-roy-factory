@@ -97,6 +97,28 @@
       "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=15",
       "width": 135,
       "height": 143
+    },
+    "BSA088": {
+      "url": "assets/img/bilt-product-cards/tube.webp",
+      "alt": "Tube de traversée de coffrage BILT",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/75177925-ebc0-4d84-99f4-9eaf3eacaced/Imagen+Tubos.jpg",
+      "width": 900,
+      "height": 211,
+      "note": "Visuel du tube de gamme ; longueur non représentée."
+    },
+    "BSA090": {
+      "url": "assets/img/bilt-product-cards/cote-cone.webp",
+      "alt": "Cône de traversée de coffrage BILT",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/69811c1a-fcc8-428a-990e-247aca295e98/Cono_Pasamuro.jpg",
+      "width": 528,
+      "height": 527
+    },
+    "BSA108": {
+      "url": "assets/img/bilt-product-cards/bouchon.webp",
+      "alt": "Bouchon étanche de coffrage BILT",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/82bb111e-7d6e-48e6-908b-be316e7ce9d8/Tap%C3%B3n+Estanco.png",
+      "width": 667,
+      "height": 700
     }
   },
   "families": {
@@ -147,6 +169,102 @@
       "width": 900,
       "height": 469,
       "note": "Visuel de la cale, le carton n’est pas illustré."
+    },
+    "AGRAFE DE FAÇADE": {
+      "url": "assets/img/bilt-product-cards/agrafes.webp",
+      "alt": "Agrafes en inox de bord et intermédiaires BILT",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=12",
+      "width": 259,
+      "height": 700,
+      "note": "Visuel de la gamme : agrafes de bord et intermédiaires."
+    },
+    "CHEVILLE PF + VIS": {
+      "url": "assets/img/bilt-product-cards/pf-vis.webp",
+      "alt": "Cheville nylon PF BILT avec vis",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=21",
+      "width": 409,
+      "height": 630,
+      "note": "Visuel de la gamme : diamètre et vis selon la référence."
+    },
+    "CHEVILLE FAST": {
+      "url": "assets/img/bilt-product-cards/fast.webp",
+      "alt": "Cheville BILT FAST avec vis",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=22",
+      "width": 256,
+      "height": 673,
+      "note": "Visuel de la cheville FAST ; emballage selon la référence."
+    },
+    "MULTICHEVILLE PF": {
+      "url": "assets/img/bilt-product-cards/multitaco.webp",
+      "alt": "Assortiments BILT MultiTaco : sans vis et avec vis",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=23",
+      "width": 900,
+      "height": 289,
+      "note": "Visuel des deux assortiments de la gamme."
+    },
+    "CHEVILLE POUR COLLIERS": {
+      "url": "assets/img/bilt-product-cards/taco-brida.webp",
+      "alt": "Chevilles BILT pour colliers, noir et blanc",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=24",
+      "width": 519,
+      "height": 528,
+      "note": "Visuel de la gamme, diamètres et coloris selon la référence."
+    },
+    "CHEVILLE ISO PRO": {
+      "url": "assets/img/bilt-product-cards/iso-pro.webp",
+      "alt": "Chevilles d’isolation BILT ISO PRO",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=23",
+      "width": 384,
+      "height": 502,
+      "note": "Visuel de la gamme ISO PRO ; longueur selon la référence."
+    },
+    "COLLIERS NYLON": {
+      "url": "assets/img/bilt-product-cards/colliers.webp",
+      "alt": "Colliers de serrage en nylon BILT",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=25",
+      "width": 851,
+      "height": 690,
+      "note": "Visuel de la gamme : dimensions selon la référence."
+    },
+    "SÉPARATEUR TIMÓN": {
+      "url": "assets/img/bilt-product-cards/timon.webp",
+      "alt": "Séparateur circulaire BILT Timón",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=31",
+      "width": 324,
+      "height": 358,
+      "note": "Visuel de la gamme Timón : épaisseur selon la référence."
+    },
+    "SÉPARATEUR COBRA": {
+      "url": "assets/img/bilt-product-cards/cobra.webp",
+      "alt": "Séparateurs BILT Cobra pour armatures",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=34",
+      "width": 900,
+      "height": 270,
+      "note": "Visuel de pose de la gamme Cobra."
+    },
+    "CHEVILLE PF CARTON": {
+      "url": "assets/img/bilt-product-cards/pf-carton.webp",
+      "alt": "Cheville nylon BILT PF",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/70c5771c-48a1-493d-bec7-c0fb57d914d2/Taco+pf+8.jpg",
+      "width": 350,
+      "height": 700,
+      "note": "Visuel de la cheville PF ; diamètre et emballage selon la référence."
+    },
+    "CHEVILLE PF CUBO": {
+      "url": "assets/img/bilt-product-cards/pf-cubo.webp",
+      "alt": "Cheville nylon BILT PF",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/70c5771c-48a1-493d-bec7-c0fb57d914d2/Taco+pf+8.jpg",
+      "width": 350,
+      "height": 700,
+      "note": "Visuel de la cheville PF ; diamètre et emballage selon la référence."
+    },
+    "COFFRAGE": {
+      "url": "assets/img/bilt-product-cards/seta.webp",
+      "alt": "Protections de barres d’armature BILT",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/f6389c97-a3d9-4380-b0df-caefa04f171e/Imagen_Seta_Redonda_Seta_Redondeta+2.png",
+      "width": 699,
+      "height": 700,
+      "note": "Visuel de la gamme de protections d’armatures BILT."
     }
   }
 }

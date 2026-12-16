@@ -80,7 +80,7 @@
   function piecesInSachet(product){return /^\s*(\d+)\s*(?:uds?|uni)\b/i.exec(product.format||'')?.[1]||''}
   function photoFor(product){
     const exact=visuals.products?.[product.ref];
-    if(exact)return {...exact,exact:true};
+    if(exact)return {...exact,exact:!exact.note};
     const kind=product.group==='ACCESSOIRES NIVELLEMENT'?'ACCESSOIRE '+product.ref
       :product.ref==='BSA066'?'CALE CRX':product.ref==='BSA051'?'BIG BOX CALE':product.group;
     return visuals.families?.[kind]||null;
@@ -99,8 +99,9 @@
     const pill = $('discount-pill');
     if (d.percent) {
       pill.className = 'pill';
-      pill.textContent = `✓ Avantage exceptionnel LRF — ${d.percent}%`;
-      $('discount-expiry').textContent = `Valable jusqu’au ${dateFr(d.expiresAt)} · Hors Talox Kit (prix net)`;
+      const segment=d.source==='segment_group'?'compte groupe':d.source==='segment_negoce'?'négoce indépendant':'';
+      pill.textContent = `✓ ${segment?'Remise '+segment:d.expiresAt?'Avantage exceptionnel LRF':'Remise de votre compte'} — ${d.percent}%`;
+      $('discount-expiry').textContent = (!segment&&d.expiresAt?`Valable jusqu’au ${dateFr(d.expiresAt)} · `:'')+'Hors Talox Kit (prix net)';
     } else {
       pill.className = 'pill base';
       pill.textContent = 'Tarif NET BILT';
@@ -244,7 +245,7 @@
     const totalNet=lines.reduce((sum,line)=>sum+(priceFor(catalog.products.find(p=>p.ref===line.ref)).base||0)*line.quantity,0);
     const totalFinal=lines.reduce((sum,line)=>sum+(lineTotal(priceFor(catalog.products.find(p=>p.ref===line.ref)),line.quantity)||0),0);
     const percent=Number(context.discount?.percent||0);
-    $('cart-summary').innerHTML=complete?`<div class="sum"><div class="sumrow"><span>Base NET BILT</span><strong>${money(totalNet)}</strong></div>${totalNet-totalFinal>0.005?`<div class="sumrow discountrow"><span>Avantage LRF ${percent}% sur articles éligibles</span><strong>−${money(totalNet-totalFinal)}</strong></div>`:''}<div class="sumrow total"><span>Total NET HT</span><strong>${money(totalFinal)}</strong></div></div>`:'<p>Total à confirmer : tarif manquant pour au moins une référence.</p>';
+    $('cart-summary').innerHTML=complete?`<div class="sum"><div class="sumrow"><span>Base NET BILT</span><strong>${money(totalNet)}</strong></div>${totalNet-totalFinal>0.005?`<div class="sumrow discountrow"><span>Remise du compte ${percent}% sur articles éligibles</span><strong>−${money(totalNet-totalFinal)}</strong></div>`:''}<div class="sumrow total"><span>Total NET HT</span><strong>${money(totalFinal)}</strong></div></div>`:'<p>Total à confirmer : tarif manquant pour au moins une référence.</p>';
     $('order-form').hidden = !complete || Boolean(context.pendingFirstOrder);
   }
 
@@ -265,7 +266,7 @@
     const p = context.pendingFirstOrder;
     const box = $('pending-box');
     if (!p) { box.innerHTML = ''; return; }
-    box.innerHTML = `<div class="pendingbox"><strong>⌛ Première commande en attente de validation LRF</strong><br>Commande ${esc(p.id)} · ${money(p.totalNet)} HT.<br>Échéance : ${dateTimeFr(p.approvalDeadline)}. Sans réponse, elle partira automatiquement à BILT au tarif NET.</div>`;
+    box.innerHTML = `<div class="pendingbox"><strong>⌛ Première commande en attente de validation LRF</strong><br>Commande ${esc(p.id)} · ${money(p.totalNet)} HT.<br>Échéance : ${dateTimeFr(p.approvalDeadline)}. Sans réponse, elle partira automatiquement à BILT au tarif applicable à votre compte.</div>`;
   }
 
   function statusClass(status) {
@@ -315,7 +316,7 @@
         const scheduled = await ensureAutoRelease(result.orderId, true);
         if (scheduled) notice(`<strong>Commande enregistrée.</strong> Comme il s’agit de votre première commande BILT, elle est en validation LE ROY FACTORY. Sans réponse, elle partira automatiquement sous 3 jours au tarif NET.`, 'warn');
         else notice(`<strong>Commande enregistrée et en attente de validation LRF.</strong> La programmation automatique à 3 jours n’a pas pu être confirmée immédiatement ; elle sera retentée à la prochaine ouverture de cette page.`, 'error');
-      } else notice(`<strong>Commande BILT envoyée.</strong> Total NET HT : ${money(result.totalFinal)}${result.discountPercent ? ` avec votre remise exceptionnelle LRF de ${result.discountPercent}% sur les articles éligibles (hors Talox Kit).` : '.'}`, 'ok');
+      } else notice(`<strong>Commande BILT envoyée.</strong> Total NET HT : ${money(result.totalFinal)}${result.discountPercent ? ` avec la remise de votre compte de ${result.discountPercent}% sur les articles éligibles (hors Talox Kit).` : '.'}`, 'ok');
       await loadContext();
     } catch (error) { notice(esc(error.message || error), 'error'); }
     finally { btn.disabled = false; btn.textContent = old; }
@@ -346,7 +347,7 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     bind();
-    fetch('assets/data/bilt-product-visuals.json?v=20261216-bilt1').then(r=>r.ok?r.json():null).then(data=>{
+    fetch('assets/data/bilt-product-visuals.json?v=20261216-bilt2').then(r=>r.ok?r.json():null).then(data=>{
       if(!data)return;visuals=data;if(context)renderCatalog();
     }).catch(()=>{});
     try { await loadContext(); if (['#historique','#talox'].includes(location.hash)) setTimeout(() => $(location.hash.slice(1)).scrollIntoView({behavior:'smooth'}), 200); }
