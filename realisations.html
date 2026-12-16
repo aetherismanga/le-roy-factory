@@ -56,7 +56,7 @@
 
     @media(max-width:700px){.realisations-grid{grid-template-columns:1fr}.realisation-card{min-height:330px}.realisations-filters{gap:.5rem;margin-bottom:1.5rem}.realisations-filters .btn{font-size:.76rem;padding:.48rem .75rem}.realisation-lightbox-caption{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));max-width:calc(100% - 74px);gap:.4rem;font-size:.78rem;padding:.5rem .62rem}.realisation-lightbox-caption span+span::before{margin-right:.4rem}.realisation-lightbox-close{width:42px;height:42px;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font-size:1.8rem}.realisation-lightbox-nav{display:none!important}}
   </style>
-  <link rel="stylesheet" href="assets/css/realisations-showroom.css?v=20261216-elios-projets1">
+  <link rel="stylesheet" href="assets/css/realisations-showroom.css?v=20261216-gallery-soft1">
   <link rel="stylesheet" href="assets/css/lrf-sage-bars.css?v=20260918-sage-mobile1">
 <style id="lrf-promo-no-frame-v4">
 html body:not(.crm-body) header .main-nav>li:has(>a.lrf-promo-cersaie-tab),
@@ -102,12 +102,12 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
     </div>
   </header>
 
-  <main style="padding-top:140px;padding-bottom:4rem;">
+  <main class="lrf-gallery-main">
     <div class="container">
       <section class="lrf-gallery-intro" aria-labelledby="gallery-title">
         <p class="lrf-gallery-kicker">LE ROY FACTORY · INSPIRATIONS</p>
         <h1 id="gallery-title">Galerie des réalisations</h1>
-        <p>Du premier regard au choix des matières. Explorez les projets et retrouvez les collections utilisées.</p>
+        <p>Des chantiers et des showrooms, avec les collections utilisées.</p>
       </section>
       <div class="lrf-gallery-tools">
         <button class="lrf-gallery-filter-button" id="gallery-filter-toggle" type="button" aria-expanded="false" aria-controls="gallery-filter-panel">
@@ -577,6 +577,17 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
   <script defer src="assets/js/app.js?v=20261216-mobile-drawer1"></script>
   <script>
     (()=>{
+      const masthead=document.querySelector('body > header');
+      const main=document.querySelector('.lrf-gallery-main');
+      function alignGallery(){
+        const fixed=getComputedStyle(masthead).position==='fixed';
+        const start=main.getBoundingClientRect().top+window.scrollY;
+        const extra=fixed?Math.max(0,Math.ceil(masthead.getBoundingClientRect().bottom-start)):0;
+        main.style.setProperty('--lrf-gallery-header-space',extra+'px');
+      }
+      alignGallery();
+      window.addEventListener('resize',alignGallery,{passive:true});
+      if('ResizeObserver' in window)new ResizeObserver(alignGallery).observe(masthead);
       const toggle=document.getElementById('gallery-filter-toggle');
       const panel=document.getElementById('gallery-filter-panel');
       const selectors=['category','style','universe','collection','series'].map(name=>document.getElementById('gallery-'+name));
