@@ -86,7 +86,7 @@
         delete nextPayload.sessionToken;
 
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 12000);
+        const timer = setTimeout(() => controller.abort(), payload.action === 'admin-submit' ? 45000 : 12000);
         try {
           return await originalFetch(ADMIN_API, {
             ...init,
@@ -104,47 +104,4 @@
     return originalFetch(input, init);
   };
 
-  const ADMIN_BUTTON_TEXT = 'MODE ADMIN — ENVOI E-MAIL BLOQUÉ';
-  const ADMIN_FINE_TEXT = 'Mode administrateur de démonstration : vous pouvez ajouter les produits, vérifier les minimums, les tarifs et le total du panier. L’envoi réel et tous les e-mails sont bloqués.';
-
-  function applyAdminUi() {
-    const session = originalRead();
-    if (!session?.isAdmin) return false;
-
-    let banner = document.getElementById('bilt-admin-preview-banner');
-    const account = document.querySelector('.account');
-    if (!banner && account?.parentNode) {
-      banner = document.createElement('div');
-      banner.id = 'bilt-admin-preview-banner';
-      banner.style.cssText = 'margin:0 0 16px;padding:13px 16px;border:1px solid #d6b453;border-radius:12px;background:#fff8df;color:#5f4a12;font-weight:800;line-height:1.45';
-      banner.innerHTML = 'MODE ADMINISTRATEUR — catalogue, tarifs, panier et présentation disponibles. <strong>Aucun e-mail BILT et aucune commande réelle ne peuvent être envoyés depuis ce mode.</strong>';
-      account.parentNode.insertBefore(banner, account);
-    }
-
-    const button = document.getElementById('submit-order');
-    if (button) {
-      if (!button.disabled) button.disabled = true;
-      if (button.textContent !== ADMIN_BUTTON_TEXT) button.textContent = ADMIN_BUTTON_TEXT;
-      const title = 'Sécurité administrateur : aucun e-mail ni commande réelle ne peut partir.';
-      if (button.title !== title) button.title = title;
-    }
-
-    const fine = document.querySelector('#order-form .fine');
-    if (fine && fine.textContent !== ADMIN_FINE_TEXT) fine.textContent = ADMIN_FINE_TEXT;
-
-    return Boolean(banner && button && fine);
-  }
-
-  function initAdminUi() {
-    // Important : ne pas observer tout le DOM en boucle. L'ancienne version
-    // réécrivait le bouton à chaque mutation et pouvait saturer le navigateur,
-    // ce qui bloquait le catalogue, le scroll et les changements de page.
-    applyAdminUi();
-    setTimeout(applyAdminUi, 100);
-    setTimeout(applyAdminUi, 700);
-    setTimeout(applyAdminUi, 1800);
-  }
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAdminUi, { once: true });
-  else initAdminUi();
 })();

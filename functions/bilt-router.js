@@ -6,8 +6,8 @@ const {verifiedAgentClaims} = require('./agent-policy.cjs');
 const original = require('./bilt-order');
 const { publicCatalog, productByRef } = require('./bilt-catalog');
 const { catalogFor } = require('./bilt-pricing');
+const {findTarget,lookupTargets,previewProfile} = require('./bilt-adviser.cjs');
 
-const ADMIN_EMAILS = new Set(['jerome@leroyfactory.fr', 'coryne@leroyfactory.fr']);
 const ALLOWED_ORIGINS = new Set(['https://leroyfactory.fr', 'https://www.leroyfactory.fr']);
 
 function cartonLabel(product, packQty, packUnit) {
@@ -93,7 +93,7 @@ async function verifyAdminToken(token) {
     const decoded = await admin.auth().verifyIdToken(raw, true);
     const email = clean(decoded?.email, 180).toLowerCase();
     if (!verifiedAgentClaims(decoded)) return null;
-    return { email, name: email.startsWith('coryne@') ? 'Coryne' : 'Jérôme' };
+    return { uid:decoded.uid||decoded.sub, email, name: email.startsWith('coryne@') ? 'Coryne' : 'Jérôme' };
   } catch (error) {
     console.warn('BILT admin preview token refusé', error?.message || error);
     return null;
@@ -109,17 +109,24 @@ async function handleAdminPreview(req, res) {
   if (!adminUser) return res.status(401).json({ success: false, error: 'Session administrateur non reconnue.' });
 
   const action = clean(payload.action, 40).toLowerCase();
-  if (action !== 'context') {
-    return res.status(403).json({
-      success: false,
-      mailBlocked: true,
-      error: 'Mode administrateur : envoi de commande et e-mails BILT bloqués. Le catalogue et le panier restent disponibles pour les tests et présentations.'
-    });
+  let pricing;
+  try {
+    if(action==='admin-lookup')return res.json({success:true,clients:await lookupTargets(admin.firestore(),payload.query)});
+    if(action==='admin-client'||action==='admin-submit'){
+      const client=await findTarget(admin.firestore(),payload.codeClient);
+      return original.handleBiltOrder(req,res,{client,agent:adminUser,action:action==='admin-client'?'context':'submit'});
+    }
+    if(action!=='context')return res.status(403).json({success:false,mailBlocked:true,error:'Sélectionnez un client BILT pour commander.'});
+    pricing=previewProfile(payload.profile ?? 'net');
+  } catch(e) {
+    if([400,404,409].includes(e.status))return res.status(e.status).json({success:false,error:e.message});
+    console.error('BILT admin',e);
+    return res.status(500).json({success:false,error:'Impossible de charger le compte BILT pour le moment.'});
   }
-
   return res.status(200).json({
     success: true,
     adminPreview: true,
+    adminControls: true,
     mailBlocked: true,
     customer: {
       clientId: `admin:${adminUser.email}`,
@@ -136,8 +143,8 @@ async function handleAdminPreview(req, res) {
       }],
       adresse: ''
     },
-    catalog: catalogFor(publicCatalog(),{percent:0}),
-    discount: { percent: 0, expiresAt: null, source: 'none' },
+    catalog: catalogFor(publicCatalog(),pricing),
+    discount: {...pricing,expiresAt:null},
     pendingFirstOrder: null,
     history: []
   });
@@ -149,9 +156,9 @@ exports.biltOrder = onRequest({
   memory: '256MiB',
   secrets: ['SMTP_PASSWORD_JEROME']
 }, async (req, res) => {
-  res.set('X-LRF-Bilt-Version', '20261216-bilt-client-segments1');
+  res.set('X-LRF-Bilt-Version', '20261216-bilt-admin-client1');
   if (req?.body?.adminToken) return handleAdminPreview(req, res);
-  return original.biltOrder(req, res);
+  return original.handleBiltOrder(req, res);
 });
 
 exports.biltDecision = original.biltDecision;

@@ -1,6 +1,7 @@
 'use strict';
 
 const { priceLine, commercialPricing, orderPricing, catalogFor } = require('./bilt-pricing');
+const { checkConfirmation } = require('./bilt-adviser.cjs');
 
 const { onRequest } = require('firebase-functions/v2/https');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
@@ -82,7 +83,7 @@ async function notifyDiscount(order,percent,expiresAt){
 }
 
 async function writeAccountRequest(orderRef,order,sent,discountPercent,source){
-  return db.collection('account_requests').add({requestType:'commande_bilt',status:'envoyee',clientId:order.customer.clientId,societe:order.customer.societe,codeClient:order.customer.codeClient,contact:order.contact?.name||'',email:order.selectedEmail||'',telephone:order.selectedPhone||'',partenaire:'Bilt',submittedAt:admin.firestore.FieldValue.serverTimestamp(),demande:`Commande BILT — ${sent.items.length} référence${sent.items.length>1?'s':''} — ${euro(sent.totals.totalFinal)} HT`,commande:{orderId:orderRef.id,items:sent.items,totalNet:sent.totals.totalNet,totalFinal:sent.totals.totalFinal,discountPercent,note:order.note||'',decisionSource:source},recipients:{to:CARLES,cc:CC},mailMessageId:sent.messageId,source:'commande-bilt'});
+  return db.collection('account_requests').add({requestType:'commande_bilt',status:'envoyee',clientId:order.customer.clientId,societe:order.customer.societe,codeClient:order.customer.codeClient,contact:order.contact?.name||'',email:order.selectedEmail||'',telephone:order.selectedPhone||'',partenaire:'Bilt',submittedAt:admin.firestore.FieldValue.serverTimestamp(),demande:`Commande BILT — ${sent.items.length} référence${sent.items.length>1?'s':''} — ${euro(sent.totals.totalFinal)} HT`,commande:{orderId:orderRef.id,items:sent.items,totalNet:sent.totals.totalNet,totalFinal:sent.totals.totalFinal,discountPercent,note:order.note||'',decisionSource:source},recipients:{to:CARLES,cc:CC},mailMessageId:sent.messageId,source:'commande-bilt',...(order.submittedBy ? {submittedBy:order.submittedBy} : {})});
 }
 
 async function customerState(clientId){const snap=await db.collection('bilt_customers').doc(clientId).get();return snap.exists?snap.data():{} }
@@ -105,20 +106,54 @@ async function processPending(orderRef,percent,source,autoReleased=false){
   catch(error){console.error('BILT pending send',error);await orderRef.update({status:'pending_approval',lastError:String(error.message||error),processingAt:admin.firestore.FieldValue.delete()}).catch(()=>{});throw error}
 }
 
-exports.biltOrder = onRequest({region:'us-central1',timeoutSeconds:90,memory:'256MiB',secrets:['SMTP_PASSWORD_JEROME']},async(req,res)=>{
+async function handleBiltOrder(req,res,delegation=null){
   if(cors(req,res))return;if(req.method!=='POST')return res.status(405).json({success:false,error:'Méthode non autorisée.'});
   try{
-    const p=req.body||{},client=await authenticatedClient(p.sessionToken);if(!client)return res.status(401).json({success:false,error:'Session professionnelle expirée. Merci de vous reconnecter.'});if(!hasBiltAccess(client))return res.status(403).json({success:false,error:'BILT n’est pas autorisé sur votre compte professionnel.'});
+    const p=req.body||{}, action=delegation?.action || clean(p.action,40).toLowerCase();
+    const client=delegation?.client || await authenticatedClient(p.sessionToken);
+    if(!client)return res.status(401).json({success:false,error:'Session professionnelle expirée. Merci de vous reconnecter.'});
+    if(!hasBiltAccess(client))return res.status(403).json({success:false,error:'BILT n’est pas autorisé sur votre compte professionnel.'});
+    if(!['context','submit'].includes(action))return res.status(400).json({success:false,error:'Action BILT non reconnue.'});
     const ctx=clientContext(client),customer=await customerState(ctx.clientId),pricing=commercialPricing(client,activeDiscount(customer)),{source,percent,expiresAt}=pricing,discount={source,percent,expiresAt},history=await historyFor(ctx.clientId);const pending=history.find(h=>h.status==='pending_approval'||h.status==='processing')||null;
-    if(clean(p.action,20).toLowerCase()==='context')return res.status(200).json({success:true,customer:ctx,catalog:catalogFor(publicCatalog(),pricing),discount,pendingFirstOrder:pending,history});
+    if(action==='context'){
+      const firstOrder=!customer.firstOrderReviewed;
+      const shown=delegation&&firstOrder?orderPricing({commercialPricing:pricing},0):pricing;
+      return res.status(200).json({success:true,customer:ctx,catalog:catalogFor(publicCatalog(),shown),
+        discount:shown===pricing?discount:{source:shown.source,percent:shown.percent,expiresAt:null},
+        pendingFirstOrder:pending,history,...(delegation?{adminOrder:true,firstOrder}: {})});
+    }
+    if(delegation && typeof p.requestId==='string' && /^[a-f0-9-]{36}$/.test(p.requestId) && p.expectedClientId===client.id){
+      const sameRef=db.collection('bilt_orders').doc('agent-'+hashToken(delegation.agent.uid+'|'+client.id+'|'+p.requestId));
+      const same=await sameRef.get();
+      if(same.exists){
+        const prior=same.data();
+        if(prior.status==='sent'||prior.status==='pending_approval')return res.json({success:true,orderId:sameRef.id,sent:prior.status==='sent',pendingApproval:prior.status==='pending_approval',totalFinal:prior.totalFinal,discountPercent:prior.discountPercent});
+        return res.status(409).json({success:false,error:'Une tentative existe déjà. Vérifiez l’historique avant de renvoyer.'});
+      }
+    }
     if(pending||customer.firstOrderPending)return res.status(409).json({success:false,error:'Votre première commande BILT est déjà en attente de validation LE ROY FACTORY. Elle sera traitée au plus tard sous 3 jours.'});
     const contact=resolveContact(ctx,p.contactId);if(!contact)return res.status(400).json({success:false,error:'Aucun contact client disponible.'});const selectedEmail=clean(p.email||contact.email,180).toLowerCase();if(!selectedEmail||!ctx.emails.includes(selectedEmail))return res.status(400).json({success:false,error:'Sélectionnez une adresse e-mail enregistrée sur ce compte.'});const selectedPhone=clean(p.telephone||contact.telephone,60);if(selectedPhone&&!ctx.phones.includes(selectedPhone))return res.status(400).json({success:false,error:'Sélectionnez un numéro de téléphone enregistré sur ce compte.'});
-    const rawItems=Array.isArray(p.items)?p.items:[];const effectiveDiscount=pricing.percent;let items;try{items=normalizeItems(rawItems,pricing)}catch(error){return res.status(400).json({success:false,error:error.message})}const sum=totals(items),note=clean(p.note,800),now=new Date(),orderRef=db.collection('bilt_orders').doc();const firstOrder=!customer.firstOrderReviewed;
-    const base={clientId:ctx.clientId,customer:ctx,contact,selectedEmail,selectedPhone,note,commercialPricing:pricing,rawItems:rawItems.map(x=>({ref:clean(x.ref,30).toUpperCase(),quantity:Number(x.quantity)})),itemCount:items.length,totalNet:sum.totalNet,totalFinal:sum.totalFinal,discountPercent:effectiveDiscount,catalogVersion:VERSION,createdAt:admin.firestore.FieldValue.serverTimestamp(),createdAtIso:now.toISOString(),source:'commande-bilt'};
-    if(firstOrder){const pendingPricing=orderPricing(base,0),pendingTotals=totals(normalizeItems(rawItems,pendingPricing));const token=crypto.randomBytes(32).toString('hex'),deadline=new Date(now.getTime()+APPROVAL_MS);await orderRef.set({...base,status:'pending_approval',statusLabel:'En attente validation LRF',discountPercent:pendingPricing.percent,totalFinal:pendingTotals.totalFinal,approvalTokenHash:hashToken(token),approvalDeadline:admin.firestore.Timestamp.fromDate(deadline),approvalDeadlineMs:deadline.getTime(),approvalDeadlineIso:deadline.toISOString()});await db.collection('bilt_customers').doc(ctx.clientId).set({clientId:ctx.clientId,codeClient:ctx.codeClient,societe:ctx.societe,firstOrderReviewed:false,firstOrderPending:true,pendingOrderId:orderRef.id,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});try{const info=await sendApprovalMail(orderRef,{...base,approvalDeadlineMs:deadline.getTime()},token);await orderRef.update({approvalMailMessageId:info?.messageId||null,approvalMailSentAt:admin.firestore.FieldValue.serverTimestamp()})}catch(error){console.error('BILT approval mail',error);await orderRef.update({approvalMailError:String(error.message||error)}).catch(()=>{})}return res.status(200).json({success:true,pendingApproval:true,orderId:orderRef.id,approvalDeadline:deadline.toISOString(),totalNet:sum.totalNet,totalFinal:pendingTotals.totalFinal,discountPercent:pendingPricing.percent,discountSource:pendingPricing.source,message:'Première commande enregistrée. Validation LE ROY FACTORY sous 3 jours maximum.'});}
-    await orderRef.set({...base,status:'processing',statusLabel:'Envoi en cours'});try{const sent=await sendOrderMail({...base},pricing,'automatic_active_rate');await orderRef.update({status:'sent',statusLabel:'Envoyée à BILT',sentAt:admin.firestore.FieldValue.serverTimestamp(),items:sent.items,totalNet:sent.totals.totalNet,totalFinal:sent.totals.totalFinal,mailMessageId:sent.messageId});await writeAccountRequest(orderRef,base,sent,effectiveDiscount,'automatic_active_rate').catch(()=>{});return res.status(200).json({success:true,sent:true,orderId:orderRef.id,discountPercent:effectiveDiscount,discountSource:pricing.source,totalFinal:sent.totals.totalFinal});}catch(error){await orderRef.update({status:'send_error',statusLabel:'Erreur d’envoi',lastError:String(error.message||error)}).catch(()=>{});throw error}
-  }catch(error){console.error('BILT ORDER',error);return res.status(500).json({success:false,error:'Impossible de traiter la commande BILT pour le moment.'})}
-});
+    const rawItems=Array.isArray(p.items)?p.items:[];const effectiveDiscount=pricing.percent;let items;try{items=normalizeItems(rawItems,pricing)}catch(error){return res.status(400).json({success:false,error:error.message})}const sum=totals(items),note=clean(p.note,800),now=new Date(),firstOrder=!customer.firstOrderReviewed;
+    if(delegation && p.expectedFirstOrder!==firstOrder)return res.status(409).json({success:false,error:'Le statut du compte a changé. Rechargez la fiche avant de confirmer.'});
+    if(delegation)checkConfirmation(p,client,Math.round((firstOrder?totals(normalizeItems(rawItems,orderPricing({commercialPricing:pricing},0))).totalFinal:sum.totalFinal)*100));
+    const orders=db.collection('bilt_orders'), orderRef=delegation?orders.doc('agent-'+hashToken(delegation.agent.uid+'|'+client.id+'|'+p.requestId)):orders.doc();
+    const customerRef=db.collection('bilt_customers').doc(ctx.clientId);
+    const base={clientId:ctx.clientId,customer:ctx,contact,selectedEmail,selectedPhone,note,commercialPricing:pricing,rawItems:rawItems.map(x=>({ref:clean(x.ref,30).toUpperCase(),quantity:Number(x.quantity)})),itemCount:items.length,totalNet:sum.totalNet,totalFinal:sum.totalFinal,discountPercent:effectiveDiscount,catalogVersion:VERSION,createdAt:admin.firestore.FieldValue.serverTimestamp(),createdAtIso:now.toISOString(),source:'commande-bilt',...(delegation?{submittedBy:{uid:delegation.agent.uid,email:delegation.agent.email}}:{})};
+    if(firstOrder){const pendingPricing=orderPricing(base,0),pendingTotals=totals(normalizeItems(rawItems,pendingPricing));const token=crypto.randomBytes(32).toString('hex'),deadline=new Date(now.getTime()+APPROVAL_MS);await db.runTransaction(async tx=>{
+      const state=(await tx.get(customerRef)).data()||{};
+      if(state.firstOrderPending||state.firstOrderReviewed)throw Object.assign(new Error('Le statut du compte a changé. Rechargez la fiche avant de confirmer.'),{status:409});
+      tx.create(orderRef,{...base,status:'pending_approval',statusLabel:'En attente validation LRF',discountPercent:pendingPricing.percent,totalFinal:pendingTotals.totalFinal,approvalTokenHash:hashToken(token),approvalDeadline:admin.firestore.Timestamp.fromDate(deadline),approvalDeadlineMs:deadline.getTime(),approvalDeadlineIso:deadline.toISOString()});
+      tx.set(customerRef,{clientId:ctx.clientId,codeClient:ctx.codeClient,societe:ctx.societe,firstOrderReviewed:false,firstOrderPending:true,pendingOrderId:orderRef.id,updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
+    });try{const info=await sendApprovalMail(orderRef,{...base,approvalDeadlineMs:deadline.getTime()},token);await orderRef.update({approvalMailMessageId:info?.messageId||null,approvalMailSentAt:admin.firestore.FieldValue.serverTimestamp()})}catch(error){console.error('BILT approval mail',error);await orderRef.update({approvalMailError:String(error.message||error)}).catch(()=>{})}return res.status(200).json({success:true,pendingApproval:true,orderId:orderRef.id,approvalDeadline:deadline.toISOString(),totalNet:sum.totalNet,totalFinal:pendingTotals.totalFinal,discountPercent:pendingPricing.percent,discountSource:pendingPricing.source,message:'Première commande enregistrée. Validation LE ROY FACTORY sous 3 jours maximum.'});}
+    await orderRef.create({...base,status:'processing',statusLabel:'Envoi en cours'});try{const sent=await sendOrderMail({...base},pricing,delegation?'agent_on_behalf':'automatic_active_rate');await orderRef.update({status:'sent',statusLabel:'Envoyée à BILT',sentAt:admin.firestore.FieldValue.serverTimestamp(),items:sent.items,totalNet:sent.totals.totalNet,totalFinal:sent.totals.totalFinal,mailMessageId:sent.messageId});await writeAccountRequest(orderRef,base,sent,effectiveDiscount,delegation?'agent_on_behalf':'automatic_active_rate').catch(()=>{});return res.status(200).json({success:true,sent:true,orderId:orderRef.id,discountPercent:effectiveDiscount,discountSource:pricing.source,totalFinal:sent.totals.totalFinal});}catch(error){await orderRef.update({status:'send_error',statusLabel:'Erreur d’envoi',lastError:String(error.message||error)}).catch(()=>{});throw error}
+  }catch(error){
+    if([400,409].includes(error.status))return res.status(error.status).json({success:false,error:error.message});
+    if(error.code===6)return res.status(409).json({success:false,error:'Une tentative existe déjà. Vérifiez l’historique avant de renvoyer.'});
+    console.error('BILT ORDER',error);return res.status(500).json({success:false,error:'Impossible de traiter la commande BILT pour le moment.'})
+  }
+}
+exports.handleBiltOrder = handleBiltOrder;
+exports.biltOrder = onRequest({region:'us-central1',timeoutSeconds:90,memory:'256MiB',secrets:['SMTP_PASSWORD_JEROME']},(req,res)=>handleBiltOrder(req,res));
 
 exports.biltDecision = onRequest({region:'us-central1',timeoutSeconds:90,memory:'256MiB',secrets:['SMTP_PASSWORD_JEROME']},async(req,res)=>{
   if(cors(req,res))return;if(req.method!=='POST')return res.status(405).json({success:false,error:'Méthode non autorisée.'});

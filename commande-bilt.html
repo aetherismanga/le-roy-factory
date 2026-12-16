@@ -22,6 +22,7 @@
     @media(max-width:1050px){.layout{grid-template-columns:1fr}.cart{position:static}.products th{top:0}}
     @media(max-width:700px){.topin,.heroin,.shell{padding-left:12px;padding-right:12px}.heroin{grid-template-columns:1fr}.hero img{display:none}.brand strong{font-size:.9rem}.brand small{display:none}.account{grid-template-columns:1fr}.discount{align-items:flex-start}.tablewrap{overflow:visible}.products{min-width:0;display:block}.products thead{display:none}.products tbody{display:grid;gap:10px;padding:10px}.products tr{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}.products td{border:0;padding:5px}.products td:nth-child(1),.products td:nth-child(2){grid-column:span 1}.products td:nth-child(3),.products td:nth-child(4){grid-column:span 1}.products td:nth-child(5),.products td:nth-child(6){grid-column:span 1}.qty,.add{width:100%}.history{overflow:auto}.historytable{min-width:650px}}
   .back-link,.header-back,.btn-back{color:#21402b!important;background:#fffdf5!important;border:1px solid #6f8b73!important;text-shadow:none!important;opacity:1!important}
+#order-form[hidden],#bp-admin[hidden],#bp-profile-wrap[hidden],#bp-simulate[hidden]{display:none!important} #bp-admin:not([hidden]){display:block} #bp-client-results button{display:block;margin:.45rem 0;text-align:left;white-space:normal;max-width:100%}
 </style>
   <link rel="stylesheet" href="assets/css/lrf-sage-bars.css?v=20260918-sage3d1">
   <link rel="stylesheet" href="assets/css/bilt-talox-order.css?v=20261216-talox1">
@@ -33,6 +34,16 @@
 
   <main class="shell">
     <div id="notice" class="notice"></div>
+    <section id="bp-admin" class="account" hidden aria-labelledby="bp-admin-title">
+      <fieldset id="bp-admin-controls" style="border:0;padding:0;margin:0;min-width:0">
+        <h2 id="bp-admin-title">Administration BILT</h2>
+        <div id="bp-profile-wrap" class="form"><label for="bp-profile">Comparer les remises</label><select id="bp-profile"><option value="net">Tarif net (0 %)</option><option value="groupe">Groupe (5 %)</option><option value="negoce">Négoce indépendant (10 %)</option></select></div>
+        <button id="bp-simulate" type="button" class="bt-secondary" hidden>Revenir à la simulation</button>
+        <form id="bp-client-search" class="form"><label for="bp-client-query">Commander pour un client BILT</label><input id="bp-client-query" class="search" type="search" maxlength="100" minlength="3" required placeholder="Nom, ville ou code LRF"><button type="submit" class="bt-secondary">Rechercher</button></form>
+        <p id="bp-admin-status" role="status" aria-live="polite"></p>
+        <div id="bp-client-results"></div>
+      </fieldset>
+    </section>
     <section class="account"><div><h2 id="client-name">Chargement du compte…</h2><p id="client-meta"></p></div><div class="discount"><span id="discount-pill" class="pill base">Tarif NET BILT</span><small id="discount-expiry"></small></div></section>
 
     <div class="layout">
@@ -93,7 +104,7 @@
   </main>
 
   <script src="assets/js/pro-session-bridge.js?v=20260907-bilt1"></script>
-  <script src="assets/js/bilt-admin-preview-bridge.js?v=20260908-admin1"></script>
-  <script src="assets/js/bilt-order.js?v=20261216-bilt-cards2"></script>
+  <script src="assets/js/bilt-admin-preview-bridge.js?v=20261216-bilt-adviser1"></script>
+  <script src="assets/js/bilt-order.js?v=20261216-bilt-adviser1"></script>
 </body>
 </html>
