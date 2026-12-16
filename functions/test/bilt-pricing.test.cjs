@@ -61,3 +61,50 @@ test('browser catalogue and basket agree with the server, including gift removal
   assert.doesNotMatch(elements.get('cart-summary').innerHTML, /Remise LRF/);
   assert.match(elements.get('cart-summary').innerHTML, /448,65/);
 });
+
+const {segmentFor,commercialPricing,orderPricing,catalogFor}=require('../bilt-pricing');
+test('BILT pricing trusts the saved CRM class, with 5% group and no stacked promotion',()=>{
+  const existing={percent:10,expiresAt:'2027-01-01'};
+  const groupe=commercialPricing({categorieActivite:'groupe',sousCategorie:'negoce-independant',purchasePriceMultiplier:.8},existing);
+  assert.deepEqual(groupe,{source:'segment_group',percent:5,expiresAt:null,priceMultiplier:1});
+  assert.equal(commercialPricing({sousCategorie:'Négoce indépendant'},existing).percent,10);
+  assert.equal(segmentFor({societe:'Groupe Négoce'}),null);
+  const legacy=commercialPricing({categorieActivite:'carreleur', purchasePriceMultiplier:1},existing);
+  assert.deepEqual(legacy,{source:'legacy_offer',percent:10,expiresAt:'2027-01-01',priceMultiplier:1});
+  assert.equal(commercialPricing({categorieActivite:'carreleur'},{}).percent,0);
+  assert.equal(orderPricing({commercialPricing:groupe},10).percent,5);
+  assert.equal(orderPricing({commercialPricing:groupe},0).percent,5);
+  assert.equal(orderPricing({},0).percent,0);
+});
+test('5%/10% applies to the payable carton; sachet price is only indicative',()=>{
+  // The documented BSA021: 18 × 200 pieces; 6.25 list HT per sachet.
+  const carton={...productByRef('BSA021'),unitNet:6.25,minQty:1,minUnit:'carton de 18 sachets',net:112.50,packQty:18,packUnit:'Sacs'};
+  for(const [category,expectedPack,expectedCarton] of [['groupe',5.94,106.88],['negoce-independant',5.63,101.25]]){
+    const rates=commercialPricing({categorieActivite:category},{percent:5});
+    const line=priceLine(carton,2,rates);
+    const listed=catalogFor({products:[carton]},rates).products[0];
+    assert.equal(line.quantity,2);
+    assert.equal(line.finalPackageUnit,expectedPack);
+    assert.equal(line.finalUnit,expectedCarton);
+    assert.equal(line.lineFinal,expectedCarton*2);
+    assert.equal(listed.finalPackageUnit,expectedPack);
+    assert.equal(listed.packagePriceIndicative,true);
+    assert.equal(listed.finalUnit,expectedCarton);
+  }
+  const bsa022={...carton, ref:'BSA022',net:92.88,unitNet:5.16};
+  assert.equal(priceLine(bsa022,1,commercialPricing({categorieActivite:'negoce-independant'},{})).finalUnit,83.59);
+  assert.equal(priceLine(bsa022,1,commercialPricing({categorieActivite:'groupe'},{})).finalUnit,88.24);
+  const excluded=priceLine({ref:'TEST-LAME',net:12,discountEligible:false},2,commercialPricing({categorieActivite:'negoce-independant'},{percent:5}));
+  assert.equal(excluded.discountPercent,0);
+  assert.equal(excluded.finalUnit,12);
+});
+
+test('legacy checkout and preview preserve actual prices even when CRM has a generic multiplier',()=>{
+  const base={...productByRef('BSA022'),net:92.88,packQty:18,unitNet:5.16};
+  const old=priceLine(base,2,10);
+  const legacy=commercialPricing({categorieActivite:'carreleur',purchasePriceMultiplier:1.75},{percent:10});
+  const newLine=priceLine(base,2,legacy);
+  assert.equal(old.finalUnit,newLine.finalUnit);
+  assert.equal(old.lineFinal,newLine.lineFinal);
+  assert.equal(catalogFor({products:[base]},legacy).products[0].finalUnit,old.finalUnit);
+});

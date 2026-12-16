@@ -5,6 +5,7 @@ const admin = require('firebase-admin');
 const {verifiedAgentClaims} = require('./agent-policy.cjs');
 const original = require('./bilt-order');
 const { publicCatalog, productByRef } = require('./bilt-catalog');
+const { catalogFor } = require('./bilt-pricing');
 
 const ADMIN_EMAILS = new Set(['jerome@leroyfactory.fr', 'coryne@leroyfactory.fr']);
 const ALLOWED_ORIGINS = new Set(['https://leroyfactory.fr', 'https://www.leroyfactory.fr']);
@@ -39,7 +40,7 @@ function cartonizeCatalog() {
   const snapshot = publicCatalog();
   for (const item of snapshot.products || []) {
     const product = productByRef(item.ref);
-    if (!product || product.ref === 'BSA203' || product.__lrfCartonized) continue;
+    if (!product || product.ref === 'BSA203' || product.discountEligible === false || product.__lrfCartonized) continue;
 
     const oldMinQty = Math.max(1, Number(product.minQty) || 1);
     const oldMinUnit = String(product.minUnit || '');
@@ -135,8 +136,8 @@ async function handleAdminPreview(req, res) {
       }],
       adresse: ''
     },
-    catalog: publicCatalog(),
-    discount: { percent: 0, expiresAt: null },
+    catalog: catalogFor(publicCatalog(),{percent:0}),
+    discount: { percent: 0, expiresAt: null, source: 'none' },
     pendingFirstOrder: null,
     history: []
   });
@@ -148,7 +149,7 @@ exports.biltOrder = onRequest({
   memory: '256MiB',
   secrets: ['SMTP_PASSWORD_JEROME']
 }, async (req, res) => {
-  res.set('X-LRF-Bilt-Version', '20261112-talox-net1');
+  res.set('X-LRF-Bilt-Version', '20261216-bilt-client-segments1');
   if (req?.body?.adminToken) return handleAdminPreview(req, res);
   return original.biltOrder(req, res);
 });

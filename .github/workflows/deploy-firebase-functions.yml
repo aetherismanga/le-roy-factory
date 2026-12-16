@@ -23,6 +23,7 @@ on:
           - elios-pose-order
           - elios-tariffs
           - client-pricing
+          - bilt-order
           - reitano-catalog
           - crm-private-documents
           - view-lot-requests
@@ -176,6 +177,8 @@ jobs:
               target='functions:randalProjects'
           if os.environ['FUNCTION_GROUP']=='reitano-catalog':
               target='functions:reitanoCatalog'
+          if os.environ['FUNCTION_GROUP']=='bilt-order':
+              target='functions:biltOrder,functions:biltDecision,functions:biltAutoReleaseSweep'
           if os.environ['FUNCTION_GROUP']=='client-pricing':
               target='functions:getTariffPdf,functions:getNeobathDnaTariff,functions:createProSession,functions:validateProSession,functions:aquahomeCatalog,functions:opalCatalog,functions:reitanoCatalog,functions:biltOrder,functions:neobathAnimaApplication,functions:eliosSamples'
           if os.environ['FUNCTION_GROUP']=='fenice-world-tariff':
