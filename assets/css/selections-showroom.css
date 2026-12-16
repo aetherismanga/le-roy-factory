@@ -71,3 +71,5 @@ body.lrf-showroom main #insp-categories>.category-card:focus-visible{outline:2px
   body.lrf-showroom main #insp-categories>.category-card .category-name{font-size:clamp(1rem,5vw,1.26rem)!important}
   .lrf-showroom .showroom-diptych figcaption{padding:.35rem .3rem}
 }
+/* Reserve the measured shared fixed header, without restyling it. */
+body.lrf-showroom > main{padding-top:var(--showroom-header-offset,132px)!important}

@@ -114,6 +114,14 @@
   if(!categories||!partnerGrid||!workspace||!productGrid)return;
 
   function catMeta(c){return c.partners.length?c.partners.join(' · '):'Bientôt disponible'}
+  // The shared fixed header keeps its original design and height.
+  const showroomHeader=document.body.classList.contains('lrf-showroom')?document.querySelector('body > header'):null;
+  if(showroomHeader){
+    const keepSpace=()=>document.body.style.setProperty('--showroom-header-offset',getComputedStyle(showroomHeader).position==='fixed'?Math.ceil(showroomHeader.getBoundingClientRect().height)+'px':'0px');
+    keepSpace();
+    window.addEventListener('resize',keepSpace,{passive:true});
+    if(typeof ResizeObserver==='function')new ResizeObserver(keepSpace).observe(showroomHeader);
+  }
   // Photo credits shown only on the redesigned Sélections entry.
   const SHOWROOM_CREDITS={
     carrelage:'Elios · Azuli Mood Blue',
