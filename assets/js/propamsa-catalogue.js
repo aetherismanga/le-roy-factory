@@ -1,6 +1,7 @@
 import {checkCatalogue,searchCatalogue,restoreBasket,LIMIT} from './propamsa-catalogue-model.mjs?v=4';
 import {canRequestNet,fetchPropamsaNet} from './propamsa-net-pro.mjs?v=4';
 import {lineFor,logisticsFor,modeFor,plural,recipients,kg,euro,exportText,isCount} from './propamsa-order-model.mjs?v=2';
+import {isJoint,jointColor,colorChoices,colorSwatch} from './propamsa-joint-colors.mjs?v=1';
 const STORE='lrf-propamsa-selection-order-v2';
 const DATA=new URL('../data/propamsa-catalogue-2026.json?v=4',import.meta.url);
 const META=new URL('../data/propamsa-logistique.json?v=2',import.meta.url);
@@ -28,13 +29,14 @@ export async function renderPropamsa(host){
  if(!host.isConnected)return;host.dataset.propMounted='true';
  const byRef=new Map(pack.items.map(x=>[x.ref,x])), data=ref=>meta?.skus?.[ref]||{};
  let basket={};try{basket=restoreBasket(pack.items,JSON.parse(localStorage.getItem(STORE)||'{}'));}catch{}
- let prices=new Map(),seq=0,controller,limit=LIMIT,openRef='',priceState='inconnu';
+ let prices=new Map(),seq=0,controller,limit=LIMIT,openRef='',priceState='inconnu',color='',paletteOpen=false;
  host.innerHTML=`
  <div class="prop-top"><h2>Choisir mes produits</h2></div>
- <div class="prop-toolbar prop-order-toolbar"><label>Rechercher un produit<input type="search" data-prop-q placeholder="Nom, référence, classe…" autocomplete="off"></label>
+ <div class="prop-toolbar prop-order-toolbar"><label>Rechercher un produit<input type="search" data-prop-q placeholder="Nom, référence, classe, couleur…" autocomplete="off"></label>
  <label>Gamme<select data-prop-f><option value="">Toutes les gammes</option></select></label>
  <label data-prop-sort-wrap hidden>Trier<select data-prop-sort><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option><option value="default">Par gamme</option></select></label>
  <button type="button" class="prop-primary" data-prop-cart aria-expanded="false">Panier <span data-prop-count>0</span></button></div>
+ <section class="prop-nuancier" data-prop-nuancier hidden aria-label="Nuancier des joints"></section>
  <p data-prop-price-info class="prop-price-info"><a href="tarifs-pro.html#propamsa">Se connecter pour voir les prix nets</a></p>
  <section class="prop-basket" hidden><h3>Ma demande de commande</h3><div data-prop-lines></div><p data-prop-total></p><label>Note facultative<input data-prop-note maxlength="600" placeholder="Référence chantier, informations utiles…"></label>
  <div class="prop-links"><button type="button" data-prop-print>Imprimer</button><button type="button" data-prop-export>Enregistrer</button><button type="button" data-prop-email>Préparer l’e-mail</button></div><p data-prop-cart-status role="status"></p></section>
@@ -51,7 +53,7 @@ export async function renderPropamsa(host){
   const packLine=`<small>Commande : ${esc(mode)}${unitsPerOrder&&mode!=='rouleau'&&mode!=='conditionnement'?' de '+unitsPerOrder+' '+esc(mode==='palette'&&palette?.unitLabel||'unité(s)'):''}${orderNetKg?' · '+esc(kg(orderNetKg))+' net':compact?'':' · Poids à confirmer'}</small>`;
   return `<div class="prop-conditions">${unitLine}${specs.unitKg&&!compact?`<small>Poids net unitaire : ${esc(kg(specs.unitKg))}</small>`:''}${packLine}${mode==='palette'&&!Number.isInteger(palette?.salesUnits)?'<small>Nombre d’unités par palette à confirmer.</small>':''}</div>`;
  }
- function rows(){return searchCatalogue(pack.items,q.value,sel.value).sort((a,b)=>{
+ function rows(){return searchCatalogue(pack.items,q.value,sel.value).filter(x=>!color||jointColor(x)===color).sort((a,b)=>{
    if(prices.size&&sort.value!=='default'){
     const av=spec(a).price?.unitCents,bv=spec(b).price?.unitCents;
     if(av==null||bv==null)return av==null?(bv==null?0:1):-1;
@@ -59,6 +61,25 @@ export async function renderPropamsa(host){
    }
    return Number(!!b.photo)-Number(!!a.photo);
  });}
+ const nuancier=$('[data-prop-nuancier]');
+ function updateSwatches(focus){
+  const options=colorChoices(pack.items,sel.value);
+  nuancier.hidden=!options.length;
+  if(!options.length){nuancier.replaceChildren();return;}
+  const display=paletteOpen?options:options.slice(0,8);
+  if(!paletteOpen&&color&&!display.some(o=>o.name===color)){
+    const selected=options.find(o=>o.name===color);if(selected)display.push(selected);
+  }
+  nuancier.innerHTML=`<div class="prop-nuancier-head"><div><h3>Choisir une couleur</h3><p>${color?`Teinte : <strong>${esc(color)}</strong>`:`${options.length} teintes dans cette gamme`}</p></div><button type="button" class="prop-color-clear" data-prop-color="" aria-pressed="${!color}">Toutes les couleurs</button></div>
+  <div class="prop-color-grid">${display.map(({name,count,hex})=>`<button type="button" class="prop-color" data-prop-color="${esc(name)}" aria-pressed="${name===color}" aria-label="${esc(name)} : ${count} référence${count===1?'':'s'}"><span class="prop-chip${hex?'':' is-unknown'}"${hex?` style="--prop-chip:${hex}"`:''} aria-hidden="true"></span><span class="prop-color-name">${esc(name)}</span><small aria-hidden="true">${count}</small></button>`).join('')}</div>
+  <div class="prop-nuancier-foot"><small>Teintes indicatives à l’écran.${display.some(o=>!o.hex)?' Pastille hachurée : échantillon non confirmé.':''}</small>${options.length>8?`<button type="button" data-prop-palette aria-expanded="${paletteOpen}">${paletteOpen?'Réduire le nuancier':`Voir les ${options.length} teintes`}</button>`:''}</div>`;
+  if(focus==='toggle')nuancier.querySelector('[data-prop-palette]')?.focus({preventScroll:true});
+  if(focus==='color')[...nuancier.querySelectorAll('[data-prop-color]')].find(x=>x.dataset.propColor===color)?.focus({preventScroll:true});
+ }
+ function detailColor(x){
+  const name=jointColor(x), hex=colorSwatch(name);
+  return name?`<p class="prop-detail-color"><span class="prop-chip${hex?'':' is-unknown'}"${hex?` style="--prop-chip:${hex}"`:''} aria-hidden="true"></span><span>Couleur : <strong>${esc(name)}</strong></span></p>`:'';
+ }
  function render(reset){
   if(reset)limit=LIMIT;
   const matches=rows();
@@ -66,7 +87,7 @@ export async function renderPropamsa(host){
   const n=String(q.value||'').trim().toLowerCase();
   const drain=(sel.value==='nattes'&&!n)||(/drain|natte/.test(n)&&(!sel.value||sel.value==='nattes'));
   if(drain)list.insertAdjacentHTML('beforeend','<article class="prop-card prop-card-no-photo"><div class="prop-card-copy"><small>Documentation fabricant</small><h3>DRAIN TEC PLUS</h3><p>Natte drainante avec géotextile, pour protection et drainage des parties enterrées. Référence et prix France sur demande.</p><div class="prop-actions"><details><summary>Voir les informations de pose</summary><p>Drainage et protection des parties enterrées. Natte avec géotextile. Pas de prix ni de référence France confirmés.</p></details></div></div></article>');
-  $('[data-prop-status]').textContent=matches.length?`${matches.length} référence${matches.length===1?'':'s'}`:drain?'Natte sur demande.':'Aucun produit trouvé dans cette gamme.';
+  $('[data-prop-status]').textContent=matches.length?`${matches.length} référence${matches.length===1?'':'s'}`:drain?'Natte sur demande.':color?'Aucun produit ne correspond à la recherche pour cette couleur.':'Aucun produit trouvé dans cette gamme.';
   more.hidden=matches.length<=limit;
  }
  function syncBasket(){
@@ -81,7 +102,7 @@ export async function renderPropamsa(host){
   const old=preserve?$('[data-prop-detail-qty]')?.value:null;
   const row=spec(x);
   const photo=x.photo?`<figure class="prop-detail-photo">${pic(x,true)}<figcaption>${esc(x.photoNote||'Photo fabricant, conditionnement ou coloris selon référence.')}</figcaption></figure>`:'';
-  $('[data-prop-detail]').innerHTML=`<div class="prop-detail-grid prop-product-info"><div class="prop-detail-intro"><p class="prop-eyebrow">${esc(titles[x.fam]||pack.families[x.fam])} · Réf. ${esc(x.ref)}</p><h3 id="prop-detail-title">${esc(x.title)}</h3>${titleGrade(x)}${x.gradeFull?`<small class="prop-full-grade">Classe fabricant : ${esc(x.gradeFull)}</small>`:''}</div>${application(x,usage[x.ref])}${photo}<div class="prop-detail-order">${x.photo?'':'<p class="prop-unconfirmed-photo">Visuel fabricant non confirmé pour cette référence.</p>'}${x.descript?`<p>${esc(x.descript)}</p>`:''}${summary(row)}
+  $('[data-prop-detail]').innerHTML=`<div class="prop-detail-grid prop-product-info"><div class="prop-detail-intro"><p class="prop-eyebrow">${esc(titles[x.fam]||pack.families[x.fam])} · Réf. ${esc(x.ref)}</p><h3 id="prop-detail-title">${esc(x.title)}</h3>${titleGrade(x)}${detailColor(x)}${x.gradeFull?`<small class="prop-full-grade">Classe fabricant : ${esc(x.gradeFull)}</small>`:''}</div>${application(x,usage[x.ref])}${photo}<div class="prop-detail-order">${x.photo?'':'<p class="prop-unconfirmed-photo">Visuel fabricant non confirmé pour cette référence.</p>'}${x.descript?`<p>${esc(x.descript)}</p>`:''}${summary(row)}
   <div class="prop-actions"><label>Quantité en ${esc(plural(row.mode,2))}<input type="number" min="1" max="9999" step="1" value="${isCount(Number(old))?Number(old):1}" data-prop-detail-qty aria-label="Quantité à ajouter"></label><button type="button" class="prop-primary" data-prop-add="${esc(x.ref)}">Ajouter au panier</button></div><p data-prop-detail-status role="status"></p></div></div>`;
   openRef=x.ref;if(!detail.open){detail.showModal();detail.scrollTop=0;}
  }
@@ -112,18 +133,21 @@ export async function renderPropamsa(host){
   location.href=`mailto:${recipients}?subject=${encodeURIComponent('Demande de commande Propamsa')}&body=${encodeURIComponent(text)}`;
   $('[data-prop-cart-status]').textContent='Vérifie le brouillon, puis envoie-le depuis ta messagerie.';
  }
- sel.onchange=q.oninput=sort.onchange=()=>render(true);more.onclick=()=>{limit+=LIMIT;render(false)};
+ sel.onchange=()=>{color='';paletteOpen=false;updateSwatches();render(true);};q.oninput=sort.onchange=()=>render(true);more.onclick=()=>{limit+=LIMIT;render(false)};
  cart.onclick=()=>{basketNode.hidden=!basketNode.hidden;cart.setAttribute('aria-expanded',String(!basketNode.hidden));};
  $('[data-prop-print]').onclick=print;$('[data-prop-export]').onclick=downloadText;$('[data-prop-email]').onclick=email;
  basketNode.addEventListener('change',e=>{const a=e.target.closest('[data-prop-qty]');if(!a)return;const n=Number(a.value);if(isCount(n))basket[a.dataset.propQty]=n;syncBasket();});
  detail.addEventListener('close',()=>{openRef='';});
- host.addEventListener('click',async e=>{
+ host.addEventListener('click',e=>{
+  const c=e.target.closest('[data-prop-color]');
+  if(c){color=c.dataset.propColor;updateSwatches('color');render(true);return;}
+  if(e.target.closest('[data-prop-palette]')){paletteOpen=!paletteOpen;updateSwatches('toggle');return;}
   const o=e.target.closest('[data-prop-open]');if(o&&byRef.has(o.dataset.propOpen)){openSpec(byRef.get(o.dataset.propOpen));return;}
   const a=e.target.closest('[data-prop-add]');if(a){const ref=a.dataset.propAdd,n=Number($('[data-prop-detail-qty]').value);if(!isCount(n)){$('[data-prop-detail-qty]').reportValidity();return;}basket[ref]=Math.min(9999,(basket[ref]||0)+n);syncBasket();$('[data-prop-detail-status]').textContent='Ajouté au panier.';return;}
   const b=e.target.closest('[data-prop-remove]');if(b){delete basket[b.dataset.propRemove];syncBasket();return;}
 
  });
  window.addEventListener('lrf-pro-session-changed',function handler(){if(host.isConnected)refreshPrices();else{controller?.abort();window.removeEventListener('lrf-pro-session-changed',handler);}});
- render(true);syncBasket();refreshPrices();
+ updateSwatches();render(true);syncBasket();refreshPrices();
 }
 const page=document.querySelector('[data-propamsa-page]');if(page)renderPropamsa(page);

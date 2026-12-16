@@ -86,3 +86,23 @@
 .prop-application dt{font-weight:800}.prop-application dd{font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
 .prop-unconfirmed-photo{font-size:.85rem;color:#465b4f}
 @media(max-width:620px){.prop-detail-grid.prop-product-info{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "usage" "photo" "order"}.prop-detail-grid .prop-detail-photo img{height:142px}.prop-application{padding:.68rem .75rem}.prop-detail-grid .prop-detail-intro h3{line-height:1.2}}
+
+.prop-nuancier{margin:.85rem 0;padding:clamp(.65rem,2.1vw,1.05rem);border:1px solid #d5dccd;border-radius:16px;background:linear-gradient(145deg,#faf9f2,#eff4ec);color:#254332}
+.prop-nuancier[hidden]{display:none}
+.prop-nuancier-head,.prop-nuancier-foot{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap}
+.prop-nuancier-head h3{margin:0;font-size:1.04rem;line-height:1.2}
+.prop-nuancier-head p{margin:.2rem 0;font-size:.81rem;color:#486358}
+.prop-color-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,104px),1fr));gap:.42rem;margin:.62rem 0}
+.prop-nuancier button{cursor:pointer;border:1px solid #b9c9b9;color:#254332;background:#fff;border-radius:10px;font:inherit;min-height:44px}
+.prop-color-grid .prop-color{display:grid;grid-template-columns:23px minmax(0,1fr) auto;align-items:center;gap:.28rem;text-align:left;padding:.3rem;min-width:0;font-size:.78rem;line-height:1.13}
+.prop-color-name{font-weight:750;overflow-wrap:anywhere}
+.prop-color small{font-size:.68rem;color:#496254}
+.prop-chip{display:inline-block;width:23px;height:23px;border:1px solid #8a968e;border-radius:6px;box-sizing:border-box;background:var(--prop-chip,#fff);box-shadow:inset 0 1px 3px #fff3;flex:none}
+.prop-chip.is-unknown{background:repeating-linear-gradient(135deg,#fff 0 3px,#cbd2c8 3px 6px)}
+.prop-nuancier button:hover,.prop-nuancier button[aria-pressed=true]{border-color:#31543e;background:#e8f1e7}
+.prop-color-grid .prop-color[aria-pressed=true]{box-shadow:inset 0 0 0 1px #31543e}
+.prop-nuancier button:focus-visible{outline:2px solid #1d5e43;outline-offset:2px}
+.prop-nuancier .prop-color-clear,.prop-nuancier-foot button{font-size:.77rem;padding:.3rem .6rem;font-weight:700}
+.prop-nuancier-foot small{color:#486358;font-size:.76rem}
+.prop-detail-color{display:flex;align-items:center;gap:.45rem;margin:.4rem 0;font-size:.88rem}
+@media(max-width:410px){.prop-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
