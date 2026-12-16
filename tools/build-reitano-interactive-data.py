@@ -265,6 +265,16 @@ def price_variants(block):
     return result
 
 
+# Visually read 2026 listino PDF page 51 (printed 244): row prices group
+# three finishes on the left and four on the right. 2828A is a spare part.
+ROUND_244_CHECKED = {
+    "CRO": 250.0, "CR/O": 280.0, "COL": 320.0,
+    "BRO": 350.0, "RAM": 350.0, "NIK": 350.0,
+    "DOR": 370.0, "D/SO": 370.0, "D/NL": 370.0, "D/NO": 370.0,
+}
+ROUND_244_REFS = {"5102LRR", "5102LZZ"}
+
+
 def tariff_rows():
     document = fitz.open(TARIFF)
     products = []
@@ -285,13 +295,15 @@ def tariff_rows():
             end_y = marker["bbox"][1] - 12
             start_y = max(previous_y + 22, end_y - 165)
             block = [r for r in rows if start_y <= r["bbox"][1] <= end_y]
-            variants = price_variants(block)
+            normalized = key(marker["text"])
+            verified = page_number == 51 and normalized in ROUND_244_REFS
+            variants = dict(ROUND_244_CHECKED) if verified else price_variants(block)
             if not variants:
                 continue
             products.append({
                 "reference": clean(marker["text"]).upper(), "normalized": key(marker["text"]),
                 "name": french_description(rows, marker), "collection": collection,
-                "tariffPage": page_number, "variants": variants,
+                "tariffPage": page_number, "variants": variants, "verifiedTariff2026": verified,
             })
     return document, products
 
@@ -377,6 +389,9 @@ def main():
             "finish": value["finish"], "tariffPage": item["tariffPage"],
             "sourceHT": source_ht,
         }
+        if item.get("verifiedTariff2026") and len(unique_prices) == 1 and source_ht is not None:
+            private[product_key]["verifiedTariff2026"] = True
+            value["priceVerified"] = True
         source_by_key[product_key] = source_ht
 
     unmatched_catalogue = []
@@ -460,14 +475,9 @@ def main():
             "finishCode": product["finishCode"], "tariffPage": product["tariffPage"],
             "sourceHT": source_ht,
             "publicTTC": round(source_ht * 1.2 + 1e-8, 2),
-            "proHT": round(source_ht * 0.5 + 1e-8, 2),
             "badgeMode": badge["mode"],
             "badgeMinimumPublicTTC": (
                 round(badge["minimumHT"] * 1.2 + 1e-8, 2)
-                if badge["minimumHT"] is not None else None
-            ),
-            "badgeMinimumProHT": (
-                round(badge["minimumHT"] * 0.5 + 1e-8, 2)
                 if badge["minimumHT"] is not None else None
             ),
         })
@@ -489,13 +499,13 @@ def main():
     PUBLIC_OUT.parent.mkdir(parents=True, exist_ok=True)
     REPORT_OUT.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "version": "2026-09-15", "pageCount": len(cat_doc), "pages": page_meta,
+        "version": "2026-12-16-round244-audit", "pageCount": len(cat_doc), "pages": page_meta,
         "series": [{"name": name, "page": page} for name, page in SERIES],
         "products": products,
     }
     PUBLIC_OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     PRIVATE_OUT.write_text(
-        json.dumps({"version": "2026-09-15", "products": private}, ensure_ascii=False, separators=(",", ":")),
+        json.dumps({"version": "2026-12-16-round244-audit", "products": private}, ensure_ascii=False, separators=(",", ":")),
         encoding="utf-8",
     )
     report = {

@@ -1,0 +1,340 @@
+{
+  "collections": {
+    "RX Steel": {
+      "image": "assets/img/reitano-studio/collection-rx-steel.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/rx-steel.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Golf": {
+      "image": "assets/img/reitano-studio/collection-golf.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/golf.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Polo": {
+      "image": "assets/img/reitano-studio/collection-polo.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/polo.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Mastermax": {
+      "image": "assets/img/reitano-studio/collection-mastermax.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/mastermax.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Round": {
+      "image": "assets/img/reitano-studio/collection-round.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/round.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Rhapsody": {
+      "image": "assets/img/reitano-studio/collection-rhapsody.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/rhapsody.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Rhapsody Design": {
+      "image": "assets/img/reitano-studio/collection-rhapsody-design.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/rhapsody-design.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Dandy": {
+      "image": "assets/img/reitano-studio/collection-dandy.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/dandy.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Nausika": {
+      "image": "assets/img/reitano-studio/collection-nausika.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/nausika.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Elle": {
+      "image": "assets/img/reitano-studio/collection-elle.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/elle.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Sky": {
+      "image": "assets/img/reitano-studio/collection-sky.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/2026/05/10/sky.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Airtech": {
+      "image": "assets/img/reitano-studio/collection-airtech.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/airtech.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Airtech Deluxe": {
+      "image": "assets/img/reitano-studio/collection-airtech-deluxe.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/airtech-deluxe.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Axia": {
+      "image": "assets/img/reitano-studio/collection-axia.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/axia.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Axia Quadro": {
+      "image": "assets/img/reitano-studio/collection-axia-quadro.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/axia-quadro.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Epoca": {
+      "image": "assets/img/reitano-studio/collection-epoca.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/epoca.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Epoca Deluxe": {
+      "image": "assets/img/reitano-studio/collection-epoca-deluxe.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/epoca-deluxe.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Antea": {
+      "image": "assets/img/reitano-studio/collection-anthea.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/anthea.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Robinets électroniques": {
+      "image": "assets/img/reitano-studio/collection-miscelatori-elettronici.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/miscelatori-elettronici.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Douche": {
+      "image": "assets/img/reitano-studio/collection-shower.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/2026/05/10/shower.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Douchette WC": {
+      "image": "assets/img/reitano-studio/collection-shutoff.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/2026/05/10/shutoff.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Barres de douche": {
+      "image": "assets/img/reitano-studio/collection-saliscendi.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/2026/05/10/saliscendi.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Colonnes de douche": {
+      "image": "assets/img/reitano-studio/collection-colonne-doccia.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/2026/05/10/colonne-doccia.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    },
+    "Cuisine": {
+      "image": "assets/img/reitano-studio/collection-kitchen.webp",
+      "source": "https://www.reitano-rubinetteria.com/images/Reitano/tutte-collezioni/kitchen.jpg",
+      "sourcePage": "https://www.reitano-rubinetteria.com/en/products",
+      "width": 400,
+      "height": 400
+    }
+  },
+  "products": {
+    "5102LRR": {
+      "image": "assets/img/reitano-studio/round-5102lrr.webp",
+      "width": 464,
+      "height": 860,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 69,
+      "xref": 1333,
+      "note": "Vue complète fabricant, ton doré illustré. La finition sélectionnée peut différer."
+    },
+    "5102LZZ": {
+      "image": "assets/img/reitano-studio/round-5102lzz.webp",
+      "width": 550,
+      "height": 452,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 69,
+      "xref": 1353,
+      "note": "Détail fabricant de la commande ZZ. La finition sélectionnée peut différer."
+    },
+    "5102RR": {
+      "image": "assets/img/reitano-studio/round-5102rr.webp",
+      "width": 286,
+      "height": 383,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 70,
+      "xref": 1366
+    },
+    "5102ZZ": {
+      "image": "assets/img/reitano-studio/round-5102zz.webp",
+      "width": 286,
+      "height": 382,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 70,
+      "xref": 1368
+    },
+    "5152ZZ": {
+      "image": "assets/img/reitano-studio/round-5152zz.webp",
+      "width": 380,
+      "height": 337,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 70,
+      "xref": 1372
+    },
+    "5123AA": {
+      "image": "assets/img/reitano-studio/round-5123aa.webp",
+      "width": 221,
+      "height": 330,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 71,
+      "xref": 1392
+    },
+    "5122LAA": {
+      "image": "assets/img/reitano-studio/round-5122laa.webp",
+      "width": 245,
+      "height": 601,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 71,
+      "xref": 1396
+    },
+    "5122AA": {
+      "image": "assets/img/reitano-studio/round-5122aa.webp",
+      "width": 254,
+      "height": 333,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 71,
+      "xref": 1400
+    },
+    "5123AQ": {
+      "image": "assets/img/reitano-studio/round-5123aq.webp",
+      "width": 227,
+      "height": 326,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 72,
+      "xref": 1418
+    },
+    "5122LAQ": {
+      "image": "assets/img/reitano-studio/round-5122laq.webp",
+      "width": 244,
+      "height": 598,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 72,
+      "xref": 1422
+    },
+    "5122AQ": {
+      "image": "assets/img/reitano-studio/round-5122aq.webp",
+      "width": 245,
+      "height": 316,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 72,
+      "xref": 1426
+    },
+    "5105XTT": {
+      "image": "assets/img/reitano-studio/round-5105xtt.webp",
+      "width": 345,
+      "height": 390,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 73,
+      "xref": 1437,
+      "note": "Photographie fabricant de l’article, poignée noire illustrée. La finition sélectionnée peut différer."
+    },
+    "5185XZZ": {
+      "image": "assets/img/reitano-studio/round-5185xzz.webp",
+      "width": 386,
+      "height": 502,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 74,
+      "xref": 1454
+    },
+    "5185XRR": {
+      "image": "assets/img/reitano-studio/round-5185xrr.webp",
+      "width": 425,
+      "height": 470,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 74,
+      "xref": 1452
+    },
+    "5101RR": {
+      "image": "assets/img/reitano-studio/round-5101rr.webp",
+      "width": 346,
+      "height": 382,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 75,
+      "xref": 1465
+    },
+    "5101ZZ": {
+      "image": "assets/img/reitano-studio/round-5101zz.webp",
+      "width": 391,
+      "height": 726,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 75,
+      "xref": 1461
+    },
+    "5101TT": {
+      "image": "assets/img/reitano-studio/round-5101tt.webp",
+      "width": 429,
+      "height": 566,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 75,
+      "xref": 1463
+    },
+    "5130ZZ": {
+      "image": "assets/img/reitano-studio/round-5130zz.webp",
+      "width": 829,
+      "height": 712,
+      "source": "Catalogue général Reitano Rubinetteria 2026",
+      "website": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 76,
+      "xref": 1477,
+      "note": "Produit en situation dans le catalogue fabricant. La finition sélectionnée peut différer."
+    }
+  }
+}

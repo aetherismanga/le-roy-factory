@@ -5,7 +5,7 @@
     {id:'mosaique',label:'Mosaïque',icon:'◈',partners:['Reviglass']},
     {id:'parement',label:'Pierre',icon:'▤',partners:['SAXSO','Biopietra']},
     {id:'meubles',label:'Meubles',icon:'▥',partners:['Randal Pro','Neobath',"Petracer's",'Bulbo']},
-    {id:'robinetterie',label:'Robinetterie & miroir',icon:'◉',partners:['Aquahome','Opal','Reitano Rubinetterie',"Petracer's"]},
+    {id:'robinetterie',label:'Robinetterie & miroir',icon:'◉',partners:['Reitano Rubinetterie','Aquahome','Opal',"Petracer's"]},
     {id:'sanitaire',label:'Sanitaire',icon:'○',partners:["Petracer's",'UPTREND']},
     {id:'outillages',label:'Outillage / colle',icon:'⚒',partners:['Bilt','Molins / Propamsa']}
   ];

@@ -23,6 +23,7 @@ on:
           - elios-pose-order
           - elios-tariffs
           - client-pricing
+          - reitano-catalog
           - crm-private-documents
           - view-lot-requests
           - fenice-world-tariff
@@ -117,6 +118,10 @@ jobs:
       - name: Verify BILT net kit pricing and free quantities
         run: node --test functions/test/bilt-pricing.test.cjs
 
+      - name: Verify Reitano negotiated pricing
+        if: inputs.function_group == 'reitano-catalog'
+        run: node --test functions/test/reitano-pricing.test.cjs
+
       - name: Select affected functions
         id: targets
         env:
@@ -169,6 +174,8 @@ jobs:
               target='functions:getTariffPdf,functions:getConfiguratorPurchasePrices,functions:eliosSamples,functions:planPoseApplication'
           if os.environ['FUNCTION_GROUP']=='randal-projects':
               target='functions:randalProjects'
+          if os.environ['FUNCTION_GROUP']=='reitano-catalog':
+              target='functions:reitanoCatalog'
           if os.environ['FUNCTION_GROUP']=='client-pricing':
               target='functions:getTariffPdf,functions:getNeobathDnaTariff,functions:createProSession,functions:validateProSession,functions:aquahomeCatalog,functions:opalCatalog,functions:reitanoCatalog,functions:biltOrder,functions:neobathAnimaApplication,functions:eliosSamples'
           if os.environ['FUNCTION_GROUP']=='fenice-world-tariff':

@@ -7,54 +7,75 @@
   <meta name="theme-color" content="#202225">
   <title>Catalogue REITANO interactif 2026 | LE ROY FACTORY</title>
   <link rel="icon" type="image/png" href="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/logo03lrf.png">
-  <link rel="stylesheet" href="assets/css/aquahome-interactive.css?v=20260914-3">
-  <link rel="stylesheet" href="assets/css/aquahome-mobile.css?v=20260914-3">
-  <link rel="stylesheet" href="assets/css/reitano-interactive.css?v=20260914-1">
-  <link rel="stylesheet" href="assets/css/lrf-sage-bars.css?v=20260918-sage3d1">
+  <link rel="stylesheet" href="assets/css/reitano-interactive.css?v=20261216-studio1">
 </head>
 <body class="reitano-catalogue">
-  <header class="aq-header">
-    <a class="aq-brand" href="univers.html?partner=reitano-rubinetterie" aria-label="Retour à REITANO"><img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/logo03lrf.png" alt="LE ROY FACTORY"><span><strong>Catalogue interactif</strong><small>REITANO 2026</small></span></a>
-    <div class="aq-header-actions"><span id="price-mode" class="aq-mode">Prix publics TTC</span><a href="univers.html?partner=reitano-rubinetterie">Quitter</a></div>
+  <header class="rt-header">
+    <a class="rt-brand" href="univers.html?category=robinetterie&amp;partner=reitano-rubinetterie">
+      <img src="assets/img/logo03lrf.png" alt="" width="42" height="42" decoding="async">
+      <span><strong>Le Roy Factory</strong><small>Maison de matières</small></span>
+    </a>
+    <div class="rt-header-actions"><span id="price-mode" class="rt-mode">Prix publics TTC</span><a class="rt-cart" href="reitano-commande.html">Panier <b data-cart-count>0</b></a></div>
   </header>
-  <div class="aq-toolbar">
-    <button type="button" id="previous-page" aria-label="Page précédente">‹</button>
-    <label>Page <input id="page-input" inputmode="numeric" value="1" aria-label="Numéro de page"> <span id="page-total">/ 195</span></label>
-    <button type="button" id="next-page" aria-label="Page suivante">›</button>
-    <div class="aq-search"><button type="button" id="series-button" class="aq-series-button" aria-haspopup="dialog">☰ <span>Séries</span></button><input id="product-search" type="search" autocomplete="off" placeholder="Référence, série ou produit…" aria-label="Rechercher un produit"><button type="button" id="search-button">Rechercher</button></div>
-    <button type="button" id="zoom-out" aria-label="Réduire">−</button><output id="zoom-value">100 %</output><button type="button" id="zoom-in" aria-label="Agrandir">+</button>
-  </div>
-  <main><div class="aq-help"><span></span>Touchez une référence ou son prix pour ouvrir la fiche produit.</div><section id="catalogue-pages" class="aq-pages" aria-label="Catalogue REITANO"></section></main>
-  <a class="aq-cart-bar" href="reitano-commande.html"><span>Voir le panier REITANO</span><b><span data-cart-count>0</span> ›</b></a>
-  <div id="loading" class="aq-loading" role="status"><i></i><strong>Chargement du catalogue REITANO…</strong></div>
+  <main class="rt-shell">
+    <section class="rt-hero" aria-labelledby="rt-title">
+      <div class="rt-hero-copy">
+        <p class="rt-kicker">REITANO RUBINETTERIA · ITALIE</p>
+        <h1 id="rt-title">La robinetterie,<br>dans le détail.</h1>
+        <p>Découvrez les lignes Reitano. Comparez les modèles et les finitions, puis retrouvez le tarif sur la fiche du produit.</p>
+        <button type="button" class="rt-primary" id="series-button" aria-haspopup="dialog">Explorer les collections <span aria-hidden="true">↗</span></button>
+      </div>
+      <figure class="rt-hero-image"><img id="hero-photo" alt="Collection Round de Reitano" width="950" height="950" hidden><figcaption>Round · Reitano Rubinetteria</figcaption></figure>
+    </section>
+    <section class="rt-explore" id="catalogue-pages" aria-label="Explorer le catalogue">
+      <div class="rt-controls">
+        <form id="catalogue-search" class="rt-search" role="search">
+          <label for="product-search">Rechercher dans le catalogue</label><div><input id="product-search" type="search" placeholder="Nom, collection ou référence…" autocomplete="off"><button type="submit" class="rt-primary">Rechercher</button></div>
+        </form>
+        <div class="rt-page-tools">
+          <span class="rt-control-label">Page du catalogue</span>
+          <div class="rt-page-row"><button type="button" id="previous-page" aria-label="Page précédente">‹</button><input id="page-input" type="number" min="1" value="1" aria-label="Numéro de page"><span id="page-total">/ 195</span><button type="button" id="next-page" aria-label="Page suivante">›</button></div>
+          <button type="button" class="rt-index-link" id="collections-button">Toutes les collections</button><a id="open-source" class="rt-source" href="assets/pdf/REITANO-Robinetterie-2026.pdf/index.html" target="_blank" rel="noopener">Ouvrir le catalogue PDF ↗</a>
+        </div>
+      </div>
+      <div class="rt-results-bar"><div><p class="rt-kicker" id="results-label">Catalogue 2026</p><h2 id="results-title">Les collections</h2></div><p id="results-count" aria-live="polite"></p></div>
+      <div class="rt-grid" id="catalogue-grid"></div>
+      <button class="rt-secondary rt-more" id="more-results" type="button" hidden>Afficher plus de références</button>
+    </section>
+  </main>
 
-  <dialog id="product-dialog" class="aq-dialog" aria-labelledby="dialog-name">
-    <button type="button" class="aq-close" data-close="product-dialog" aria-label="Fermer">×</button>
-    <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/reitano.svg" alt="REITANO Rubinetterie" class="aq-logo rt-logo">
-    <p class="aq-kicker">Collection <span id="dialog-collection">REITANO 2026</span></p>
-    <h2 id="dialog-name">Produit REITANO</h2><p class="aq-ref">Référence : <strong id="dialog-ref"></strong></p>
-    <label class="aq-field">Finition<select id="variant-select"></select></label>
-    <div class="aq-price"><span id="dialog-price-label">Prix public TTC</span><strong id="dialog-price">—</strong></div>
-    <p id="dialog-message" class="aq-message" hidden></p>
-    <div class="aq-actions"><button id="dealer-open" class="aq-primary" type="button">Trouver votre magasin revendeur</button><button id="add-to-cart" class="aq-primary" type="button" hidden>Ajouter au panier</button><button class="aq-secondary" data-close="product-dialog" type="button">Fermer</button></div>
+  <dialog id="product-dialog" class="rt-dialog rt-product-dialog" aria-labelledby="dialog-name">
+    <button type="button" class="rt-close" data-close="product-dialog" aria-label="Fermer">×</button>
+    <div class="rt-product-detail">
+      <figure class="rt-product-photo"><img id="dialog-photo" alt="" hidden><span id="dialog-photo-empty">Photo article non disponible</span><figcaption id="dialog-photo-caption" hidden></figcaption></figure>
+      <section>
+        <p class="rt-kicker">REITANO · <span id="dialog-collection">Catalogue 2026</span></p>
+        <h2 id="dialog-name">Produit REITANO</h2>
+        <p class="rt-reference">Référence <strong id="dialog-ref"></strong></p>
+        <label class="aq-field">Finition<select id="variant-select"></select></label>
+        <div class="rt-price-summary"><span id="dialog-price-label">Prix public TTC</span><strong id="dialog-price">—</strong></div>
+        <p id="dialog-message" class="rt-message" hidden></p>
+        <div class="rt-actions"><button id="dealer-open" class="rt-primary" type="button">Trouver un revendeur</button><button id="add-to-cart" class="rt-primary" type="button" hidden>Ajouter au panier</button><a class="rt-secondary" id="quote-open" hidden>Demander un devis</a><a id="dialog-pdf" class="rt-source" target="_blank" rel="noopener">Voir dans le PDF ↗</a></div>
+        <p class="rt-note" id="cart-notice" role="status"></p>
+      </section>
+    </div>
   </dialog>
 
-  <dialog id="series-dialog" class="aq-dialog aq-series-dialog" aria-labelledby="series-title">
-    <button type="button" class="aq-close" data-close="series-dialog" aria-label="Fermer">×</button>
-    <p class="aq-kicker">Index visuel REITANO</p><h2 id="series-title">Choisir une collection</h2>
-    <p class="aq-series-intro">Sélectionnez une collection pour accéder directement à sa présentation.</p>
-    <div id="series-grid" class="aq-series-grid"></div>
+  <dialog id="series-dialog" class="rt-dialog rt-series-dialog" aria-labelledby="series-title">
+    <button type="button" class="rt-close" data-close="series-dialog" aria-label="Fermer">×</button>
+    <p class="rt-kicker">Index Reitano</p><h2 id="series-title">Choisir une collection</h2>
+    <p class="rt-note">Photos de collection du fabricant. La page s’ouvre sur les références associées.</p>
+    <label class="aq-field">Filtrer les collections<input type="search" id="series-search" placeholder="Ex. Round"></label>
+    <div id="series-grid" class="rt-grid rt-series-grid"></div>
   </dialog>
 
-  <dialog id="dealer-dialog" class="aq-dialog aq-dealer" aria-labelledby="dealer-title">
-    <button type="button" class="aq-close" data-close="dealer-dialog" aria-label="Fermer">×</button><p class="aq-kicker">LE ROY FACTORY</p><h2 id="dealer-title">Trouver votre magasin revendeur</h2>
+  <dialog id="dealer-dialog" class="rt-dialog rt-dealer" aria-labelledby="dealer-title">
+    <button type="button" class="rt-close" data-close="dealer-dialog" aria-label="Fermer">×</button><p class="rt-kicker">LE ROY FACTORY</p><h2 id="dealer-title">Trouver votre magasin revendeur</h2>
     <p id="dealer-product" class="aq-selected-product"></p>
-    <form id="dealer-form"><div class="aq-form-grid"><label class="aq-field">Nom<input name="nom" required autocomplete="family-name"></label><label class="aq-field">Prénom<input name="prenom" required autocomplete="given-name"></label><label class="aq-field aq-location">Ville ou code postal<input id="location-input" name="localisation" required autocomplete="off"><input type="hidden" name="ville"><input type="hidden" name="codePostal"><div id="location-results" class="aq-suggestions" hidden></div></label><label class="aq-field">Téléphone<input name="telephone" required inputmode="tel" autocomplete="tel"></label><label class="aq-field aq-wide">E-mail<input name="email" required type="email" autocomplete="email"></label></div><input name="societe_web" tabindex="-1" autocomplete="off" class="aq-honeypot"><p id="dealer-status" class="aq-message" hidden></p><div class="aq-actions"><button class="aq-primary" type="submit">Envoyer ma demande</button><button class="aq-secondary" data-close="dealer-dialog" type="button">Annuler</button></div></form>
+    <form id="dealer-form"><div class="aq-form-grid"><label class="aq-field">Nom<input name="nom" required autocomplete="family-name"></label><label class="aq-field">Prénom<input name="prenom" required autocomplete="given-name"></label><label class="aq-field aq-location">Ville ou code postal<input id="location-input" name="localisation" required autocomplete="off"><input type="hidden" name="ville"><input type="hidden" name="codePostal"><div id="location-results" class="aq-suggestions" hidden></div></label><label class="aq-field">Téléphone<input name="telephone" required inputmode="tel" autocomplete="tel"></label><label class="aq-field aq-wide">E-mail<input name="email" required type="email" autocomplete="email"></label></div><input name="societe_web" tabindex="-1" autocomplete="off" class="aq-honeypot"><p id="dealer-status" class="aq-message" hidden></p><div class="aq-actions"><button class="rt-primary" type="submit">Envoyer ma demande</button><button class="aq-secondary" data-close="dealer-dialog" type="button">Annuler</button></div></form>
   </dialog>
 
-  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="assets/js/pro-session-bridge.js?v=20260914-reitano1"></script>
-  <script src="assets/js/pdf-reader-runtime.js"></script>
-  <script src="assets/js/reitano-interactive.js?v=20260915-1&storage=20261018"></script>
+  <script src="assets/js/reitano-interactive.js?v=20261216-studio1"></script>
 </body>
 </html>
