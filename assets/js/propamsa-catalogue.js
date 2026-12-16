@@ -6,33 +6,25 @@ const DATA=new URL('../data/propamsa-catalogue-2026.json?v=4',import.meta.url);
 const META=new URL('../data/propamsa-logistique.json?v=2',import.meta.url);
 const titles={'colles':'Colles','joints-ciment':'Joints','joints-epoxy':'Joints époxy','primaires':'Primaires','nattes':'Nattes et armatures','ragreages':'Ragréages','ciments':'Ciments'};
 const esc=s=>String(s??'').replace(/[<>"'&]/g,x=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[x]));
-const safeUrl=u=>typeof u==='string'&&(
- /^assets\/pdf\/molins\/[a-z0-9._-]+\.pdf$/i.test(u)||
- /^https:\/\/(?:www\.molins\.es|cdn-mol-web-pro-fccrfzgbedcxa3fn\.a02\.azurefd\.net|d7rh5s3nxmpy4\.cloudfront\.net)\//i.test(u)||
- /^https:\/\/print\.saleslayer\.com\/WkxIU3VFYS81eTg9\/(?:products\/[0-9A-Za-z_-]+\/(?:fr|es)|t%3APR\/i%3A[0-9]+\/l%3A(?:fr|es))(?:\?.*)?$/i.test(u)||
- /^https:\/\/slyr\.s3\.eu-west-1\.amazonaws\.com\/PDF\/CMP5489\/PDF\/[a-zA-Z0-9._/-]+\.pdf$/i.test(u));
+const USE=new URL('../data/propamsa-usage-2026.json?v=1',import.meta.url);
 const sctx=()=>window.LRF_PRO_SESSION?.read?.()||window.LRF_PRO_CONTEXT||null;
 const loadJSON=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Indisponible');return r.json();});
 let pub;
-const load=()=>pub??=Promise.all([loadJSON(DATA).then(checkCatalogue),loadJSON(META).catch(()=>({}))]).catch(e=>{pub=null;throw e;});
+const load=()=>pub??=Promise.all([loadJSON(DATA).then(checkCatalogue),loadJSON(META).catch(()=>({})),loadJSON(USE).catch(()=>({}))]).catch(e=>{pub=null;throw e;});
 const titleGrade=x=>x.grade?`<b class="prop-grade" data-grade="${esc(x.grade)}" title="${esc(x.gradeFull||x.grade)}">${esc(x.grade)}</b>`:x.fallback?`<small class="prop-full-grade">${esc(x.fallback)}</small>`:'';
 const pic=(x,detail=false)=>`<img src="${esc(x.photo)}" alt="Visuel fabricant : ${esc(x.title)}" width="${detail?440:225}" height="${detail?290:160}" loading="${detail?'eager':'lazy'}" decoding="async">`;
 const clickDownload=(url,name)=>{const a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';document.body.append(a);a.click();a.remove();};
-async function pdfObject(url){
- if(!safeUrl(url))throw Error('Document indisponible.');
- const r=await fetch(url,{credentials:'omit'});
- if(!r.ok||!safeUrl(r.url))throw Error('Document indisponible.');
- const blob=await r.blob();if(!blob.size||blob.size>25*1024*1024||await blob.slice(0,5).text()!=='%PDF-')throw Error('Document indisponible.');
- return URL.createObjectURL(new Blob([blob],{type:'application/pdf'}));
-}
-async function downloadSheet(url,ref){
- const src=new URL(url,location.href);
- if(src.origin===location.origin){clickDownload(src.href,'Fiche-technique-Molins-'+ref+'.pdf');return;}
- const obj=await pdfObject(src.href);clickDownload(obj,'Fiche-technique-Molins-'+ref+'.pdf');setTimeout(()=>URL.revokeObjectURL(obj),3000);
+const makeup={colles:'Format maximal de carreau','joints-ciment':'Largeur de joint','joints-epoxy':'Largeur de joint',ragreages:'Épaisseur de pose'};
+const unconfirmed='À confirmer pour cette référence';
+function application(x, rows) {
+ const values=Array.isArray(rows)?rows:[];
+ const bullets=[['Intérieur / extérieur',values[0]||unconfirmed],['Supports',values[1]||unconfirmed]];
+ if(makeup[x.fam])bullets.push([makeup[x.fam],values[2]||unconfirmed]);
+ return `<section class="prop-application" aria-labelledby="prop-application-title"><h4 id="prop-application-title">À savoir avant la pose</h4><dl>${bullets.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
 }
 export async function renderPropamsa(host){
  if(host.dataset.propMounted)return;host.dataset.propMounted='loading';host.classList.add('propamsa-panel','prop-order-v4');host.innerHTML='<p role="status">Chargement des produits Propamsa…</p>';
- let pack,meta;try{[pack,meta]=await load();}catch{host.dataset.propMounted='';host.innerHTML='<p>Le catalogue ne se charge pas. <a href="propamsa-catalogue-interactif.html">Ouvrir en pleine page</a>.</p>';return;}
+ let pack,meta,usage;try{[pack,meta,usage]=await load();}catch{host.dataset.propMounted='';host.innerHTML='<p>Le catalogue ne se charge pas. <a href="propamsa-catalogue-interactif.html">Ouvrir en pleine page</a>.</p>';return;}
  if(!host.isConnected)return;host.dataset.propMounted='true';
  const byRef=new Map(pack.items.map(x=>[x.ref,x])), data=ref=>meta?.skus?.[ref]||{};
  let basket={};try{basket=restoreBasket(pack.items,JSON.parse(localStorage.getItem(STORE)||'{}'));}catch{}
@@ -55,10 +47,9 @@ export async function renderPropamsa(host){
  function lines(){return Object.entries(basket).map(([ref,n])=>lineFor(byRef.get(ref),n,data(ref),prices.get(ref)));}
  function summary(specs,compact=false){
   const {price,palette,orderNetKg,mode,unitsPerOrder}=specs;
-  const pal=palette&&Number.isInteger(palette.salesUnits)?`<small>Palette : ${palette.salesUnits} ${esc(palette.unitLabel||'unités')}${palette.netKg?' · '+esc(kg(palette.netKg))+' net':''}</small>`:'';
   const unitLine=price?`<strong class="prop-price">${euro(price.unitCents)} ${price.perPack>1?'env. / '+esc(price.unit):'net / '+esc(price.unit)}</strong>${price.perPack>1?`<small>${euro(price.cents)} net le carton · ${price.perPack} unités</small>`:''}`:'';
   const packLine=`<small>Commande : ${esc(mode)}${unitsPerOrder&&mode!=='rouleau'&&mode!=='conditionnement'?' de '+unitsPerOrder+' '+esc(mode==='palette'&&palette?.unitLabel||'unité(s)'):''}${orderNetKg?' · '+esc(kg(orderNetKg))+' net':compact?'':' · Poids à confirmer'}</small>`;
-  return `<div class="prop-conditions">${unitLine}${specs.unitKg&&!compact?`<small>Poids net unitaire : ${esc(kg(specs.unitKg))}</small>`:''}${packLine}${pal|| (mode==='palette'?'<small>Nombre d’unités par palette à confirmer.</small>':'')}</div>`;
+  return `<div class="prop-conditions">${unitLine}${specs.unitKg&&!compact?`<small>Poids net unitaire : ${esc(kg(specs.unitKg))}</small>`:''}${packLine}${mode==='palette'&&!Number.isInteger(palette?.salesUnits)?'<small>Nombre d’unités par palette à confirmer.</small>':''}</div>`;
  }
  function rows(){return searchCatalogue(pack.items,q.value,sel.value).sort((a,b)=>{
    if(prices.size&&sort.value!=='default'){
@@ -74,7 +65,7 @@ export async function renderPropamsa(host){
   list.innerHTML=matches.slice(0,limit).map(x=>`<article class="prop-card${x.photo?'':' prop-card-no-photo'}">${x.photo?`<button type="button" class="prop-media" data-prop-open="${esc(x.ref)}" aria-label="Voir la fiche ${esc(x.ref)}">${pic(x)}</button>`:''}<div class="prop-card-copy"><small>${esc(x.ref)} · ${esc(titles[x.fam]||pack.families[x.fam])}</small><h3>${esc(x.title)}</h3>${titleGrade(x)}${summary(spec(x),true)}<div class="prop-actions"><button type="button" data-prop-open="${esc(x.ref)}" aria-label="Ouvrir la fiche ${esc(x.ref)}">Voir la fiche</button></div></div></article>`).join('');
   const n=String(q.value||'').trim().toLowerCase();
   const drain=(sel.value==='nattes'&&!n)||(/drain|natte/.test(n)&&(!sel.value||sel.value==='nattes'));
-  if(drain)list.insertAdjacentHTML('beforeend','<article class="prop-card prop-card-no-photo"><div class="prop-card-copy"><small>Documentation fabricant</small><h3>DRAIN TEC PLUS</h3><p>Natte drainante avec géotextile, pour protection et drainage des parties enterrées. Référence et prix France sur demande.</p><div class="prop-actions"><a href="https://d7rh5s3nxmpy4.cloudfront.net/CMP5489/files/1064_FT-DRAIN_TEC_PLUS_EN.pdf" target="_blank" rel="noopener">Ouvrir la fiche technique (EN)</a></div></div></article>');
+  if(drain)list.insertAdjacentHTML('beforeend','<article class="prop-card prop-card-no-photo"><div class="prop-card-copy"><small>Documentation fabricant</small><h3>DRAIN TEC PLUS</h3><p>Natte drainante avec géotextile, pour protection et drainage des parties enterrées. Référence et prix France sur demande.</p><div class="prop-actions"><details><summary>Voir les informations de pose</summary><p>Drainage et protection des parties enterrées. Natte avec géotextile. Pas de prix ni de référence France confirmés.</p></details></div></div></article>');
   $('[data-prop-status]').textContent=matches.length?`${matches.length} référence${matches.length===1?'':'s'}`:drain?'Natte sur demande.':'Aucun produit trouvé dans cette gamme.';
   more.hidden=matches.length<=limit;
  }
@@ -88,11 +79,11 @@ export async function renderPropamsa(host){
  }
  function openSpec(x,preserve=false){
   const old=preserve?$('[data-prop-detail-qty]')?.value:null;
-  const row=spec(x), m=data(x.ref), doc=safeUrl(m.tech)?m.tech:'', page=safeUrl(m.productPage||x.link)?(m.productPage||x.link):'', sheet=safeUrl(x.sheet)?x.sheet:'';
-  $('[data-prop-detail]').innerHTML=`<div class="prop-detail-grid">${x.photo?`<figure>${pic(x,true)}<figcaption>${esc(x.photoNote||'Photo fabricant, conditionnement ou coloris selon référence.')}</figcaption></figure>`:''}<div><p class="prop-eyebrow">${esc(titles[x.fam]||pack.families[x.fam])}</p><h3 id="prop-detail-title">${esc(x.title)}</h3>${titleGrade(x)}${x.gradeFull?`<small class="prop-full-grade">Classe fabricant : ${esc(x.gradeFull)}</small>`:''}<p><strong>Référence ${esc(x.ref)}</strong></p>${x.descript?`<p>${esc(x.descript)}</p>`:''}${summary(row)}
-  <div class="prop-links">${doc?`<a href="${esc(doc)}" target="_blank" rel="noopener" data-prop-view="${esc(x.ref)}">Ouvrir la fiche technique${m.techLanguage==="es"?" (ES)":""}</a><button type="button" data-prop-download="${esc(x.ref)}">Télécharger la fiche technique</button>`:page?`<a href="${esc(page)}" target="_blank" rel="noopener">Page officielle Molins</a>`:sheet?`<a href="${esc(sheet)}" target="_blank" rel="noopener">Page du catalogue Molins</a>`:''}</div>${doc?'':'<small>Fiche technique PDF à confirmer.</small>'}
+  const row=spec(x);
+  const photo=x.photo?`<figure class="prop-detail-photo">${pic(x,true)}<figcaption>${esc(x.photoNote||'Photo fabricant, conditionnement ou coloris selon référence.')}</figcaption></figure>`:'';
+  $('[data-prop-detail]').innerHTML=`<div class="prop-detail-grid prop-product-info"><div class="prop-detail-intro"><p class="prop-eyebrow">${esc(titles[x.fam]||pack.families[x.fam])} · Réf. ${esc(x.ref)}</p><h3 id="prop-detail-title">${esc(x.title)}</h3>${titleGrade(x)}${x.gradeFull?`<small class="prop-full-grade">Classe fabricant : ${esc(x.gradeFull)}</small>`:''}</div>${application(x,usage[x.ref])}${photo}<div class="prop-detail-order">${x.photo?'':'<p class="prop-unconfirmed-photo">Visuel fabricant non confirmé pour cette référence.</p>'}${x.descript?`<p>${esc(x.descript)}</p>`:''}${summary(row)}
   <div class="prop-actions"><label>Quantité en ${esc(plural(row.mode,2))}<input type="number" min="1" max="9999" step="1" value="${isCount(Number(old))?Number(old):1}" data-prop-detail-qty aria-label="Quantité à ajouter"></label><button type="button" class="prop-primary" data-prop-add="${esc(x.ref)}">Ajouter au panier</button></div><p data-prop-detail-status role="status"></p></div></div>`;
-  openRef=x.ref;if(!detail.open)detail.showModal();
+  openRef=x.ref;if(!detail.open){detail.showModal();detail.scrollTop=0;}
  }
  async function refreshPrices(){
   const mine=++seq;controller?.abort();prices.clear();$('[data-prop-sort-wrap]').hidden=true;
@@ -130,9 +121,7 @@ export async function renderPropamsa(host){
   const o=e.target.closest('[data-prop-open]');if(o&&byRef.has(o.dataset.propOpen)){openSpec(byRef.get(o.dataset.propOpen));return;}
   const a=e.target.closest('[data-prop-add]');if(a){const ref=a.dataset.propAdd,n=Number($('[data-prop-detail-qty]').value);if(!isCount(n)){$('[data-prop-detail-qty]').reportValidity();return;}basket[ref]=Math.min(9999,(basket[ref]||0)+n);syncBasket();$('[data-prop-detail-status]').textContent='Ajouté au panier.';return;}
   const b=e.target.closest('[data-prop-remove]');if(b){delete basket[b.dataset.propRemove];syncBasket();return;}
-  const view=e.target.closest('[data-prop-view]');
-  if(view){const m=data(view.dataset.propView);if(m.directTech){const out=window.open('about:blank','_blank');if(out){e.preventDefault();out.opener=null;try{const u=await pdfObject(m.directTech);out.location.replace(u);setTimeout(()=>URL.revokeObjectURL(u),120000);}catch{out.location.replace(m.tech);}}}return;}
-  const f=e.target.closest('[data-prop-download]');if(f){const ref=f.dataset.propDownload,url=data(ref).directTech||data(ref).tech;f.disabled=true;try{await downloadSheet(url,ref);}catch{$('[data-prop-detail-status]').textContent='Utilise « Ouvrir la fiche technique », puis le bouton de téléchargement du lecteur PDF.';}finally{f.disabled=false;}}
+
  });
  window.addEventListener('lrf-pro-session-changed',function handler(){if(host.isConnected)refreshPrices();else{controller?.abort();window.removeEventListener('lrf-pro-session-changed',handler);}});
  render(true);syncBasket();refreshPrices();

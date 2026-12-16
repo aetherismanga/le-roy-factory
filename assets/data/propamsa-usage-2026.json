@@ -1,0 +1,542 @@
+{
+  "P0020": [
+    "Intérieur : sols et murs.",
+    "Mortier de ciment. Carreaux d’absorption supérieure à 3 %.",
+    "Jusqu’à 30 × 30 ; aucun côté au-delà de 30."
+  ],
+  "P0061": [
+    "Intérieur : sols et murs.",
+    "Mortier de ciment. Carreaux d’absorption supérieure à 3 %.",
+    "Jusqu’à 30 × 30 ; aucun côté au-delà de 30."
+  ],
+  "P0001": [
+    "Revêtements intérieurs.",
+    "Enduit de plâtre traditionnel ou panneaux de plâtre préfabriqués. Carreaux d’absorption supérieure à 3 %.",
+    "Maximum non indiqué par le fabricant."
+  ],
+  "P0130": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Support cimentaire. Pour le plâtre, choisir VAT Spécial plâtre. Carreaux d’absorption supérieure à 3 %.",
+    "Maximum non indiqué par le fabricant."
+  ],
+  "P0131": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Support cimentaire. Pour le plâtre, choisir VAT Spécial plâtre. Carreaux d’absorption supérieure à 3 %.",
+    "Maximum non indiqué par le fabricant."
+  ],
+  "P0101": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Mortier de ciment ou plaques de plâtre, selon la zone.",
+    "Sur plaque de plâtre : en dessous du format 30 × 30. Maximum général non indiqué."
+  ],
+  "P0103": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Mortier de ciment ou plaques de plâtre, selon la zone.",
+    "Sur plaque de plâtre : en dessous du format 30 × 30. Maximum général non indiqué."
+  ],
+  "P0339": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone.",
+    "Exemples dans les limites fabricant : 40 × 40 en intérieur ; 30 × 30 au sol extérieur. Limites fondées sur la surface, pas sur un côté."
+  ],
+  "P1171": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone. Ancien sol en grès ou plancher chauffant selon les conditions de pose.",
+    "Ex. 30 × 90 selon le support. Sur plaque de plâtre : en dessous du format 60 × 60."
+  ],
+  "P1172": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone. Ancien sol en grès ou plancher chauffant selon les conditions de pose.",
+    "Ex. 30 × 90 selon le support. Sur plaque de plâtre : en dessous du format 60 × 60."
+  ],
+  "P1248": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone. Ancien sol en grès ou plancher chauffant selon les conditions de pose.",
+    "Ex. 30 × 90 selon le support. Sur plaque de plâtre : en dessous du format 60 × 60."
+  ],
+  "P0390": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Mortier de ciment ou plâtre traditionnel pour les usages prévus. Carreaux d’absorption supérieure à 3 %.",
+    "Maximum non indiqué par le fabricant."
+  ],
+  "P1180": [
+    "Intérieur et extérieur : sols et murs.",
+    "Mortier de ciment et béton. Pour la céramique, plâtre et plaques de plâtre selon les conditions du fabricant.",
+    "Pas de maximum général indiqué. En façade, vérifier le format, le poids et la fixation mécanique."
+  ],
+  "P1183": [
+    "Intérieur et extérieur : sols et murs.",
+    "Mortier de ciment et béton. Pour la céramique, plâtre et plaques de plâtre selon les conditions du fabricant.",
+    "Pas de maximum général indiqué. En façade, vérifier le format, le poids et la fixation mécanique."
+  ],
+  "P0120": [
+    "Intérieur et extérieur : sols et murs.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone.",
+    "Sur plaque de plâtre : en dessous du format 90 × 90. En façade, vérifier le format, le poids et la fixation mécanique."
+  ],
+  "P0121": [
+    "Intérieur et extérieur : sols et murs.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone.",
+    "Sur plaque de plâtre : en dessous du format 90 × 90. En façade, vérifier le format, le poids et la fixation mécanique."
+  ],
+  "P1179": [
+    "Intérieur et extérieur : sols et murs.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone.",
+    "Grands formats et façades : limite selon la pose, le poids et la fixation. Pas de maximum unique."
+  ],
+  "P1545": [
+    "Intérieur et extérieur : sols et murs.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone.",
+    "Grands formats et façades : limite selon la pose, le poids et la fixation. Pas de maximum unique."
+  ],
+  "P1573": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone.",
+    "Ex. 30 × 90 au sol intérieur non chauffant ; le fabricant indique aussi une limite de surface. Sur sol chauffant : jusqu’au format 30 × 30, côté le plus long limité à 30."
+  ],
+  "P1579": [
+    "Intérieur : sols et murs. Extérieur : sols uniquement.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone.",
+    "Ex. 30 × 90 au sol intérieur non chauffant ; le fabricant indique aussi une limite de surface. Sur sol chauffant : jusqu’au format 30 × 30, côté le plus long limité à 30."
+  ],
+  "P1574": [
+    "Intérieur et extérieur : sols et murs.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone.",
+    "Sol intérieur non chauffant : 120 × 120 en consistance normale, 100 × 100 en fluide. Sol chauffant : côté le plus long limité à 90. Extérieur : côté le plus long limité à 60, et conditions spécifiques en façade."
+  ],
+  "P1576": [
+    "Intérieur et extérieur : sols et murs.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone.",
+    "Sol intérieur non chauffant : 120 × 120 en consistance normale, 100 × 100 en fluide. Sol chauffant : côté le plus long limité à 90. Extérieur : côté le plus long limité à 60, et conditions spécifiques en façade."
+  ],
+  "P1575": [
+    "Intérieur et extérieur : sols et murs.",
+    "Mortier de ciment, béton et plaques de plâtre selon la zone. Certains supports déformables (imperméabilisant flexible), selon la pose.",
+    "Grandes plaques admises sur murs intérieurs ou sols extérieurs selon le système. Pas de maximum unique ; vérifier les conditions de fixation."
+  ],
+  "P1074": [
+    "Intérieur et extérieur : sols et murs.",
+    "Supports absorbants ou non, y compris déformables. Adapté aux bassins en polyester selon la fiche fabricant.",
+    "Maximum non indiqué par le fabricant."
+  ],
+  "P0355": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P0357": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P0359": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P0360": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P0361": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P0363": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P0699": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P0929": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P1219": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P1264": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P1265": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P1266": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P1724": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P1725": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 4 mm."
+  ],
+  "P0364": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P0371": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P0373": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P0376": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P0377": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P0379": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P0380": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P0382": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P0384": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P0386": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P1270": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P1271": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P1272": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P1273": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P1726": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P1727": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P1728": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques.",
+    "Joint de 1 à 15 mm."
+  ],
+  "P1690": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1691": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1692": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1693": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1694": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1695": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1696": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1697": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1698": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1699": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1700": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1701": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1702": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1703": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1704": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1705": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1706": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1707": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1708": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1709": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1710": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1711": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1712": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1713": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1714": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1715": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1716": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1718": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1719": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1733": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Entre pièces céramiques ; tester le nettoyage sur céramique microporeuse.",
+    "Joint jusqu’à 8 mm."
+  ],
+  "P1051": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Pièces céramiques sur supports non déformables. Tester sur céramique microporeuse.",
+    "Joint jusqu’à 20 mm."
+  ],
+  "P1052": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Pièces céramiques sur supports non déformables. Tester sur céramique microporeuse.",
+    "Joint jusqu’à 20 mm."
+  ],
+  "P1053": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Pièces céramiques sur supports non déformables. Tester sur céramique microporeuse.",
+    "Joint jusqu’à 20 mm."
+  ],
+  "P1058": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Pièces céramiques sur supports non déformables. Tester sur céramique microporeuse.",
+    "Joint jusqu’à 20 mm."
+  ],
+  "P1059": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Pièces céramiques sur supports non déformables. Tester sur céramique microporeuse.",
+    "Joint jusqu’à 20 mm."
+  ],
+  "P1060": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Pièces céramiques sur supports non déformables. Tester sur céramique microporeuse.",
+    "Joint jusqu’à 20 mm."
+  ],
+  "P1459": [
+    "Jointoiement de carreaux céramiques : sols et murs, en intérieur et extérieur.",
+    "Pièces céramiques sur supports non déformables. Tester sur céramique microporeuse.",
+    "Joint jusqu’à 20 mm."
+  ],
+  "P1568": [
+    "Intérieur et extérieur.",
+    "Béton, mortier de ciment et plâtre.",
+    ""
+  ],
+  "P1569": [
+    "Intérieur et extérieur.",
+    "Béton, mortier de ciment et plâtre.",
+    ""
+  ],
+  "P1610": [
+    "Intérieur et extérieur : sols et murs.",
+    "Béton, mortier de ciment, plâtre, anhydrite, bois, métal, chaux, ancien carrelage ou grès, selon préparation.",
+    ""
+  ],
+  "P1611": [
+    "Intérieur et extérieur : sols et murs.",
+    "Béton, mortier de ciment, plâtre, anhydrite, bois, métal, chaux, ancien carrelage ou grès, selon préparation.",
+    ""
+  ],
+  "P0266": [
+    "Sols intérieurs et extérieurs.",
+    "Sols en béton ou en mortier de ciment.",
+    "2 à 10 mm"
+  ],
+  "P8053": [
+    "Sols intérieurs et extérieurs.",
+    "Sols en béton ou en mortier de ciment.",
+    "3 à 15 mm"
+  ],
+  "P8054": [
+    "Sols intérieurs et extérieurs.",
+    "Sols en béton ou en mortier de ciment.",
+    "8 à 30 mm"
+  ],
+  "P1188": [
+    "Sols intérieurs et extérieurs.",
+    "Sols en béton ou en mortier de ciment.",
+    "10 à 100 mm"
+  ],
+  "P0235": [
+    "Usage en maçonnerie générale.",
+    "Murs maçonnés, enduits et sols en terrazzo selon préparation. Non adapté à la projection machine.",
+    ""
+  ],
+  "P0236": [
+    "Usage en maçonnerie générale.",
+    "Murs maçonnés, enduits et sols en terrazzo selon préparation. Non adapté à la projection machine.",
+    ""
+  ],
+  "P1111": [
+    "Sols intérieurs et extérieurs.",
+    "Sols en béton ou en mortier de ciment.",
+    ""
+  ],
+  "P1078": [
+    "Sols intérieurs et extérieurs.",
+    "Sols en béton ou en mortier de ciment.",
+    ""
+  ],
+  "P1260": [
+    "Sols intérieurs et extérieurs.",
+    "Sols en béton ou en mortier de ciment.",
+    ""
+  ],
+  "P9087": [
+    "Sols intérieurs et extérieurs.",
+    "Sols en béton ou en mortier de ciment.",
+    ""
+  ],
+  "P9088": [
+    "Sols intérieurs et extérieurs.",
+    "Sols en béton ou en mortier de ciment.",
+    ""
+  ],
+  "C0513": [
+    "Extérieur : renforcement de façades.",
+    "Mortiers monocouches, enduits de mortier et de chaux selon la pose.",
+    ""
+  ]
+}

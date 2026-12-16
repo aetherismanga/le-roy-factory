@@ -76,3 +76,13 @@
 .prop-order-print{display:none}
 @media(max-width:720px){.prop-order-v4 .prop-order-toolbar{grid-template-columns:1fr 1fr}.prop-order-v4 .prop-order-toolbar>label:first-child{grid-column:1/-1}.prop-order-v4 .prop-order-toolbar>button{width:max-content}.prop-order-v4 .prop-order-toolbar [data-prop-sort-wrap]:not([hidden])~button{grid-column:1/-1}}
 @media print{body.prop-print-active>*:not(.prop-order-print){display:none!important}body.prop-print-active>.prop-order-print{display:block!important;color:#111;background:#fff;margin:12mm}body.prop-print-active>.prop-order-print pre{white-space:pre-wrap;overflow-wrap:anywhere;font:11pt/1.5 system-ui,sans-serif}}
+/* Fiche de pose : les infos utiles restent visibles avant le visuel sur mobile. */
+.prop-detail-grid.prop-product-info{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"intro photo" "usage photo" "order order";gap:.75rem 1rem}
+.prop-detail-intro{grid-area:intro}.prop-application{grid-area:usage}.prop-detail-photo{grid-area:photo}.prop-detail-order{grid-area:order}
+.prop-detail-intro .prop-eyebrow,.prop-detail-order>p{margin:.25rem 0 .45rem}
+.prop-application{border:1px solid #c9d8cd;border-radius:12px;background:#f0f6f1;padding:.8rem .9rem;color:#203a2b}
+.prop-application h4{margin:0 0 .5rem;font-size:1.04rem}
+.prop-application dl,.prop-application dd{margin:0}.prop-application dl>div+div{margin-top:.48rem;padding-top:.45rem;border-top:1px solid #d5e0d7}
+.prop-application dt{font-weight:800}.prop-application dd{font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
+.prop-unconfirmed-photo{font-size:.85rem;color:#465b4f}
+@media(max-width:620px){.prop-detail-grid.prop-product-info{grid-template-columns:minmax(0,1fr);grid-template-areas:"intro" "usage" "photo" "order"}.prop-detail-grid .prop-detail-photo img{height:142px}.prop-application{padding:.68rem .75rem}.prop-detail-grid .prop-detail-intro h3{line-height:1.2}}
