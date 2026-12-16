@@ -3,23 +3,35 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {PDFDocument,PDFName,decodePDFRawStream}=require('pdf-lib');
 const core=require('../configurator-projects-core');
 const document=require('../configurator-projects-document.cjs');
+const adviser=require('../randal-adviser.cjs');
 function harness(){
  const documents=new Map(),messages=[];let failSend=false,pending=Promise.resolve();
- const snapshot=k=>({exists:documents.has(k),data:()=>documents.get(k)&&structuredClone(documents.get(k))});
+ const snapshot=k=>({id:k.split('/').pop(),exists:documents.has(k),data:()=>documents.get(k)&&structuredClone(documents.get(k))});
  const ref=k=>({key:k,get:async()=>snapshot(k),set:async v=>documents.set(k,structuredClone(v)),delete:async()=>documents.delete(k),update:async v=>{const next={...documents.get(k)};for(const [key,value]of Object.entries(v))if(value==='DELETE_FIELD')delete next[key];else next[key]=value;documents.set(k,next);}});
  const db={
   collection:name=>({
    doc:id=>ref(name+'/'+id),
-   where:(field,op,value)=>({limit:()=>({get:async()=>({docs:[...documents].filter(([k,v])=>k.startsWith(name+'/')&&v[field]===value).map(([,v])=>({data:()=>structuredClone(v)}))})})})
+   where:(field,op,value)=>({limit:n=>({get:async()=>({docs:[...documents].filter(([k,v])=>k.startsWith(name+'/')&&v[field]===value).slice(0,n).map(([k])=>snapshot(k))})})})
   }),
   runTransaction:callback=>{
-   const run=pending.then(()=>callback({get:r=>r.get(),set:(r,v)=>documents.set(r.key,structuredClone(v)),delete:r=>documents.delete(r.key)}));
+   const run=pending.then(async()=>{const writes=[];
+    const result=await callback({get:r=>r.get(),set:(r,v)=>writes.push(()=>documents.set(r.key,structuredClone(v))),
+      create:(r,v)=>{if(documents.has(r.key))throw Error('Already exists');writes.push(()=>documents.set(r.key,structuredClone(v)));},
+      delete:r=>writes.push(()=>documents.delete(r.key))});
+    for(const commit of writes)commit();return result;
+   });
    pending=run.catch(()=>{});return run;
   }
  };
  const firestore=()=>db;firestore.FieldValue={delete:()=> 'DELETE_FIELD'};firestore.Timestamp={fromMillis:ms=>ms};
  const app={exports:{}};
- const reqModule=name=>name==='firebase-functions/v2/https'?{onRequest:(options,handler)=>handler}:name==='firebase-admin'?{firestore}:name==='nodemailer'?{createTransport:()=>({sendMail:async message=>{if(failSend)throw Object.assign(Error('SMTP refused'),{code:failSend===true?'EAUTH':failSend});messages.push(message);return {accepted:['receiver'],messageId:'test-message-'+messages.length};}})}:name==='./pro-session'?{clientFromSessionToken:async token=>token==='valid-a'||token==='valid-b'?{client:{id:token,societe:'Magasin '+token,codeClient:token==='valid-a'?'LRF-00003':'LRF-00004',partenaires:['Randal'],email:'client@example.com'}}:null}:name==='./auth'?{getAgentFromRequest:async()=>null}:name==='./configurator-projects-core'?core:name==='./configurator-projects-document.cjs'?document:require(name);
+ const fakeAgent=token=>{
+  const [name,mode]=token.split('.');
+  if(!['jerome','coryne','external'].includes(name)||mode==='expired')return null;
+  const uid='uid-'+name,email=name+'@leroyfactory.fr';
+  return {uid,email,token:{uid,email,lrfAgentUid:mode==='mismatch'?'other-uid':uid,email_verified:mode!=='unverified'}};
+ };
+ const reqModule=name=>name==='firebase-functions/v2/https'?{onRequest:(options,handler)=>handler}:name==='firebase-admin'?{firestore}:name==='nodemailer'?{createTransport:()=>({sendMail:async message=>{if(failSend)throw Object.assign(Error('SMTP refused'),{code:failSend===true?'EAUTH':failSend});messages.push(message);return {accepted:['receiver'],messageId:'test-message-'+messages.length};}})}:name==='./pro-session'?{clientFromSessionToken:async token=>token==='valid-a'||token==='valid-b'?{client:{id:token,societe:'Magasin '+token,codeClient:token==='valid-a'?'LRF-00003':'LRF-00004',partenaires:['Randal'],email:'client@example.com'}}:null}:name==='./auth'?{getAgentFromRequest:async req=>fakeAgent(String(req.headers.authorization).split(' ')[1])}:name==='./configurator-projects-core'?core:name==='./randal-adviser.cjs'?adviser:name==='./configurator-projects-document.cjs'?document:require(name);
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../configurator-projects.js'),'utf8'),{require:reqModule,exports:app.exports,process:{env:{SMTP_PASSWORD_JEROME:'TEST_ONLY'}},console,Buffer,Date,Set},{filename:'configurator-projects.js'});
  const call=async(body,token='valid-a')=>{let status=200,response;const res={set(){return this;},status(n){status=n;return this;},json(data){response=data;return this;},send(data){response=data;return this;}};await app.exports.randalProjects({method:'POST',headers:{authorization:'Bearer '+token},body:{variant:'studio-one',...body}},res);return {status,...JSON.parse(JSON.stringify(response))};};
  return {call,documents,messages,setFail:v=>failSend=v};
@@ -198,4 +210,40 @@ test('General order allows repairing an invalid visual or rejected delivery but 
  assert.equal((await h.call(next)).status,409);
  assert.equal((await h.call({...next,action:'local-administrator'})).status,409);
  assert.equal(h.messages.length,1);
+});
+
+test('adviser mode only authenticates verified named agents and returns minimal exact-match data',async()=>{
+ const h=harness();
+ h.documents.set('clients/valid-a',{societe:'Magasin Test',codeClient:'LRF-00003',departement:'34',partenaires:['Randal'],email:'PRIVATE@example.test',telephone:'PRIVATE'});
+ for(const token of ['jerome.good','coryne.good'])assert.deepEqual(await h.call({action:'adviser-access'},token),{status:200,success:true,adviser:true});
+ for(const token of ['jerome.expired','jerome.mismatch','coryne.unverified','external.good']) assert.equal((await h.call({action:'adviser-access'},token)).status,401);
+ assert.equal((await h.call({action:'adviser-lookup',query:'LRF-00003'})).status,403);
+ assert.deepEqual(await h.call({action:'adviser-lookup',query:'Magasin Test'},'jerome.good'),{status:200,success:true,client:{code:'LRF-00003',store:'Magasin Test'}});
+ assert.equal((await h.call({action:'adviser-lookup',query:'Magasin'},'jerome.good')).status,404);
+ h.documents.set('clients/duplicate',{societe:'Magasin Test',codeClient:'LRF-00004',departement:'34',partenaires:['RANDAL PRO']});
+ assert.equal((await h.call({action:'adviser-lookup',query:'Magasin Test'},'coryne.good')).status,409);
+});
+test('adviser save audits each revision atomically; target and variants are isolated and mail, delete and orders cannot execute',async()=>{
+ const h=harness();
+ h.documents.set('clients/valid-a',{societe:'Magasin A',codeClient:'LRF-00003',departement:'34',partenaires:['Randal']});
+ h.documents.set('clients/valid-b',{societe:'Magasin B',codeClient:'LRF-00004',departement:'83',partenaires:['RANDAL PRO']});
+ const op=(action,body={},token='jerome.good')=>h.call({action,adviserClientCode:'LRF-00003',...body},token);
+ const saved=await op('save',{record:{...record(),owner:'client:valid-b',revision:0}});
+ assert.equal(saved.status,200);assert.equal(saved.record.account.code,'LRF-00003');assert.equal(saved.record.owner,undefined);
+ assert.equal((await h.call({action:'list'})).projects.length,1);
+ assert.equal((await h.call({action:'list'},'valid-b')).projects.length,0);
+ assert.equal((await op('list',{adviserClientCode:'LRF-00004'})).projects.length,0);
+ assert.equal((await op('list',{variant:'randal-general'})).projects.length,0);
+ assert.equal((await op('list',{},'valid-a')).status,403);
+ assert.equal((await op('save',{record:record()})).status,409);
+ assert.equal((await op('save',{record:{...saved.record,title:'Révision conseillère'}},'coryne.good')).record.revision,2);
+ const audit=[...h.documents].filter(([k])=>k.startsWith('configurator_project_adviser_audit/')).map(([,v])=>v);
+ assert.deepEqual(audit.map(x=>[x.actorEmail,x.clientCode,x.previousRevision,x.revision]),[['jerome@leroyfactory.fr','LRF-00003',0,1],['coryne@leroyfactory.fr','LRF-00003',1,2]]);
+ assert.ok(audit.every(x=>!Object.hasOwn(x,'data')&&!Object.hasOwn(x,'customer')));
+ for(const action of ['delete','order','email','administrator','local-administrator','local-email','local-order','local-order-with-document'])assert.equal((await op(action,{id:saved.record.id,record:saved.record})).status,403);
+ assert.equal(h.messages.length,0);
+ h.documents.get('clients/valid-a').partenaires=[];
+ assert.equal((await op('list')).status,404);
+ assert.equal((await op('save',{record:saved.record})).status,404);
+ assert.equal((await op('list',{adviserClientCode:null})).status,400);
 });

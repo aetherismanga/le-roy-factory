@@ -9,16 +9,20 @@ const {VERSION, RANDAL_VARIANTS, text, failure, checkedOrderComment, checkedInpu
 const {orderDocument} = require('./configurator-projects-document.cjs');
 const db = admin.firestore(), COLLECTION = 'configurator_projects', TO = 'jerome@leroyfactory.fr';
 const ORIGINS = new Set(['https://leroyfactory.fr', 'https://www.leroyfactory.fr', 'https://studio-one-beta-test-v2.vercel.app', 'https://randal-catalogue-general-3d.vercel.app']);
-async function account(req) {
-  const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+const {adviserIdentity, hasRandal, findTarget, scopeFor, accountForTarget, verifyWriteScope, auditSave} = require('./randal-adviser.cjs');
+async function authentication(req) {
+  const bearer = String(req.headers.authorization || '').trim().match(/^Bearer\s+([^\s]+)$/i)?.[1];
   if (!bearer) throw failure('Connectez votre compte client LRF pour synchroniser et envoyer ce projet.', 401);
-  const agent = bearer.includes('.') ? await getAgentFromRequest(req) : null;
-  if (agent) return {owner: 'admin:' + agent.uid, store: 'LE ROY FACTORY', code: '', email: agent.email};
+  if (bearer.includes('.')) {
+    const agent = adviserIdentity(await getAgentFromRequest(req));
+    if (!agent) throw failure('Votre session agent LRF a expiré. Reconnectez-vous.', 401);
+    return {agent, account: {owner: 'admin:' + agent.uid, store: 'LE ROY FACTORY', code: '', email: agent.email}};
+  }
   const session = await clientFromSessionToken(bearer, {renew: true});
   const c = session?.client;
   if (!c) throw failure('Votre session LRF a expiré. Reconnectez le compte sur le site.', 401);
-  if (!(c.partenaires || []).some(p => ['randal', 'randalpro'].includes(String(p).toLowerCase().replace(/[^a-z]/g, '')))) throw failure('Votre compte ne dispose pas de l’accès RANDAL.', 403);
-  return {owner: 'client:' + c.id, store: text(c.societe) || 'Magasin', code: c.codeClient, email: text(c.email, 254)};
+  if (!hasRandal(c)) throw failure('Votre compte ne dispose pas de l’accès RANDAL.', 403);
+  return {account: {owner: 'client:' + c.id, store: text(c.societe) || 'Magasin', code: c.codeClient, email: text(c.email, 254)}};
 }
 function projectRef(a, variant, id) {
   if (!/^project-[a-zA-Z0-9-]{6,80}$/.test(id || '')) throw failure('Projet non reconnu.');
@@ -27,6 +31,7 @@ function projectRef(a, variant, id) {
 async function savedProject(a, variant, input) {
   const raw = checkedInput(input), ref = projectRef(a, variant, raw.id), year = new Date().getUTCFullYear();
   return db.runTransaction(async tx => {
+    await verifyWriteScope(db, tx, a);
     const snap = await tx.get(ref), tombstone = await tx.get(db.collection('configurator_project_tombstones').doc(keyFor(a.owner, variant, raw.id))), old = snap.exists ? snap.data() : null;
     if (tombstone.exists) throw failure('Ce projet a été supprimé définitivement. Importez ou dupliquez une copie sous un nouveau numéro.', 410);
     assertEditable(old); assertRevision(old, raw.revision);
@@ -34,7 +39,7 @@ async function savedProject(a, variant, input) {
     if (!number) { const counter = db.collection('configurator_counters').doc(String(year)), c = await tx.get(counter), n = (c.data()?.value || 0) + 1; number = 'LRF-' + year + '-' + String(n).padStart(6, '0'); tx.set(counter, {value: n}); }
     const now = new Date().toISOString();
     const record = {...raw, thumbnail: raw.thumbnail || old?.thumbnail || null, variant, owner: a.owner, account: {store: a.store, code: a.code}, number, status: 'draft', revision: (old?.revision || 0) + 1, createdAt: old?.createdAt || now, date: now, updatedAt: now};
-    tx.set(ref, record); return publicRecord(record);
+    tx.set(ref, record); auditSave(db, tx, a, variant, record, old?.revision || 0); return publicRecord(record);
   });
 }
 function transport() {
@@ -135,8 +140,17 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
   if (req.method === 'OPTIONS') return res.status(ORIGINS.has(origin) ? 204 : 403).send('');
   if (req.method !== 'POST' || origin && !ORIGINS.has(origin)) return res.status(403).json({success: false, error: 'Origine non autorisée.'});
   try {
-    const a = await account(req), b = req.body || {}, variant = b.variant;
+    const identity = await authentication(req), b = req.body || {}, variant = b.variant;
     if (typeof variant !== 'string' || !Object.hasOwn(RANDAL_VARIANTS, variant)) throw failure('Configurateur inconnu.');
+    const scope = scopeFor(b, identity.agent);
+    if (scope === 'adviser-access') return res.json({success: true, adviser: true});
+    if (scope === 'adviser-lookup') {
+      const client = await findTarget(db, b.query);
+      return res.json({success: true, client: {code: client.codeClient, store: text(client.societe) || 'Magasin'}});
+    }
+    const a = scope === 'adviser-project'
+      ? accountForTarget(await findTarget(db, b.adviserClientCode, {codeOnly: true}), identity.agent)
+      : identity.account;
     const requiresDocument = b.action === 'local-order-with-document';
     if (requiresDocument && !b.orderSummary) throw failure('Le descriptif et le visuel de la composition sont manquants.', 422);
     // Local-only projects are never written to Firestore. Authentication, rate
