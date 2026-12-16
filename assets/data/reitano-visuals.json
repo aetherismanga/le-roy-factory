@@ -336,5 +336,55 @@
       "xref": 1477,
       "note": "Produit en situation dans le catalogue fabricant. La finition sélectionnée peut différer."
     }
+  },
+  "finishes": {
+    "CRO": {
+      "name": "Chrome",
+      "image": "assets/img/reitano-studio/finish-cro.webp",
+      "sourcePage": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 11
+    },
+    "NIK": {
+      "name": "Nickel brossé",
+      "image": "assets/img/reitano-studio/finish-nik.webp",
+      "sourcePage": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 11
+    },
+    "DOR": {
+      "name": "Or",
+      "image": "assets/img/reitano-studio/finish-dor.webp",
+      "sourcePage": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 11
+    },
+    "D/SO": {
+      "name": "Or brossé mat",
+      "image": "assets/img/reitano-studio/finish-d-so.webp",
+      "sourcePage": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 11
+    },
+    "D/NL": {
+      "name": "Or noir brossé brillant",
+      "image": "assets/img/reitano-studio/finish-d-nl.webp",
+      "sourcePage": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 11
+    },
+    "D/NO": {
+      "name": "Or noir brossé mat",
+      "image": "assets/img/reitano-studio/finish-d-no.webp",
+      "sourcePage": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 11
+    },
+    "BRO": {
+      "name": "Bronze brossé",
+      "image": "assets/img/reitano-studio/finish-bro.webp",
+      "sourcePage": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 11
+    },
+    "RAM": {
+      "name": "Cuivre brossé",
+      "image": "assets/img/reitano-studio/finish-ram.webp",
+      "sourcePage": "https://www.reitano-rubinetteria.com/it/catalogo-2026",
+      "pdfPage": 11
+    }
   }
 }

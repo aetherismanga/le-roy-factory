@@ -4,7 +4,7 @@
   const PDF_URL='https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FREITANO-Robinetterie-2026.pdf?alt=media&token=124297cf-ae50-4d68-aeb6-15b24d086e6e',DATA_URL='assets/data/reitano-products.json?v=20261216-round244-audit',API='https://us-central1-le-roy-factory.cloudfunctions.net/reitanoCatalog',CART_KEY='lrfReitanoCartV1';
   const FIREBASE_CONFIG={apiKey:'AIzaSyA3iuK5Ua8kFccURSqLihLshHnhA4rm2is',authDomain:'le-roy-factory.firebaseapp.com',projectId:'le-roy-factory',storageBucket:'le-roy-factory.firebasestorage.app',messagingSenderId:'249878619253',appId:'1:249878619253:web:05f051710b6251dbfa843c'},ADMINS=new Set(['jerome@leroyfactory.fr','coryne@leroyfactory.fr']);
   const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,''),money=v=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(v));
-  const VISUALS_URL='assets/data/reitano-visuals.json?v=20261216-studio1';
+  const VISUALS_URL='assets/data/reitano-visuals.json?v=20261216-finish1';
   const state={data:null,visuals:{collections:{},products:{}},bases:new Map(),currentPage:1,collection:null,query:'',mode:'collections',limit:24,pro:false,prices:{},accessEpoch:0,selectedBase:null,selected:null,location:null};
   const matchText=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
   const networkJson=url=>fetch(url).then(response=>{if(!response.ok)throw new Error('Données produits indisponibles.');return response.json()});
@@ -138,7 +138,7 @@
     state.selected=product;
     const value=valueFor(product),canOrder=state.pro&&value!==null;
     $('dialog-ref').textContent=product.orderReference;
-    $('dialog-price-label').textContent=state.pro?'Tarif net HT':'Prix public TTC';
+    $('dialog-price-label').textContent=state.pro?'Prix d’achat net HT':'Prix public TTC';
     $('dialog-price').textContent=value===null?'Sur demande':money(value);
     $('dialog-message').hidden=value!==null;
     $('dialog-message').textContent=state.pro?'Le tarif net HT de cette finition n’est pas confirmé pour ce compte.':'Aucun prix public vérifié pour cette finition.';
@@ -149,12 +149,23 @@
     $('cart-notice').textContent='';
     $('dialog-pdf').href=pdfPage(product.page||state.currentPage);
     const base=norm(product.reference),photos=state.visuals.products,
-      photo=photos[product.key]||photos[base]||null, exact=!!photos[product.key];
-    const image=$('dialog-photo');
+      exact=photos[product.key]?.image ? photos[product.key] : null,
+      photo=exact||photos[base]||null,
+      sample=!exact&&state.visuals.finishes?.[product.finishCode]||null;
+    const image=$('dialog-photo'),sampleImage=$('dialog-finish-image');
+    $('dialog-finish-sample').hidden=!sample;
+    if(sample){
+      sampleImage.src=sample.image;
+      $('dialog-finish-name').textContent=sample.name+' · '+product.finishCode;
+    }else{
+      sampleImage.removeAttribute('src');
+      $('dialog-finish-name').textContent='';
+    }
     image.hidden=!photo;$('dialog-photo-empty').hidden=!!photo;$('dialog-photo-caption').hidden=!photo;
     if(!photo){image.removeAttribute('src');return}
-    image.src=photo.image;image.alt=product.name+' · '+product.reference;
-    $('dialog-photo-caption').textContent=photo.note||(exact?'Photo de cette finition.':'Photo de la référence. La finition photographiée peut différer.');
+    image.src=photo.image;
+    image.alt=product.name+' · '+(exact?product.orderReference:product.reference);
+    $('dialog-photo-caption').textContent=photo.note||(exact?'Photo officielle dans la finition sélectionnée.':'Photo de la référence. La finition photographiée peut différer.');
   }
   function openProduct(base,selectedKey){
     state.selectedBase=base;const variants=variantsFor(base);if(!variants.length)return;
@@ -202,7 +213,10 @@
       const target=event.target.closest('button');
       if(!target)return;
       if(target.dataset.collection)openCollection(target.dataset.collection);
-      if(target.dataset.base){const list=state.bases.get(target.dataset.base);if(list?.length)openProduct(representative(list));}
+      if(target.dataset.base){
+        const list=state.bases.get(target.dataset.base),searched=norm(state.query);
+        if(list?.length)openProduct(representative(list),searched?list.find(product=>norm(product.orderReference)===searched)?.key:null);
+      }
     };
     $('variant-select').onchange=event=>selectVariant(event.target.value);
     $('add-to-cart').onclick=addToCart;$('dealer-open').onclick=openDealer;

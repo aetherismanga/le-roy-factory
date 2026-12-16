@@ -92,3 +92,12 @@ body.reitano-catalogue{margin:0;background:var(--linen);color:var(--ink);font:50
 @media(max-width:670px){.rt-page-tools>.rt-source{grid-column:1/-1}.rt-index-link{justify-self:end}}
 .rt-cart-empty-photo{display:grid;place-items:center;min-height:72px;color:#51655b;font-size:.73rem;text-align:center;padding:5px}
 img.cart-thumb{object-fit:contain}
+
+.rt-product-media{align-self:start;min-width:0;display:grid;gap:12px}
+.rt-finish-sample{display:flex;align-items:center;gap:12px;color:#303a35;background:#f8f6f0;border:1px solid #e6e1d5;border-radius:14px;padding:9px 12px}
+.rt-finish-sample[hidden]{display:none}
+.rt-finish-sample img{display:block;width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover}
+.rt-finish-sample strong,.rt-finish-sample small{display:block}
+.rt-finish-sample strong{font-size:.92rem;line-height:1.35}
+.rt-finish-sample small{font-size:.72rem;line-height:1.35;color:#555e57}
+@media(max-width:620px){.rt-product-media{gap:8px}.rt-finish-sample img{width:44px;height:44px}.rt-finish-sample{padding:7px 10px}}

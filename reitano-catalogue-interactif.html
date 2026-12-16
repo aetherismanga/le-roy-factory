@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#202225">
   <title>Catalogue REITANO interactif 2026 | LE ROY FACTORY</title>
   <link rel="icon" type="image/png" href="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/logo03lrf.png">
-  <link rel="stylesheet" href="assets/css/reitano-interactive.css?v=20261216-studio2">
+  <link rel="stylesheet" href="assets/css/reitano-interactive.css?v=20261216-finish1">
 </head>
 <body class="reitano-catalogue">
   <header class="rt-header">
@@ -47,13 +47,19 @@
   <dialog id="product-dialog" class="rt-dialog rt-product-dialog" aria-labelledby="dialog-name">
     <button type="button" class="rt-close" data-close="product-dialog" aria-label="Fermer">×</button>
     <div class="rt-product-detail">
-      <figure class="rt-product-photo"><img id="dialog-photo" alt="" hidden><span id="dialog-photo-empty">Photo article non disponible</span><figcaption id="dialog-photo-caption" hidden></figcaption></figure>
+      <div class="rt-product-media">
+        <figure class="rt-product-photo"><img id="dialog-photo" alt="" hidden><span id="dialog-photo-empty">Photo article non disponible</span><figcaption id="dialog-photo-caption" hidden></figcaption></figure>
+        <div class="rt-finish-sample" id="dialog-finish-sample" hidden>
+          <img id="dialog-finish-image" alt="" width="58" height="58" decoding="async">
+          <div><small>Échantillon du nuancier Reitano</small><strong id="dialog-finish-name"></strong><small>La teinte à l’écran peut varier.</small></div>
+        </div>
+      </div>
       <section>
         <p class="rt-kicker">REITANO · <span id="dialog-collection">Catalogue 2026</span></p>
         <h2 id="dialog-name">Produit REITANO</h2>
         <p class="rt-reference">Référence <strong id="dialog-ref"></strong></p>
         <label class="aq-field">Finition<select id="variant-select"></select></label>
-        <div class="rt-price-summary"><span id="dialog-price-label">Prix public TTC</span><strong id="dialog-price">—</strong></div>
+        <div class="rt-price-summary" aria-live="polite" aria-atomic="true"><span id="dialog-price-label">Prix public TTC</span><strong id="dialog-price">—</strong></div>
         <p id="dialog-message" class="rt-message" hidden></p>
         <div class="rt-actions"><button id="dealer-open" class="rt-primary" type="button">Trouver un revendeur</button><button id="add-to-cart" class="rt-primary" type="button" hidden>Ajouter au panier</button><a class="rt-secondary" id="quote-open" hidden>Demander un devis</a><a id="dialog-pdf" class="rt-source" target="_blank" rel="noopener">Voir dans le PDF →</a></div>
         <p class="rt-note" id="cart-notice" role="status"></p>
@@ -76,6 +82,6 @@
   </dialog>
 
   <script src="assets/js/pro-session-bridge.js?v=20260914-reitano1"></script>
-  <script src="assets/js/reitano-interactive.js?v=20261216-studio2"></script>
+  <script src="assets/js/reitano-interactive.js?v=20261216-finish1"></script>
 </body>
 </html>
