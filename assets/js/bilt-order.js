@@ -9,11 +9,15 @@
   let catalog = { groups: [], products: [] };
   let activeGroup = 'Tous';
   let query = '';
+  let visuals = { products:{}, families:{} };
+  const draftQuantities = new Map();
   const TALOX_REF = 'BSA203';
   const TALOX_DEFAULT = ['6 mm', '8 mm', '10 mm', '12 mm', 'Tigre'];
   const TALOX_SINGLE = ['3 mm', '4 mm', '5 mm', '6 mm', '8 mm', '10 mm', '12 mm', '15 mm', '18 mm', 'Tigre', 'Lisse'];
 
   const money = n => Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  const unitMoney = n => Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) + ' €';
+  const each = (value, one, many=one+'s') => value+' '+(value===1?one:many);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   const norm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const dateFr = iso => { if (!iso) return '—'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('fr-FR'); };
@@ -50,9 +54,41 @@
   const scheduleAutoRelease = orderId => post(SCHEDULE_API, { orderId });
 
   function priceFor(product) {
-    const percent = product.ref === 'BSA203' ? 0 : Number(context?.discount?.percent || 0);
-    const final = Number((Number(product.net) * (1 - percent / 100)).toFixed(4));
-    return { percent, final };
+    if (!product) return { final:null, base:null, inner:null, percent:0, packQty:0, sachet:false, valid:false };
+    const kit = product.ref === TALOX_REF;
+    const packQty = Number(product.packQty);
+    const packUnit = String(product.packUnit || '').trim().toLowerCase();
+    const sachet = /^(sacs?|sachets?)$/.test(packUnit);
+    const carton = !kit && Number.isInteger(packQty) && packQty>=1 && Number(product.minQty)===1 && !!packUnit;
+    const valid = kit || carton;
+    const base = Number.isFinite(product.net) && product.net>0 ? product.net : null;
+    // The enriched API carries actual line prices per outer and inner package.
+    // On older normalized responses only, the original account percentage remains
+    // usable with explicit package metadata; a non-normalized response is blocked.
+    const percent = kit?0:Number.isFinite(product.discountPercent)?product.discountPercent:Number(context?.discount?.percent||0);
+    const discounted = value => valid && Number.isFinite(value) && value>0 ? Number((value*(1-percent/100)).toFixed(4)):null;
+    const hasFinal = typeof product.finalUnit!=='undefined';
+    const final = valid && hasFinal ? (Number.isFinite(product.finalUnit)&&product.finalUnit>0?product.finalUnit:null) : discounted(base);
+    const hasInner = typeof product.finalPackageUnit!=='undefined';
+    const inner = carton && sachet && hasInner ? (Number.isFinite(product.finalPackageUnit)&&product.finalPackageUnit>0?product.finalPackageUnit:null)
+      : carton && sachet && !hasFinal ? discounted(product.unitNet) : null;
+    const indicative = product.packagePriceIndicative === true && percent>0 && inner!==null;
+    return { percent, final, base, inner, packQty, sachet, valid, kit, indicative };
+  }
+  function lineTotal(price,quantity){return price.final===null?null:Number((price.final*quantity).toFixed(2))}
+  function productFormat(format){return String(format||'').replace(/\b(uds?|uni)\b/gi,'pièces')}
+  function piecesInSachet(product){return /^\s*(\d+)\s*(?:uds?|uni)\b/i.exec(product.format||'')?.[1]||''}
+  function photoFor(product){
+    const exact=visuals.products?.[product.ref];
+    if(exact)return {...exact,exact:true};
+    const kind=product.group==='ACCESSOIRES NIVELLEMENT'?'ACCESSOIRE '+product.ref
+      :product.ref==='BSA066'?'CALE CRX':product.ref==='BSA051'?'BIG BOX CALE':product.group;
+    return visuals.families?.[kind]||null;
+  }
+  function photoCard(p){
+    const photo=photoFor(p);
+    if(!photo?.url)return '<div class="bp-photo bp-photo-empty"><span>Photo non disponible</span></div>';
+    return `<figure class="bp-photo"><img src="${esc(photo.url)}" alt="${esc(photo.alt||p.name)}" width="${Number(photo.width)||450}" height="${Number(photo.height)||320}" loading="lazy" decoding="async">${photo.exact?'':`<figcaption>${esc(photo.note||'Visuel de la gamme')}</figcaption>`}</figure>`;
   }
 
   function renderAccount() {
@@ -78,7 +114,9 @@
     feature.hidden = !kit;
     if (!kit) return;
     $('bt-login').hidden = true;
-    $('bt-price').textContent = money(priceFor(kit).final) + ' net HT / kit · Réf. ' + kit.ref;
+    const kitPrice=priceFor(kit).final;
+    $('bt-price').textContent = (kitPrice===null?'Tarif sur demande':money(kitPrice)+' net HT / kit')+' · Réf. '+kit.ref;
+    $('bt-add').disabled=kitPrice===null;
     $('bt-status').textContent = '';
     $('bt-qty').value = cart.get(TALOX_REF)?.quantity || kit.minQty;
     $('bt-qty').min = kit.minQty;
@@ -136,45 +174,78 @@
 
   function renderGroups() {
     const groups = ['Tous', ...(catalog.groups || [])];
-    $('groups').innerHTML = groups.map(g => `<button type="button" class="group ${g === activeGroup ? 'active' : ''}" data-group="${esc(g)}">${esc(g)}</button>`).join('');
+    $('groups').innerHTML = groups.map(g => `<button type="button" class="group ${g === activeGroup ? 'active' : ''}" aria-pressed="${g===activeGroup}" data-group="${esc(g)}">${esc(g)}</button>`).join('');
   }
 
   function filteredProducts() {
+    const terms=norm(query).trim().split(/\s+/).filter(Boolean);
     return (catalog.products || []).filter(p => {
       if (activeGroup !== 'Tous' && p.group !== activeGroup) return false;
-      if (!query) return true;
-      return norm(`${p.ref} ${p.name} ${p.group} ${p.format}`).includes(norm(query));
-    });
+      const hay=norm(`${p.ref} ${p.name} ${p.group} ${p.format}`);
+      return terms.every(term=>hay.includes(term));
+    }).sort((a,b)=>(b.ref===TALOX_REF)-(a.ref===TALOX_REF));
   }
-
+  function selectedQty(p){return draftQuantities.get(p.ref)??cart.get(p.ref)?.quantity??1}
+  function priceCard(p, price){
+    if (!price.valid||price.final===null)return '<div class="bp-unit-price"><strong>Tarif ou conditionnement sur demande</strong></div>';
+    if(price.kit)return `<div class="bp-unit-price"><strong>${money(price.final)} HT / kit</strong><small>Prix net sans remise · 10 kits achetés + 1 offert</small></div>`;
+    if(price.sachet){
+      const size=piecesInSachet(p);
+      return `<div class="bp-unit-price"><strong>${price.inner===null?'Tarif sachet sur demande':unitMoney(price.inner)+' HT / sachet'}</strong><small>${size?esc(size)+' pièces par sachet · ':''}${each(price.packQty,'sachet')} par carton</small><span class="bp-carton-price">${money(price.final)} HT / carton</span>${price.indicative?'<small>Prix par sachet indicatif après arrondi. Le prix du carton fait foi.</small>':''}</div>`;
+    }
+    return `<div class="bp-unit-price"><strong>${money(price.final)} HT / carton</strong><small>${esc(p.minUnit||'Commande par carton entier')}</small></div>`;
+  }
   function renderCatalog() {
     const list = filteredProducts();
-    $('catalog-content').className = 'tablewrap';
-    $('catalog-content').innerHTML = `<table class="products"><thead><tr><th>Référence</th><th>Produit</th><th>Tarif NET HT</th><th>Minimum livraison</th><th>Quantité</th><th></th></tr></thead><tbody>${list.map(p => {
-      const price = priceFor(p);
-      const priceHtml = price.percent ? `<span class="oldprice">NET BILT ${money(p.net)}</span><span class="price finalprice">${money(price.final)} HT</span>` : `<span class="price">${money(p.net)} HT</span>`;
-      return `<tr data-ref="${esc(p.ref)}"><td><span class="ref">${esc(p.ref)}</span></td><td><span class="pname">${esc(p.name)}</span><span class="sub">${esc(p.group)} · ${esc(p.format)}</span></td><td>${priceHtml}${p.ref==='BSA203'?'<span class="sub">Prix net sans remise · 10 kits commandés + 1 offert</span>':''}</td><td><span class="min">x ${p.minQty} ${esc(p.minUnit)}</span><span class="sub">Commande par multiples de ${p.minQty}</span></td><td>${p.ref===TALOX_REF?'—':`<input class="qty" data-qty="${esc(p.ref)}" type="number" min="${p.minQty}" step="${p.minQty}" value="${cart.get(p.ref)?.quantity || p.minQty}">`}</td><td>${p.ref===TALOX_REF?'<a class="bt-secondary" href="#talox">Configurer le kit</a>':`<button class="add" type="button" data-add="${esc(p.ref)}">${cart.has(p.ref) ? 'METTRE À JOUR' : 'AJOUTER'}</button>`}</td></tr>`;
-    }).join('')}</tbody></table>`;
+    $('catalog-content').className = 'bp-products';
+    $('bp-result-count').textContent=each(list.length,'référence');
+    $('catalog-content').innerHTML = list.map(p => {
+      const price=priceFor(p),quantity=selectedQty(p),isKit=p.ref===TALOX_REF,eligible=price.valid&&price.final!==null;
+      const subtotal=eligible&&Number.isInteger(Number(quantity))&&Number(quantity)>=1?lineTotal(price,Number(quantity)):null;
+      return `<article class="bp-card" data-ref="${esc(p.ref)}">
+        ${photoCard(p)}
+        <div class="bp-content">
+          <div class="bp-heading"><span class="bp-ref">${esc(p.ref)}</span><small>${esc(p.group)}</small><h3>${esc(p.name)}</h3></div>
+          ${priceCard(p,price)}
+          ${isKit?'<a class="bt-secondary bp-link" href="#talox">Configurer le kit</a>':eligible?`<div class="bp-buy">
+            <label>Cartons <input class="qty" data-qty="${esc(p.ref)}" type="number" inputmode="numeric" min="1" max="99999" step="1" aria-label="Nombre de cartons pour ${esc(p.ref)}" value="${esc(quantity)}"></label>
+            <div class="bp-buy-total"><strong data-line-estimate>${subtotal===null?'—':money(subtotal)+' HT'}</strong><small data-piece-estimate>${price.sachet&&subtotal!==null?each(price.packQty*Number(quantity),'sachet'):''}</small></div>
+            <button type="button" class="add" data-add="${esc(p.ref)}">${cart.has(p.ref)?'Mettre à jour':'Ajouter au panier'}</button>
+          </div>`:'<p class="bp-unavailable">Ce produit ne peut pas être ajouté sans un conditionnement et un prix confirmés.</p>'}
+        </div></article>`;
+    }).join('');
     if (!list.length) $('catalog-content').innerHTML = '<div class="empty" style="padding:35px">Aucun produit BILT avec cette recherche.</div>';
   }
 
   function renderCart() {
     const lines = [...cart.values()];
     $('cart-count').textContent = String(lines.length);
+    $('bp-cart-number').textContent = String(lines.length);
+    $('bp-cart-jump').hidden = !lines.length;
     if (!lines.length) {
       $('cart-lines').className = 'empty'; $('cart-lines').textContent = 'Ajoutez des produits depuis le catalogue.';
       $('cart-summary').innerHTML = ''; $('order-form').hidden = true; return;
     }
     $('cart-lines').className = '';
     $('cart-lines').innerHTML = lines.map(line => {
-      const p = catalog.products.find(x => x.ref === line.ref); const price = priceFor(p); const total = Number((price.final * line.quantity).toFixed(2)); const freeQuantity = p.ref === 'BSA203' ? Math.floor(line.quantity / 10) : 0;
-      return `<div class="cartline"><div><strong>${esc(p.ref)} — ${esc(p.name)}</strong><small>${line.quantity} ${esc(p.minUnit)} · ${money(price.final)} HT / unité de vente</small><small><strong>${money(total)} HT</strong></small>${freeQuantity?`<small><strong>+ ${freeQuantity} kit(s) offert(s) à 0 € HT</strong> · Total à livrer : ${line.quantity+freeQuantity} kits</small>`:''}</div><button class="remove" data-remove="${esc(p.ref)}" type="button" title="Retirer">×</button></div>`;
+      const p=catalog.products.find(x=>x.ref===line.ref);
+      if(!p)return '';
+      const price=priceFor(p), total=lineTotal(price,line.quantity), freeQuantity=p.ref===TALOX_REF?Math.floor(line.quantity/10):0;
+      const packs=price.kit?each(line.quantity,'kit'):each(line.quantity,'carton');
+      const detail=price.sachet?each(price.packQty*line.quantity,'sachet')+(price.inner===null?'':' · '+unitMoney(price.inner)+' HT / sachet'):'';
+      return `<div class="cartline"><div><strong>${esc(p.ref)} · ${esc(p.name)}</strong>
+        <small>${packs}${price.final===null?'':' · '+money(price.final)+' HT / '+(price.kit?'kit':'carton')}</small>
+        ${detail?`<small>${detail}</small>`:''}
+        <small><strong>${total===null?'Tarif sur demande':money(total)+' HT'}</strong></small>
+        ${freeQuantity?`<small><strong>+ ${each(freeQuantity,'kit')} offert${freeQuantity===1?'':'s'} à 0 € HT</strong> · Total à livrer : ${line.quantity+freeQuantity} kits</small>`:''}
+        </div><button class="remove" data-remove="${esc(p.ref)}" type="button" aria-label="Retirer ${esc(p.ref)}">×</button></div>`;
     }).join('');
-    const percent = Number(context.discount?.percent || 0);
-    const totalNet = lines.reduce((s,line) => { const p=catalog.products.find(x=>x.ref===line.ref); return s + Number(p.net)*line.quantity; },0);
-    const totalFinal = lines.reduce((sum,line) => { const p=catalog.products.find(x=>x.ref===line.ref); return sum + Number((priceFor(p).final*line.quantity).toFixed(2)); },0);
-    $('cart-summary').innerHTML = `<div class="sum"><div class="sumrow"><span>NET BILT</span><strong>${money(totalNet)}</strong></div>${totalNet-totalFinal>0.005?`<div class="sumrow discountrow"><span>Remise LRF ${percent}% sur articles éligibles</span><strong>-${money(totalNet-totalFinal)}</strong></div>`:''}<div class="sumrow total"><span>Total NET HT</span><strong>${money(totalFinal)}</strong></div></div>`;
-    $('order-form').hidden = Boolean(context.pendingFirstOrder);
+    const complete=lines.every(line=>priceFor(catalog.products.find(p=>p.ref===line.ref)).final!==null);
+    const totalNet=lines.reduce((sum,line)=>sum+(priceFor(catalog.products.find(p=>p.ref===line.ref)).base||0)*line.quantity,0);
+    const totalFinal=lines.reduce((sum,line)=>sum+(lineTotal(priceFor(catalog.products.find(p=>p.ref===line.ref)),line.quantity)||0),0);
+    const percent=Number(context.discount?.percent||0);
+    $('cart-summary').innerHTML=complete?`<div class="sum"><div class="sumrow"><span>Base NET BILT</span><strong>${money(totalNet)}</strong></div>${totalNet-totalFinal>0.005?`<div class="sumrow discountrow"><span>Avantage LRF ${percent}% sur articles éligibles</span><strong>−${money(totalNet-totalFinal)}</strong></div>`:''}<div class="sumrow total"><span>Total NET HT</span><strong>${money(totalFinal)}</strong></div></div>`:'<p>Total à confirmer : tarif manquant pour au moins une référence.</p>';
+    $('order-form').hidden = !complete || Boolean(context.pendingFirstOrder);
   }
 
   function fillCustomerForm() {
@@ -207,10 +278,20 @@
   }
 
   function addProduct(ref, chosenQuantity) {
-    const p = catalog.products.find(x => x.ref === ref); if (!p) return;
-    const input = document.querySelector(`[data-qty="${CSS.escape(ref)}"]`); const quantity = chosenQuantity ?? Number(input?.value);
-    if (!Number.isInteger(quantity) || quantity < p.minQty || quantity % p.minQty !== 0) { notice(`La référence <strong>${esc(ref)}</strong> se commande par multiples de ${p.minQty} ${esc(p.minUnit)}.`, 'warn'); return false; }
-    clearNotice(); cart.set(ref, { ref, quantity }); renderCatalog(); renderCart(); renderTalox();
+    const p = catalog.products.find(x => x.ref === ref); if (!p) return false;
+    const price=priceFor(p);
+    if(!context||!price.valid||price.final===null){notice('Le prix ou le conditionnement n’est pas confirmé pour cette référence.','warn');return false;}
+    const input=document.querySelector(`[data-qty="${CSS.escape(ref)}"]`);
+    const quantity=chosenQuantity??Number(input?.value);
+    if (!Number.isInteger(quantity)||quantity<1||quantity>99999) {
+      input?.reportValidity();
+      $('bp-cart-status').textContent=`Indiquez un nombre entier de ${price.kit?'kits':'cartons'} pour ${ref}.`;
+      return false;
+    }
+    clearNotice();cart.set(ref,{ref,quantity});draftQuantities.delete(ref);
+    if(input){const button=input.closest('[data-ref]')?.querySelector('[data-add]');if(button)button.textContent='Mettre à jour';}
+    renderCart();renderTalox();
+    $('bp-cart-status').textContent=each(quantity,price.kit?'kit':'carton')+' au panier pour '+ref+'.';
     return true;
   }
 
@@ -225,7 +306,7 @@
   }
 
   async function submitOrder() {
-    if (!cart.size || context.pendingFirstOrder) return;
+    if (!cart.size || context.pendingFirstOrder || [...cart.values()].some(line=>priceFor(catalog.products.find(p=>p.ref===line.ref)).final===null)) return;
     const btn = $('submit-order'); btn.disabled = true; const old = btn.textContent; btn.textContent = 'ENVOI EN COURS…'; clearNotice();
     try {
       const result = await api({ action:'submit', items:[...cart.values()], contactId:$('contact').value, email:$('email').value, telephone:$('phone').value, note:$('note').value });
@@ -244,6 +325,14 @@
     bindTalox();
     $('groups').addEventListener('click', e => { const b=e.target.closest('[data-group]'); if (!b) return; activeGroup=b.dataset.group; renderGroups(); renderCatalog(); });
     $('search').addEventListener('input', e => { query=e.target.value; renderCatalog(); });
+    $('catalog-content').addEventListener('input', e => {
+      const input=e.target.closest('[data-qty]');if(!input)return;
+      const ref=input.dataset.qty, p=catalog.products.find(item=>item.ref===ref), price=priceFor(p), quantity=Number(input.value), card=input.closest('[data-ref]');
+      draftQuantities.set(ref,input.value);
+      const valid=Number.isInteger(quantity)&&quantity>=1&&quantity<=99999, subtotal=valid?lineTotal(price,quantity):null;
+      card.querySelector('[data-line-estimate]').textContent=subtotal===null?'—':money(subtotal)+' HT';
+      card.querySelector('[data-piece-estimate]').textContent=valid&&price.sachet?each(quantity*price.packQty,'sachet'):'';
+    });
     $('catalog-content').addEventListener('click', e => { const b=e.target.closest('[data-add]'); if (b) addProduct(b.dataset.add); });
     $('cart-lines').addEventListener('click', e => { const b=e.target.closest('[data-remove]'); if (!b) return; cart.delete(b.dataset.remove); renderCatalog(); renderCart(); renderTalox(); });
     $('submit-order').addEventListener('click', submitOrder);
@@ -257,6 +346,9 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     bind();
+    fetch('assets/data/bilt-product-visuals.json?v=20261216-bilt1').then(r=>r.ok?r.json():null).then(data=>{
+      if(!data)return;visuals=data;if(context)renderCatalog();
+    }).catch(()=>{});
     try { await loadContext(); if (['#historique','#talox'].includes(location.hash)) setTimeout(() => $(location.hash.slice(1)).scrollIntoView({behavior:'smooth'}), 200); }
     catch (error) {
       $('catalog-content').className=''; $('catalog-content').innerHTML=`<div class="empty" style="padding:40px"><strong>Accès BILT indisponible</strong><br><br>${esc(error.message || error)}<br><br><a href="tarifs-pro.html#bilt">Se connecter à l’Accès PRO BILT</a></div>`;

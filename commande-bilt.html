@@ -25,10 +25,11 @@
 </style>
   <link rel="stylesheet" href="assets/css/lrf-sage-bars.css?v=20260918-sage3d1">
   <link rel="stylesheet" href="assets/css/bilt-talox-order.css?v=20261216-talox1">
+  <link rel="stylesheet" href="assets/css/bilt-product-cards.css?v=20261216-bilt1">
 </head>
 <body>
   <header class="top"><div class="topin"><div class="brand"><img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/logo03lrf.png" alt="LE ROY FACTORY"><div><strong>LE ROY FACTORY</strong><small>Commande professionnelle BILT</small></div></div><a class="back" href="univers.html">← Retour aux Sélections</a></div></header>
-  <section class="hero"><div class="heroin"><div><span class="kicker">ESPACE PRO · BILT</span><h1>Catalogue & commande BILT</h1><p>Tarifs NET HT uniquement. Les minimums de livraison BILT sont intégrés au panier. Votre avantage exceptionnel LRF, lorsqu’il est actif, est appliqué automatiquement aux articles éligibles. Talox Kit : prix net sans remise, 1 kit offert pour 10 kits commandés.</p></div><img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/bilt.png" alt="BILT Building Solutions"></div></section>
+  <section class="hero"><div class="heroin"><div><span class="kicker">ESPACE PRO · BILT</span><h1>Catalogue & commande BILT</h1><p>Tarifs nets HT. Pour les clips et croisillons : prix par sachet, commande par carton entier. Votre avantage exceptionnel LRF, lorsqu’il est actif, est appliqué automatiquement aux articles éligibles. Talox Kit : prix net sans remise, 1 kit offert pour 10 kits commandés.</p></div><img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/bilt.png" alt="BILT Building Solutions"></div></section>
 
   <main class="shell">
     <div id="notice" class="notice"></div>
@@ -38,7 +39,7 @@
       <section class="catalog">
         <section id="talox" class="bt-feature" aria-labelledby="bt-heading" hidden>
           <div class="bt-lead">
-            <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/talofix01.jpeg" width="216" height="152" alt="Mallette BILT Talox et ses peignes interchangeables">
+            <img src="assets/img/bilt-product-cards/talox.webp" width="216" height="152" alt="Mallette BILT Talox et ses peignes interchangeables">
             <div><p class="bt-eyebrow">BILT · TALOX</p><h2 id="bt-heading">Le kit de peignes 5 en 1</h2>
               <p>Une taloche, une mallette et cinq lames inox interchangeables.</p>
               <strong class="bt-price" id="bt-price"></strong>
@@ -66,7 +67,8 @@
           <p id="bt-status" class="bt-status" role="status" aria-live="polite"></p>
         </section>
 
-        <div class="tools"><input id="search" class="search" type="search" placeholder="Rechercher une référence ou un produit BILT…"><div id="groups" class="groups"></div></div>
+        <div class="tools"><label class="bp-search-label" for="search">Rechercher dans le catalogue BILT</label><input id="search" class="search" type="search" placeholder="Rechercher une référence ou un produit BILT…"><div id="groups" class="groups"></div></div>
+        <p id="bp-result-count" class="bp-result-count" aria-live="polite"></p><p id="bp-cart-status" class="bp-cart-status" role="status" aria-live="polite"></p>
         <div id="catalog-content" class="loading"><div><div class="spinner"></div>Chargement du catalogue BILT…</div></div>
       </section>
 
@@ -86,11 +88,12 @@
       </aside>
     </div>
 
+    <a class="bp-cart-jump" id="bp-cart-jump" href="#bilt-cart" hidden>Voir ma commande <strong id="bp-cart-number">0</strong></a>
     <section id="historique" class="history"><h2>Historique BILT</h2><div id="history-content"><div class="loading" style="min-height:100px"><div><div class="spinner"></div>Chargement…</div></div></div></section>
   </main>
 
   <script src="assets/js/pro-session-bridge.js?v=20260907-bilt1"></script>
   <script src="assets/js/bilt-admin-preview-bridge.js?v=20260908-admin1"></script>
-  <script src="assets/js/bilt-order.js?v=20261216-talox-config2"></script>
+  <script src="assets/js/bilt-order.js?v=20261216-bilt-cards1"></script>
 </body>
 </html>

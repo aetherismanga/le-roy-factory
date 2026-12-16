@@ -1,0 +1,152 @@
+{
+  "products": {
+    "BSA203": {
+      "url": "assets/img/bilt-product-cards/talox.webp",
+      "alt": "Mallette et peignes interchangeables BILT Talox",
+      "source": "https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/talofix01.jpeg",
+      "width": 900,
+      "height": 506
+    },
+    "BSA024": {
+      "url": "assets/img/bilt-product-cards/nox-3.webp",
+      "alt": "Clip de nivellement NOX 3 mm",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/2674328d-9156-4f57-b156-b22364e57438/NoxClip_3.png",
+      "width": 575,
+      "height": 700
+    },
+    "BSA042": {
+      "url": "assets/img/bilt-product-cards/xxl-3.webp",
+      "alt": "Clip de nivellement XXL 3 mm",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/b41c0d56-6ee8-45ea-b10a-929a32a131d4/XXL_3mm.png",
+      "width": 500,
+      "height": 700
+    },
+    "BSA008": {
+      "url": "assets/img/bilt-product-cards/cale.webp",
+      "alt": "Cale remontable BILT",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/035add04-59c6-45bf-89db-0c33c77ba14e/Cu%C3%B1a_home.jpg",
+      "width": 900,
+      "height": 469
+    },
+    "BSA066": {
+      "url": "assets/img/bilt-product-cards/mini-cale.webp",
+      "alt": "Petite cale de pose BILT",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/322511d4-de0c-4faf-81c8-29d196018965/Cu%C3%B1ita.png",
+      "width": 900,
+      "height": 581
+    },
+    "BSA060": {
+      "url": "assets/img/bilt-product-cards/crx-1.webp",
+      "alt": "Croisillon CRX 1 mm",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=13",
+      "width": 228,
+      "height": 232
+    },
+    "BSA065": {
+      "url": "assets/img/bilt-product-cards/crx-1-5.webp",
+      "alt": "Croisillon CRX 1,5 mm",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=13",
+      "width": 247,
+      "height": 228
+    },
+    "BSA061": {
+      "url": "assets/img/bilt-product-cards/crx-2.webp",
+      "alt": "Croisillon CRX 2 mm",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=13",
+      "width": 270,
+      "height": 228
+    },
+    "BSA062": {
+      "url": "assets/img/bilt-product-cards/crx-3.webp",
+      "alt": "Croisillon CRX 3 mm",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=13",
+      "width": 282,
+      "height": 228
+    },
+    "BSA063": {
+      "url": "assets/img/bilt-product-cards/crx-4.webp",
+      "alt": "Croisillon CRX 4 mm",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=13",
+      "width": 259,
+      "height": 263
+    },
+    "BSA064": {
+      "url": "assets/img/bilt-product-cards/crx-5.webp",
+      "alt": "Croisillon CRX 5 mm",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=13",
+      "width": 277,
+      "height": 263
+    },
+    "BSA069": {
+      "url": "assets/img/bilt-product-cards/crx-10.webp",
+      "alt": "Croisillon CRX 10 mm",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=13",
+      "width": 270,
+      "height": 259
+    },
+    "BSA009": {
+      "url": "assets/img/bilt-product-cards/pince.webp",
+      "alt": "Pince de nivellement réglable BILT",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=15",
+      "width": 216,
+      "height": 147
+    },
+    "BSA052": {
+      "url": "assets/img/bilt-product-cards/protecteur.webp",
+      "alt": "Protecteurs de carreau BILT",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=15",
+      "width": 135,
+      "height": 143
+    }
+  },
+  "families": {
+    "NOX CLIP": {
+      "url": "assets/img/bilt-product-cards/nox.webp",
+      "alt": "Gamme de clips NOX BILT",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=6",
+      "width": 900,
+      "height": 244,
+      "note": "Visuel de la gamme : la couleur varie selon l’épaisseur."
+    },
+    "MINI BOX NOX CLIP": {
+      "url": "assets/img/bilt-product-cards/mini-box.webp",
+      "alt": "Conditionnement BILT Mini Box NOX",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=6",
+      "width": 197,
+      "height": 147,
+      "note": "Visuel du conditionnement Mini Box."
+    },
+    "BIG BOX NOX CLIP": {
+      "url": "assets/img/bilt-product-cards/big-box.webp",
+      "alt": "Conditionnement BILT Big Box NOX",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=6",
+      "width": 331,
+      "height": 236,
+      "note": "Visuel du conditionnement Big Box."
+    },
+    "CLIP XXL": {
+      "url": "assets/img/bilt-product-cards/xxl.webp",
+      "alt": "Gamme de clips XXL BILT",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=9",
+      "width": 900,
+      "height": 334,
+      "note": "Visuel de la gamme : la couleur varie selon l’épaisseur."
+    },
+    "CROIX CRX & CALE": {
+      "url": "assets/img/bilt-product-cards/crx.webp",
+      "alt": "Croisillons CRX en situation de pose",
+      "source": "https://adgcomercial.es/wp-content/uploads/2025/10/BILT-CATALOGO-3.2-c.pdf#page=13",
+      "width": 900,
+      "height": 303,
+      "note": "Visuel de pose CRX, coloris de la référence non illustré."
+    },
+    "BIG BOX CALE": {
+      "url": "assets/img/bilt-product-cards/cale-box.webp",
+      "alt": "Cale remontable BILT",
+      "source": "https://images.squarespace-cdn.com/content/v1/6303350848baf04643f47e75/035add04-59c6-45bf-89db-0c33c77ba14e/Cu%C3%B1a_home.jpg",
+      "width": 900,
+      "height": 469,
+      "note": "Visuel de la cale, le carton n’est pas illustré."
+    }
+  }
+}
