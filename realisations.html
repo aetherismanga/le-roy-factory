@@ -56,6 +56,7 @@
 
     @media(max-width:700px){.realisations-grid{grid-template-columns:1fr}.realisation-card{min-height:330px}.realisations-filters{gap:.5rem;margin-bottom:1.5rem}.realisations-filters .btn{font-size:.76rem;padding:.48rem .75rem}.realisation-lightbox-caption{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));max-width:calc(100% - 74px);gap:.4rem;font-size:.78rem;padding:.5rem .62rem}.realisation-lightbox-caption span+span::before{margin-right:.4rem}.realisation-lightbox-close{width:42px;height:42px;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font-size:1.8rem}.realisation-lightbox-nav{display:none!important}}
   </style>
+  <link rel="stylesheet" href="assets/css/realisations-showroom.css?v=20261216">
   <link rel="stylesheet" href="assets/css/lrf-sage-bars.css?v=20260918-sage-mobile1">
 <style id="lrf-promo-no-frame-v4">
 html body:not(.crm-body) header .main-nav>li:has(>a.lrf-promo-cersaie-tab),
@@ -103,25 +104,25 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
 
   <main style="padding-top:140px;padding-bottom:4rem;">
     <div class="container">
-      <h1 style="font-size:2.5rem;margin-bottom:1rem;color:#1A2530;">Galerie des Réalisations</h1>
-      <p style="font-size:1.1rem;color:#666;margin-bottom:2rem;max-width:700px;">Explorez l'application de nos matériaux d'exception à travers des projets résidentiels et professionnels.</p>
-
-      <div class="realisations-filters" aria-label="Filtrer les réalisations">
-        <button class="btn btn-primary is-active" type="button" data-filter="tous">Tous</button>
-        <button class="btn btn-outline" type="button" data-filter="interieur">Intérieur</button>
-        <button class="btn btn-outline" type="button" data-filter="cuisine">Cuisine</button>
-        <button class="btn btn-outline" type="button" data-filter="salon">Salon</button>
-        <button class="btn btn-outline" type="button" data-filter="salle-de-bain">Salle de bain</button>
-        <button class="btn btn-outline" type="button" data-filter="villa">Villa</button>
-        <button class="btn btn-outline" type="button" data-filter="terrasse">Terrasse</button>
-        <button class="btn btn-outline" type="button" data-filter="pierre-naturelle">Pierre naturelle · SAXSO</button>
-        <button class="btn btn-outline" type="button" data-filter="piscine">Piscine</button>
-        <button class="btn btn-outline" type="button" data-filter="professionnel">Professionnel</button>
-        <button class="btn btn-outline" type="button" data-filter="residentiel">Résidentiel</button>
+      <section class="lrf-gallery-intro" aria-labelledby="gallery-title">
+        <p class="lrf-gallery-kicker">LE ROY FACTORY · INSPIRATIONS</p>
+        <h1 id="gallery-title">Galerie des réalisations</h1>
+        <p>Du premier regard au choix des matières. Explorez les projets et retrouvez les collections utilisées.</p>
+      </section>
+      <div class="lrf-gallery-tools">
+        <button class="lrf-gallery-filter-button" id="gallery-filter-toggle" type="button" aria-expanded="false" aria-controls="gallery-filter-panel">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="#184333"/><circle cx="16" cy="12" r="2" fill="#184333"/><circle cx="10" cy="18" r="2" fill="#184333"/></svg> Filtrer<span id="gallery-filter-count" hidden></span>
+        </button>
+        <p id="gallery-count" role="status" aria-live="polite"></p>
       </div>
-
-      <div class="realisations-grid" id="realisations-grid">
-        <article class="realisation-card" tabindex="0" role="button" data-categories="terrasse piscine residentiel" data-usine="VIEW Ceramica" data-reference="COCO Beige" data-format="40×60" aria-label="Agrandir VIEW COCO Beige 40x60 — piscine et terrasse">
+      <div class="lrf-gallery-filter-panel" id="gallery-filter-panel" hidden>
+        <label>Catégorie<select id="gallery-category"><option value="">Toutes les catégories</option></select></label>
+        <label>Style<select id="gallery-style"><option value="">Tous les styles</option></select></label>
+        <label>Univers<select id="gallery-universe"><option value="">Tous les univers</option></select></label>
+        <button class="lrf-gallery-reset" id="gallery-filter-reset" type="button">Réinitialiser</button>
+      </div>
+      <div class="realisations-grid" id="realisations-grid" id="gallery-grid">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-collection="view-coco.html" data-categories="terrasse piscine residentiel" data-usine="VIEW Ceramica" data-reference="COCO Beige" data-format="40×60" aria-label="Agrandir VIEW COCO Beige 40x60 — piscine et terrasse">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/View_Coco_Beige_40x60_piscine_03.jpg" alt="Réalisation piscine et terrasse en VIEW COCO Beige 40x60" loading="eager" fetchpriority="high" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">VIEW Ceramica</span>
@@ -131,7 +132,27 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="villa terrasse residentiel" data-usine="VIEW Ceramica" data-reference="COCO Light" data-format="40×60" aria-label="Agrandir VIEW COCO Light 40x60 — villa et terrasse">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Mosaïque" data-style="Effet pierre" data-categories="piscine exterieur residentiel" data-usine="Reviglass" data-reference="Green Bali · PA-06" data-format="2,5 × 2,5" data-collection="https://reviglass.es/en/producto/green-bali/" data-source="https://reviglass.es/transforme-su-piscina-en-un-paraiso-terrenal-con-green-bali-de-paradise-stones/" aria-label="Voir le projet Green Bali — Piscine privée en Espagne">
+          <img src="assets/img/realisations/official/reviglass-green-bali.webp" alt="Green Bali — Piscine privée en Espagne — Reviglass, Green Bali · PA-06" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">Reviglass</span>
+            <h3>Green Bali — Piscine privée en Espagne</h3>
+            <p>La mosaïque de verre Green Bali de la collection Paradise Stones tapisse ce bassin privé en Espagne.</p>
+            <div class="realisation-tags"><span>Piscine</span><span>Mosaïque</span></div>
+          </div>
+        </article>
+
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Pierre régénérée" data-style="Brique patinée" data-categories="interieur professionnel hotel" data-usine="Biopietra" data-reference="Listello Toscana Rosso Vintage" data-format="" data-collection="biopietra-listello-toscana.html" data-source="https://biopietra.com/en/biopietra-sulla-rivista-ville-casali/" aria-label="Voir le projet Palazzo di Varignana — Cave à vin">
+          <img src="assets/img/realisations/official/biopietra-varignana.webp" alt="Palazzo di Varignana — Cave à vin — Biopietra, Listello Toscana Rosso Vintage" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">Biopietra</span>
+            <h3>Palazzo di Varignana — Cave à vin</h3>
+            <p>La brique de parement Listello Toscana Rosso Vintage habille les voûtes de la cave de ce domaine italien.</p>
+            <div class="realisation-tags"><span>Hôtellerie</span><span>Pierre régénérée</span></div>
+          </div>
+        </article>
+
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-collection="view-coco.html" data-categories="villa terrasse residentiel" data-usine="VIEW Ceramica" data-reference="COCO Light" data-format="40×60" aria-label="Agrandir VIEW COCO Light 40x60 — villa et terrasse">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/View_Coco_Light_40x60_villa%20in%26out_HD_02.jpg" alt="Réalisation villa intérieur extérieur et terrasse en VIEW COCO Light 40x60" loading="lazy" fetchpriority="low" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">VIEW Ceramica</span>
@@ -141,7 +162,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur residentiel" data-usine="VIEW Ceramica" data-reference="CORSO Beige" data-format="60×90" aria-label="Agrandir VIEW CORSO Beige 60x90 — intérieur 1">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-collection="view-corso.html" data-categories="interieur residentiel" data-usine="VIEW Ceramica" data-reference="CORSO Beige" data-format="60×90" aria-label="Agrandir VIEW CORSO Beige 60x90 — intérieur 1">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/View%20-%20corso%20beige%2060x90.jpeg" alt="Réalisation intérieure VIEW CORSO Beige 60x90" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">VIEW Ceramica</span>
@@ -151,7 +172,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur residentiel" data-usine="VIEW Ceramica" data-reference="CORSO Beige" data-format="60×90" aria-label="Agrandir VIEW CORSO Beige 60x90 — intérieur 2">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-collection="view-corso.html" data-categories="interieur residentiel" data-usine="VIEW Ceramica" data-reference="CORSO Beige" data-format="60×90" aria-label="Agrandir VIEW CORSO Beige 60x90 — intérieur 2">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/view%20corso%20beige%2060x90%2002.jpeg" alt="Seconde réalisation intérieure VIEW CORSO Beige 60x90" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">VIEW Ceramica</span>
@@ -161,7 +182,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="SEDIMENTI" data-format="" aria-label="Agrandir ELIOS SEDIMENTI — exposition">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-collection="elios-sedimenti.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="SEDIMENTI" data-format="" aria-label="Agrandir ELIOS SEDIMENTI — exposition">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20expo%20sedimenti.jpeg" alt="Exposition ELIOS Ceramica collection SEDIMENTI" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -171,7 +192,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="piscine terrasse residentiel" data-usine="ELIOS Ceramica" data-reference="SLATE RIVER" data-format="30×60" aria-label="Agrandir ELIOS SLATE RIVER 30x60 — piscine Montpellier">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-collection="elios-slate.html" data-categories="piscine terrasse residentiel" data-usine="ELIOS Ceramica" data-reference="SLATE RIVER" data-format="30×60" aria-label="Agrandir ELIOS SLATE RIVER 30x60 — piscine Montpellier">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20piscine%20slate%20river%2030x60%20montpellier.jpeg" alt="Piscine à Montpellier en ELIOS SLATE RIVER 30x60" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -181,7 +202,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur residentiel" data-usine="ELIOS Ceramica" data-reference="SEDIMENTI" data-format="" aria-label="Agrandir ELIOS SEDIMENTI — réalisation">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-collection="elios-sedimenti.html" data-categories="interieur residentiel" data-usine="ELIOS Ceramica" data-reference="SEDIMENTI" data-format="" aria-label="Agrandir ELIOS SEDIMENTI — réalisation">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20sedimenti.jpeg" alt="Réalisation ELIOS Ceramica collection SEDIMENTI" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -191,7 +212,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="terrasse piscine residentiel" data-usine="ELIOS Ceramica" data-reference="SLATE RIVER" data-format="30×60" aria-label="Agrandir ELIOS SLATE RIVER 30x60 — Nîmes">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-collection="elios-slate.html" data-categories="terrasse piscine residentiel" data-usine="ELIOS Ceramica" data-reference="SLATE RIVER" data-format="30×60" aria-label="Agrandir ELIOS SLATE RIVER 30x60 — Nîmes">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20slate%20river%2030x60%20nimes.jpeg" alt="Réalisation à Nîmes en ELIOS SLATE RIVER 30x60" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -201,7 +222,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="terrasse piscine residentiel" data-usine="ELIOS Ceramica" data-reference="SLATE RIVER" data-format="30×60" aria-label="Agrandir ELIOS SLATE RIVER 30x60 — Nîmes vue 2">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-collection="elios-slate.html" data-categories="terrasse piscine residentiel" data-usine="ELIOS Ceramica" data-reference="SLATE RIVER" data-format="30×60" aria-label="Agrandir ELIOS SLATE RIVER 30x60 — Nîmes vue 2">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/ELIOS%20SLATE%20RIVER%2030X60%20nimes1.jpeg" alt="Seconde vue de la réalisation à Nîmes en ELIOS SLATE RIVER 30x60" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -211,7 +232,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, espace comptoir">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-collection="elios-dust.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, espace comptoir">
           <img src="assets/img/realisations-20261202/elios-dust-feuillette-comptoir.jpg" alt="Sol hexagonal ELIOS DUST dans l’espace comptoir de la boulangerie Feuillette" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -221,7 +242,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, circulation">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-collection="elios-dust.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, circulation">
           <img src="assets/img/realisations-20261202/elios-dust-feuillette-circulation.jpg" alt="Circulation de la boulangerie Feuillette avec un sol hexagonal ELIOS DUST" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -231,7 +252,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, détail du sol">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-collection="elios-dust.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, détail du sol">
           <img src="assets/img/realisations-20261202/elios-dust-feuillette-sol-hexagonal.jpg" alt="Détail du calepinage hexagonal ELIOS DUST dans la boulangerie Feuillette" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -241,7 +262,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, raccord entre espaces">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-collection="elios-dust.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, raccord entre espaces">
           <img src="assets/img/realisations-20261202/elios-dust-feuillette-raccord-espaces.jpg" alt="Raccord entre deux compositions hexagonales ELIOS DUST chez Feuillette" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -251,7 +272,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, transition des matières">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-collection="elios-dust.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, transition des matières">
           <img src="assets/img/realisations-20261202/elios-dust-feuillette-transition-bois.jpg" alt="Transition entre le sol hexagonal ELIOS DUST et un sol à l’aspect bois chez Feuillette" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -261,7 +282,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, espace café">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-collection="elios-dust.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, espace café">
           <img src="assets/img/realisations-20261202/elios-dust-feuillette-espace-cafe.jpg" alt="Espace café Feuillette avec un sol hexagonal multicolore ELIOS DUST" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -271,7 +292,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, coin banquette">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-collection="elios-dust.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, coin banquette">
           <img src="assets/img/realisations-20261202/elios-dust-feuillette-banquette.jpg" alt="Sol hexagonal multicolore ELIOS DUST devant la banquette de l’espace café Feuillette" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -281,7 +302,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, côté baie vitrée">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-collection="elios-dust.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, côté baie vitrée">
           <img src="assets/img/realisations-20261202/elios-dust-feuillette-baie-vitree.jpg" alt="Composition hexagonale ELIOS DUST dans l’espace café Feuillette près de la baie vitrée" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -291,7 +312,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="Feuillette — Espace salon" data-format="" aria-label="Agrandir Feuillette — Espace salon">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="Feuillette — Espace salon" data-format="" aria-label="Agrandir Feuillette — Espace salon">
           <img src="assets/img/realisations-20261202/feuillette-espace-salon.jpg" alt="Espace salon de la boulangerie Feuillette avec fauteuils et sol à l’aspect bois" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -301,7 +322,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="Feuillette — Espace salon" data-format="" aria-label="Agrandir Feuillette — Espace salon, seconde vue">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="Feuillette — Espace salon" data-format="" aria-label="Agrandir Feuillette — Espace salon, seconde vue">
           <img src="assets/img/realisations-20261202/feuillette-espace-salon-vue-2.jpg" alt="Seconde vue de l’espace salon de la boulangerie Feuillette" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -311,7 +332,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="Feuillette — Habillage mural" data-format="" aria-label="Agrandir Feuillette — Habillage mural">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="Feuillette — Habillage mural" data-format="" aria-label="Agrandir Feuillette — Habillage mural">
           <img src="assets/img/realisations-20261202/feuillette-habillage-mural.jpg" alt="Détail du carrelage mural brillant et des boiseries de la boulangerie Feuillette" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -321,7 +342,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="terrasse professionnel" data-usine="ELIOS Ceramica" data-reference="Feuillette — Vue extérieure" data-format="" aria-label="Agrandir Feuillette — Vue extérieure">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="" data-categories="terrasse professionnel" data-usine="ELIOS Ceramica" data-reference="Feuillette — Vue extérieure" data-format="" aria-label="Agrandir Feuillette — Vue extérieure">
           <img src="assets/img/realisations-20261202/feuillette-vue-exterieure.jpg" alt="Façade et terrasse de la boulangerie Feuillette" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -331,7 +352,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="terrasse residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Pierre de Luserna" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Terrasse en pierre de Luserna">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Pierre naturelle" data-style="Pierre naturelle" data-collection="pierre-naturelle-saxso.html" data-categories="terrasse residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Pierre de Luserna" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Terrasse en pierre de Luserna">
           <img src="assets/img/saxso-2026/photo-28.jpeg" alt="Terrasse en pierre de Luserna — photographie du catalogue SAXSO" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">SAXSO</span>
@@ -341,7 +362,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="terrasse piscine residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Sakkara" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Sakkara — Terrasse &amp; piscine">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Pierre naturelle" data-style="Pierre naturelle" data-collection="pierre-naturelle-saxso.html" data-categories="terrasse piscine residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Sakkara" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Sakkara — Terrasse &amp; piscine">
           <img src="assets/img/saxso-2026/photo-245.jpeg" alt="Sakkara — Terrasse &amp; piscine — photographie du catalogue SAXSO" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">SAXSO</span>
@@ -351,7 +372,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="terrasse residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Travertin" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Travertin — Aménagement extérieur">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Pierre naturelle" data-style="Pierre naturelle" data-collection="pierre-naturelle-saxso.html" data-categories="terrasse residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Travertin" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Travertin — Aménagement extérieur">
           <img src="assets/img/saxso-2026/photo-324.jpeg" alt="Travertin — Aménagement extérieur — photographie du catalogue SAXSO" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">SAXSO</span>
@@ -361,7 +382,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="piscine terrasse residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Quartzite brésilienne" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Quartzite brésilienne — Plage de piscine">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Pierre naturelle" data-style="Pierre naturelle" data-collection="pierre-naturelle-saxso.html" data-categories="piscine terrasse residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Quartzite brésilienne" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Quartzite brésilienne — Plage de piscine">
           <img src="assets/img/saxso-2026/photo-639.jpeg" alt="Quartzite brésilienne — Plage de piscine — photographie du catalogue SAXSO" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">SAXSO</span>
@@ -371,7 +392,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur salon residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Ardoise noire CG003" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Ardoise noire CG003 — Cheminée">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Pierre naturelle" data-style="Pierre naturelle" data-collection="saxso-catalogue-interactif.html" data-categories="interieur salon residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Ardoise noire CG003" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Ardoise noire CG003 — Cheminée">
           <img src="assets/img/saxso-2026/photo-1089.jpeg" alt="Ardoise noire CG003 — Cheminée — photographie du catalogue SAXSO" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">SAXSO</span>
@@ -381,7 +402,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-categories="interieur salle-de-bain residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Polar White" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Polar White — Salle de bain">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Pierre naturelle" data-style="Pierre naturelle" data-collection="pierre-naturelle-saxso.html" data-categories="interieur salle-de-bain residentiel pierre-naturelle" data-usine="SAXSO" data-reference="Polar White" data-format="Pierre naturelle" aria-label="Agrandir SAXSO Polar White — Salle de bain">
           <img src="assets/img/saxso-2026/photo-1452.jpeg" alt="Polar White — Salle de bain — photographie du catalogue SAXSO" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">SAXSO</span>
@@ -391,29 +412,40 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <div class="gallery-empty" id="gallery-empty">Aucune réalisation n'est encore intégrée dans cette catégorie.</div>
+        <div class="gallery-empty" id="gallery-empty">Aucun projet ne correspond à ces filtres. Modifiez la sélection pour voir d’autres réalisations.</div>
       </div>
     </div>
   </main>
 
-  <div class="realisation-lightbox" id="realisation-lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Réalisation en plein écran">
+  <div class="realisation-lightbox" id="realisation-lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Détails de la réalisation">
     <button class="realisation-lightbox-nav prev" id="realisation-lightbox-prev" type="button" aria-label="Image précédente">‹</button>
     <img class="realisation-lightbox-image" id="realisation-lightbox-image" alt="">
     <button class="realisation-lightbox-nav next" id="realisation-lightbox-next" type="button" aria-label="Image suivante">›</button>
-    <button class="realisation-lightbox-close" id="realisation-lightbox-close" type="button" aria-label="Fermer le plein écran">×</button>
+    <button class="realisation-lightbox-close" id="realisation-lightbox-close" type="button" aria-label="Fermer la réalisation">×</button>
     <div class="realisation-lightbox-caption" aria-live="polite">
       <strong id="realisation-lightbox-usine"></strong>
       <span id="realisation-lightbox-reference"></span>
       <span id="realisation-lightbox-format"></span>
+      <p class="lrf-gallery-detail" id="realisation-lightbox-details"></p>
+      <div class="lrf-gallery-detail-links">
+        <a id="realisation-lightbox-collection" hidden>Voir la collection <span aria-hidden="true">→</span></a>
+        <a id="realisation-lightbox-source" hidden target="_blank" rel="noopener noreferrer">Voir le projet chez le fabricant ↗</a>
+      </div>
     </div>
   </div>
 
   <footer><div class="container" style="text-align:center;padding:2rem 0;"><p style="color:#fff!important;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.9);">&copy; 2026 LE ROY FACTORY. Tous droits réservés. Réservé aux professionnels.</p></div></footer>
 
-  <script defer src="assets/js/app.js?v=20261106-firstpaint1"></script>
+  <script defer src="assets/js/app.js?v=20261216-mobile-drawer1"></script>
   <script>
     (()=>{
-      const buttons=[...document.querySelectorAll('[data-filter]')];
+      const toggle=document.getElementById('gallery-filter-toggle');
+      const panel=document.getElementById('gallery-filter-panel');
+      const selectors=['category','style','universe'].map(name=>document.getElementById('gallery-'+name));
+      const reset=document.getElementById('gallery-filter-reset');
+      const count=document.getElementById('gallery-count');
+      const badge=document.getElementById('gallery-filter-count');
+      const labels={interieur:'Intérieur',exterieur:'Extérieur',cuisine:'Cuisine',salon:'Salon','salle-de-bain':'Salle de bain',villa:'Villa',terrasse:'Terrasse',piscine:'Piscine',professionnel:'Professionnel',residentiel:'Résidentiel',facade:'Façade',commerce:'Commerce',hotel:'Hôtellerie',restaurant:'Restaurant'};
       const cards=[...document.querySelectorAll('.realisation-card[data-categories]')];
       const empty=document.getElementById('gallery-empty');
       const lightbox=document.getElementById('realisation-lightbox');
@@ -426,7 +458,6 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
       const formatEl=document.getElementById('realisation-lightbox-format');
       let lastFocused=null;
       let currentIndex=-1;
-      const normalize=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 
       const getVisibleCards=()=>cards.filter(card=>!card.hidden);
 
@@ -436,23 +467,41 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         nextButton.hidden=!multiple;
       }
 
-      function applyFilter(filter){
-        let visible=0;
-        cards.forEach(card=>{
-          const categories=normalize(card.dataset.categories).split(/\s+/);
-          const show=filter==='tous'||categories.includes(filter);
-          card.hidden=!show;
-          if(show)visible++;
-        });
-        if(empty)empty.style.display=visible?'none':'block';
-        buttons.forEach(btn=>{
-          const active=normalize(btn.dataset.filter)===filter;
-          btn.classList.toggle('is-active',active);
-          btn.classList.toggle('btn-primary',active);
-          btn.classList.toggle('btn-outline',!active);
-          btn.setAttribute('aria-pressed',String(active));
-        });
+      const categoryKeys=card=>card.dataset.categories.split(/\s+/).filter(key=>labels[key]);
+      const values=card=>{
+        const keys=categoryKeys(card);
+        if(keys.some(key=>['terrasse','piscine','facade'].includes(key))&&!keys.includes('exterieur')) keys.push('exterieur');
+        return [keys,[card.dataset.style],[card.dataset.universe]];
+      };
+      selectors.forEach((select,index)=>{
+        const options=new Set(cards.flatMap(card=>values(card)[index]).filter(Boolean));
+        [...options].sort((a,b)=>(labels[a]||a).localeCompare(labels[b]||b,'fr')).forEach(value=>select.add(new Option(labels[value]||value,value)));
+        select.addEventListener('change',applyFilter);
+      });
+      function applyFilter(){
+        const selected=selectors.map(select=>select.value);
+        cards.forEach(card=>{card.hidden=!values(card).every((choices,index)=>!selected[index]||choices.includes(selected[index]));});
+        const visible=getVisibleCards().length;
+        empty.style.display=visible?'none':'block';
+        count.textContent=visible+' '+(visible>1?'réalisations':'réalisation');
+        const active=selected.filter(Boolean).length;
+        badge.textContent=active;
+        badge.hidden=!active;
+        reset.disabled=!active;
         updateNav();
+      }
+      function setPanel(open){
+        panel.hidden=!open;
+        toggle.setAttribute('aria-expanded',String(open));
+      }
+      toggle.addEventListener('click',()=>setPanel(panel.hidden));
+      panel.addEventListener('keydown',event=>{if(event.key==='Escape'){setPanel(false);toggle.focus();}});
+      reset.addEventListener('click',()=>{selectors.forEach(select=>{select.value='';});applyFilter();selectors[0].focus();});
+      function putLink(id,href){
+        const link=document.getElementById(id);
+        link.hidden=!href;
+        if(href)link.href=href;
+        else link.removeAttribute('href');
       }
 
       function showCard(card){
@@ -466,6 +515,10 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         usineEl.textContent=card.dataset.usine||'';
         referenceEl.textContent=card.dataset.reference||'';
         formatEl.textContent=card.dataset.format||'';
+        formatEl.hidden=!card.dataset.format;
+        document.getElementById('realisation-lightbox-details').textContent=card.querySelector('.realisation-content p')?.textContent||'';
+        putLink('realisation-lightbox-collection',card.dataset.collection);
+        putLink('realisation-lightbox-source',card.dataset.source);
         updateNav();
       }
 
@@ -477,7 +530,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         showCard(visibleCards[currentIndex]);
       }
 
-      async function openLightbox(card){
+      function openLightbox(card){
         const image=card.querySelector('img');
         if(!image)return;
         lastFocused=document.activeElement;
@@ -486,25 +539,20 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         lightbox.setAttribute('aria-hidden','false');
         document.body.classList.add('lightbox-open');
         closeButton.focus({preventScroll:true});
-        try{
-          if(lightbox.requestFullscreen&&!document.fullscreenElement)await lightbox.requestFullscreen();
-        }catch(_){}
+
       }
 
-      async function closeLightbox(fromFullscreenChange=false){
+      function closeLightbox(){
         if(!lightbox.classList.contains('open'))return;
         lightbox.classList.remove('open');
         lightbox.setAttribute('aria-hidden','true');
         document.body.classList.remove('lightbox-open');
         lightboxImage.removeAttribute('src');
         currentIndex=-1;
-        if(!fromFullscreenChange&&document.fullscreenElement===lightbox){
-          try{await document.exitFullscreen();}catch(_){}
-        }
+
         if(lastFocused?.focus)lastFocused.focus({preventScroll:true});
       }
 
-      buttons.forEach(btn=>btn.addEventListener('click',()=>applyFilter(normalize(btn.dataset.filter))));
       cards.forEach(card=>{
         card.addEventListener('click',()=>openLightbox(card));
         card.addEventListener('keydown',e=>{
@@ -518,7 +566,11 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
 
       document.addEventListener('keydown',e=>{
         if(!lightbox.classList.contains('open'))return;
-        if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}
+        if(e.key==='Tab'){
+          const stops=[...lightbox.querySelectorAll('button:not([hidden]),a[href]:not([hidden])')];
+          if(e.shiftKey&&document.activeElement===stops[0]){e.preventDefault();stops.at(-1)?.focus();}
+          else if(!e.shiftKey&&document.activeElement===stops.at(-1)){e.preventDefault();stops[0]?.focus();}
+        }else if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}
         else if(e.key==='ArrowRight'){e.preventDefault();go(1);}
         else if(e.key==='Escape')closeLightbox();
       });
@@ -530,11 +582,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         });
       }).catch(error=>console.warn('Navigation tactile des réalisations indisponible.',error));
 
-      document.addEventListener('fullscreenchange',()=>{
-        if(!document.fullscreenElement&&lightbox.classList.contains('open'))closeLightbox(true);
-      });
-
-      applyFilter('tous');
+      applyFilter();
     })();
   </script>
 </body>

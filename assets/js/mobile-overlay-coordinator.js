@@ -112,6 +112,9 @@
     for(const m of mutations){
       if(m.type!=='attributes'||m.attributeName!=='class')continue;
       const el=m.target;
+      if(el.classList.contains('burger-btn')&&!el.classList.contains('active')){
+        setTimeout(maybeRestoreElios,50);
+      }
       if(el.classList.contains('viewlots26-modal')&&el.classList.contains('open')){
         updateOverlayTop();hideEliosBanner();requestAnimationFrame(resetViewTop);setTimeout(resetViewTop,100);
       }
@@ -129,7 +132,7 @@
 
   function bind(){
     updateOverlayTop();
-    [getView(),getCersaie(),getElios()].filter(Boolean).forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));
+    [getView(),getCersaie(),getElios(),document.querySelector('header .burger-btn')].filter(Boolean).forEach(el=>observer.observe(el,{attributes:true,attributeFilter:['class']}));
     const vf=document.querySelector('.viewlots26-frame');if(vf&&!vf.dataset.lrfTopReset){vf.dataset.lrfTopReset='1';vf.addEventListener('load',()=>setTimeout(resetViewTop,0))}
   }
 

@@ -1,0 +1,73 @@
+/* Le Roy Factory · Galerie d’architecte. No styling changes outside Sélections. */
+body.lrf-showroom main {
+  --sr-ink:#26231e; --sr-paper:#f8f3eb; --sr-clay:#a44931; --sr-line:#c7b9a9;
+  background:var(--sr-paper); color:var(--sr-ink);
+}
+.lrf-showroom .showroom-entrance,.lrf-showroom main .insp-v2-shell{
+  width:min(1440px,calc(100% - clamp(28px,6vw,108px)));max-width:none;min-width:0;margin-inline:auto;box-sizing:border-box;
+}
+.lrf-showroom .showroom-entrance{
+  display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.58fr);align-items:center;
+  gap:clamp(16px,4vw,70px);padding:clamp(16px,4vw,56px) 0 clamp(14px,3vw,40px);border-bottom:1px solid var(--sr-line);
+}
+.lrf-showroom .showroom-kicker{
+  display:flex;align-items:center;gap:.75rem;margin:0 0 .58rem;color:var(--sr-clay);font-size:.76rem;letter-spacing:.24em;text-transform:uppercase;font-weight:840;
+}
+.lrf-showroom .showroom-kicker::after{content:"";height:1px;width:2.1rem;background:currentColor}
+.lrf-showroom .showroom-copy h1,.lrf-showroom .showroom-univers-heading h2{
+  font-family:Georgia,"Times New Roman",serif;color:#26231e;font-weight:500;letter-spacing:-.043em;text-shadow:none;text-transform:none;
+}
+.lrf-showroom .showroom-copy h1{font-size:clamp(2.75rem,5.25vw,6.1rem);line-height:.96;margin:.14em 0 .25em}
+.lrf-showroom .showroom-copy>p:last-child{margin:0;color:#574e43;font-size:clamp(.85rem,1.25vw,1.05rem);max-width:34ch;line-height:1.55}
+.lrf-showroom .showroom-diptych{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0}
+.lrf-showroom .showroom-diptych figure{position:relative;margin:0;isolation:isolate;overflow:hidden;background:#d9c7ae}
+.lrf-showroom .showroom-diptych img{display:block;width:100%;height:clamp(184px,23vw,370px);object-fit:cover}
+.lrf-showroom .showroom-diptych figure:first-child img{object-position:55% 52%}
+.lrf-showroom .showroom-diptych figure:last-child img{object-position:56% 61%}
+.lrf-showroom .showroom-diptych figcaption{position:absolute;inset:auto 0 0;padding:.52rem .64rem;background:#231a15d9;color:#fff4e8;font-size:clamp(.63rem,1vw,.78rem);line-height:1.2}
+.lrf-showroom main .insp-v2-shell{padding-inline:0!important}
+.lrf-showroom .showroom-univers-heading{display:flex;align-items:center;gap:clamp(.6rem,2vw,2rem);margin:clamp(.78rem,2.4vw,1.9rem) 0 .72rem}
+.lrf-showroom .showroom-univers-heading h2{font-size:clamp(1.75rem,3.8vw,3.4rem);line-height:1;margin:0}
+.lrf-showroom .showroom-univers-heading>span{display:block;flex:1;background:var(--sr-line);height:1px}
+body.lrf-showroom main #insp-categories{counter-reset:sr-card;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:clamp(7px,1vw,15px)!important;width:100%!important;max-width:100%!important;margin-inline:0!important;align-items:stretch}
+body.lrf-showroom main #insp-categories>.category-card{
+  counter-increment:sr-card;position:relative;display:flex!important;flex-direction:column;justify-content:end;align-items:flex-start;box-sizing:border-box;
+  width:100%!important;min-width:0!important;max-width:100%!important;isolation:isolate;overflow:hidden;aspect-ratio:auto!important;height:clamp(134px,15vw,208px)!important;
+  min-height:0!important;padding:clamp(.52rem,1.25vw,1rem)!important;border-radius:4px!important;border:0!important;text-align:left!important;
+  background-image:linear-gradient(180deg,#20171222 0%,#2017120a 28%,#17100bdf 100%),var(--sr-photo)!important;
+  background-position:center, var(--sr-position,center)!important;background-repeat:no-repeat!important;background-size:cover!important;background-color:#795c48!important;
+  color:#fff9ee!important;box-shadow:none!important;
+}
+body.lrf-showroom main #insp-categories>.category-card::before{content:counter(sr-card,decimal-leading-zero);position:absolute;inset:.52rem auto auto .63rem;font:italic 600 clamp(.74rem,1.3vw,1.12rem)/1 Georgia,serif;color:white;background:#2e231c8c;border-radius:2px;padding:.2em .26em;z-index:1}
+body.lrf-showroom main #insp-categories>.category-card .category-name{
+  display:block!important;position:static!important;padding:0!important;margin:0!important;min-height:0!important;color:#fff9ef!important;
+  font:500 clamp(1.2rem,2.2vw,2.3rem)/1.07 Georgia,"Times New Roman",serif!important;letter-spacing:-.025em;text-shadow:0 1px 5px #1e140c;
+}
+body.lrf-showroom main #insp-categories>.category-card .category-icon,
+body.lrf-showroom main #insp-categories>.category-card .category-meta{display:none!important}
+.lrf-showroom .showroom-card-credit{display:block;margin-top:.25rem;font-size:clamp(.58rem,.85vw,.76rem);line-height:1.2;color:#fff3e3;font-weight:690;text-shadow:0 1px 4px #160e08}
+body.lrf-showroom main #insp-categories>.category-card.active,
+body.lrf-showroom main #insp-categories>.category-card[aria-pressed=true]{box-shadow:inset 0 0 0 3px #f4c493!important}
+body.lrf-showroom main #insp-categories>.category-card:hover,
+body.lrf-showroom main #insp-categories>.category-card:focus-visible{outline:2px solid #a34a31;outline-offset:3px}
+.lrf-showroom #insp-categories>[data-cat=carrelage]{--sr-photo:url('../img/selections-showroom/az-blue.webp');--sr-position:55% 65%}
+.lrf-showroom #insp-categories>[data-cat=exception]{--sr-photo:url('../img/selections-showroom/pecch-rossa.webp')}
+.lrf-showroom #insp-categories>[data-cat=mosaique]{--sr-photo:url('../img/selections-showroom/reviglass.webp');--sr-position:54% 60%}
+.lrf-showroom #insp-categories>[data-cat=parement]{--sr-photo:url('../img/selections-showroom/travertin.webp');--sr-position:32% 76%}
+.lrf-showroom #insp-categories>[data-cat=meubles]{--sr-photo:url('../img/selections-showroom/anima-1.webp');--sr-position:42% 58%}
+.lrf-showroom #insp-categories>[data-cat=robinetterie]{--sr-photo:url('../img/selections-showroom/petracer-tap.webp');--sr-position:53% 37%}
+.lrf-showroom #insp-categories>[data-cat=sanitaire]{--sr-photo:url('../img/selections-showroom/petracer-bath.webp');--sr-position:49% 70%}
+.lrf-showroom #insp-categories>[data-cat=outillages]{--sr-photo:url('../img/selections-showroom/bilt-talox.webp');--sr-position:50% 54%}
+@media(max-width:850px){
+  .lrf-showroom .showroom-entrance{grid-template-columns:1fr;gap:.86rem}
+  .lrf-showroom .showroom-copy h1{font-size:clamp(2.4rem,8.2vw,4.35rem)}
+  .lrf-showroom .showroom-diptych img{height:clamp(102px,31vw,220px)}
+  body.lrf-showroom main #insp-categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:480px){
+  .lrf-showroom .showroom-copy h1{margin:.12em 0 .2em}
+  .lrf-showroom .showroom-copy>p:last-child{max-width:43ch;line-height:1.35}
+  body.lrf-showroom main #insp-categories>.category-card{height:clamp(103px,29vw,140px)!important}
+  body.lrf-showroom main #insp-categories>.category-card .category-name{font-size:clamp(1rem,5vw,1.26rem)!important}
+  .lrf-showroom .showroom-diptych figcaption{padding:.35rem .3rem}
+}

@@ -289,13 +289,179 @@ installNeobathConfigDataNormalizer();
 installProSessionBridge();
 installJarvisWeb();
 
+/* Navigation publique : seul le tiroir mobile est modifié. */
+function installPublicMobileDrawer(burger, list) {
+    const header = burger.closest('header');
+    if (!header || !list.matches('.main-nav') || document.body.classList.contains('crm-body')) return false;
+
+    const mobile = window.matchMedia('(max-width: 900px)');
+    const style = document.createElement('style');
+    style.textContent = `
+      @media (max-width:900px) {
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) {
+          position:fixed!important; inset:var(--lrf-drawer-top,76px) 0 auto auto!important;
+          height:auto!important; min-height:0!important;
+          max-height:calc(100vh - var(--lrf-drawer-top,76px))!important;
+          max-height:calc(100dvh - var(--lrf-drawer-top,76px))!important;
+          width:min(88vw,400px)!important; max-width:100%!important;
+          box-sizing:border-box!important; overflow-y:auto!important; overscroll-behavior:contain;
+          display:flex!important; flex-direction:column!important; align-items:stretch!important;
+          justify-content:flex-start!important; gap:4px!important; margin:0!important;
+          padding:18px 14px calc(18px + env(safe-area-inset-bottom))!important;
+          background:linear-gradient(155deg,#f9f6ec,#fffefa 74%)!important;
+          border:1px solid #e8dfc9!important; border-right:0!important;
+          border-radius:0 0 0 26px!important;
+          box-shadow:-16px 18px 46px #152b2260!important;
+          z-index:100010!important; visibility:hidden!important; pointer-events:none!important;
+          transform:translateX(106%)!important;
+          transition:transform .23s ease,visibility 0s linear .23s!important;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]).active {
+          visibility:visible!important; pointer-events:auto!important; transform:none!important;
+          transition-delay:0s!important;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li {
+          display:block!important; flex:0 0 auto!important; width:100%!important;
+          margin:0!important; padding:0!important; border:0!important;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) .lrf-drawer-heading {
+          box-sizing:border-box; padding:4px 11px 10px!important; color:#52685b;
+          font:700 .72rem/1.3 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.14em;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li > a {
+          box-sizing:border-box!important; display:flex!important; justify-content:space-between!important;
+          align-items:center!important; gap:10px!important; width:100%!important; min-height:44px!important;
+          margin:0!important; padding:9px 11px!important; border:1px solid transparent!important;
+          border-radius:11px!important; text-align:left!important; text-transform:none!important;
+          color:#284235!important; text-shadow:none!important; background:transparent!important;
+          box-shadow:none!important; letter-spacing:0!important; line-height:1.24!important;
+          font-size:.94rem!important; font-weight:650!important; opacity:1!important; white-space:normal!important;
+          -webkit-tap-highlight-color:#dbe8dc;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li > a::before {
+          display:none!important;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li > a::after {
+          display:block!important; content:''!important; position:static!important; inset:auto!important;
+          flex:0 0 6px; width:6px!important; height:6px!important; margin:0 2px 0 0!important;
+          background:transparent!important; border-radius:0!important; border:0!important;
+          border-right:1.5px solid currentColor!important; border-top:1.5px solid currentColor!important;
+          transform:rotate(45deg)!important; opacity:.72!important; box-shadow:none!important;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li > a.lrf-cersaie-news-tab {
+          color:#664a1e!important; background:#f3e8ce!important; font-size:.82rem!important;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li > a.active,
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li > a[aria-current="page"],
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li > a:not(.agent-btn):active {
+          background:#dfeadf!important; border-color:#cddccd!important; color:#163b2d!important;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li > a.agent-btn {
+          margin-top:8px!important; background:#234738!important; border-color:#234738!important;
+          color:#fff9e6!important; font-weight:750!important;
+        }
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) > li > a:focus-visible {
+          outline:2px solid #8a641c!important; outline-offset:1px;
+        }
+        .lrf-mobile-drawer-shade {
+          position:fixed; z-index:999; inset:var(--lrf-drawer-top,76px) 0 0;
+          background:#11271ebb; touch-action:none;
+        }
+        .lrf-mobile-drawer-shade[hidden] {display:none!important}
+        html.lrf-mobile-drawer-open, html.lrf-mobile-drawer-open body {overscroll-behavior:none;overflow:hidden!important}
+      }
+      @media (min-width:901px) { .lrf-mobile-drawer-shade,.lrf-drawer-heading {display:none!important} }
+      @media (max-width:900px) and (prefers-reduced-motion:reduce) {
+        html body:not(.crm-body) header nav ul[data-lrf-mobile-drawer]:is(#lrf-mobile-public-drawer,[id]) {transition:none!important}
+      }`;
+    document.head.append(style);
+
+    const root = document.documentElement;
+    // Keep the backdrop in the header stacking context, alongside the active list.
+    const shade = document.createElement('div');
+    shade.className = 'lrf-mobile-drawer-shade';
+    shade.hidden = true;
+    shade.setAttribute('aria-hidden', 'true');
+    list.parentElement.append(shade);
+    list.dataset.lrfMobileDrawer = '';
+    if (!list.id) list.id = 'lrf-mobile-public-drawer';
+    const heading = document.createElement('li');
+    heading.className = 'lrf-drawer-heading';
+    heading.setAttribute('aria-hidden', 'true');
+    heading.textContent = 'Explorer Le Roy Factory';
+
+    let open = false;
+    const updateTop = () => {
+        if (mobile.matches) header.style.setProperty('--lrf-drawer-top', Math.max(0, Math.ceil(header.getBoundingClientRect().bottom)) + 'px');
+    };
+    const links = () => [...list.querySelectorAll('a[href]')].filter(link => link.getClientRects().length);
+    const safeFocus = el => el?.focus({preventScroll:true});
+    function setOpen(next, restore = true) {
+        const wasOpen = open;
+        open = Boolean(next && mobile.matches);
+        burger.classList.toggle('active', open);
+        list.classList.toggle('active', open);
+        root.classList.toggle('lrf-mobile-drawer-open', open);
+        shade.hidden = !open;
+        list.inert = mobile.matches && !open;
+        if (mobile.matches) {
+            if (!heading.isConnected) list.prepend(heading);
+            burger.setAttribute('aria-controls', list.id);
+            burger.setAttribute('aria-expanded', String(open));
+            burger.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+        } else {
+            heading.remove();
+            burger.removeAttribute('aria-controls');
+            burger.removeAttribute('aria-expanded');
+            burger.setAttribute('aria-label', 'Menu');
+        }
+        if (open) {
+            updateTop();
+            list.scrollTop = 0;
+            safeFocus(links()[0] || burger);
+        } else if (wasOpen && restore) {
+            safeFocus(burger);
+        }
+    }
+
+    burger.addEventListener('click', () => {
+        if (mobile.matches) setOpen(!open);
+    });
+    list.addEventListener('click', event => {
+        if (open && event.target.closest('a[href]')) setOpen(false);
+    });
+    shade.addEventListener('click', () => setOpen(false));
+    document.addEventListener('keydown', event => {
+        if (!open) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            setOpen(false);
+        } else if (event.key === 'Tab') {
+            const focusables = [burger, ...links()];
+            const current = focusables.indexOf(document.activeElement);
+            const next = current < 0 ? (event.shiftKey ? focusables.length - 1 : 0)
+                : (current + (event.shiftKey ? -1 : 1) + focusables.length) % focusables.length;
+            event.preventDefault();
+            focusables[next].focus();
+        }
+    });
+    const onBreakpoint = () => setOpen(false, false);
+    if (mobile.addEventListener) mobile.addEventListener('change', onBreakpoint);
+    else mobile.addListener(onBreakpoint);
+    window.addEventListener('resize', updateTop, {passive:true});
+    window.addEventListener('pageshow', () => setOpen(false, false));
+    if (typeof ResizeObserver === 'function') new ResizeObserver(updateTop).observe(header);
+    setOpen(false, false);
+    return true;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     installJarvisWeb();
 
     const burgerBtn = document.querySelector('.burger-btn');
     const mainNav = document.querySelector('header nav ul');
 
-    if (burgerBtn && mainNav) {
+    if (burgerBtn && mainNav && !installPublicMobileDrawer(burgerBtn, mainNav)) {
         burgerBtn.addEventListener('click', () => {
             burgerBtn.classList.toggle('active');
             mainNav.classList.toggle('active');

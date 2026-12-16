@@ -7,7 +7,7 @@
     {id:'meubles',label:'Meubles',icon:'▥',partners:['Randal Pro','Neobath',"Petracer's",'Bulbo']},
     {id:'robinetterie',label:'Robinetterie & miroir',icon:'◉',partners:['Aquahome','Opal','Reitano Rubinetterie',"Petracer's"]},
     {id:'sanitaire',label:'Sanitaire',icon:'○',partners:["Petracer's",'UPTREND']},
-    {id:'outillages',label:'Outillages / divers',icon:'⚒',partners:['Bilt','Molins / Propamsa']}
+    {id:'outillages',label:'Outillage / colle',icon:'⚒',partners:['Bilt','Molins / Propamsa']}
   ];
   const PARTNERS={
     'Elios Ceramica':{slug:'elios-ceramica',logo:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios.png',country:'Italie',data:'elios'},
@@ -114,7 +114,18 @@
   if(!categories||!partnerGrid||!workspace||!productGrid)return;
 
   function catMeta(c){return c.partners.length?c.partners.join(' · '):'Bientôt disponible'}
-  function renderCategories(){categories.innerHTML=CATEGORIES.map(c=>`<button type="button" aria-label="${esc(c.label)}" aria-pressed="${c.id===state.category}" class="category-card ${c.id===state.category?'active':''}" data-cat="${c.id}"><span class="category-icon">${c.icon}</span><span class="category-name">${esc(c.label)}</span><span class="category-meta">${esc(catMeta(c))}</span></button>`).join('')}
+  // Photo credits shown only on the redesigned Sélections entry.
+  const SHOWROOM_CREDITS={
+    carrelage:'Elios · Azuli Mood Blue',
+    exception:'Pecchioli Firenze · Arte Rossa',
+    mosaique:'Reviglass · ST-04 Sukabumi',
+    parement:'SAXSO · Travertin Silver',
+    meubles:'Neobath · Anima',
+    robinetterie:'Petracer’s · Aquadolce',
+    sanitaire:'Petracer’s · Elegance',
+    outillages:'BILT · Talox Kit'
+  };
+  function renderCategories(){categories.innerHTML=CATEGORIES.map(c=>`<button type="button" aria-label="${esc(c.label)}" aria-pressed="${c.id===state.category}" class="category-card ${c.id===state.category?'active':''}" data-cat="${c.id}"><span class="category-icon">${c.icon}</span><span class="category-name">${esc(c.label)}</span><span class="category-meta">${esc(catMeta(c))}</span>${document.body.classList.contains("lrf-showroom")?`<span class="showroom-card-credit">${esc(SHOWROOM_CREDITS[c.id])}</span>`:""}</button>`).join('')}
   function exteriorSelectionCard(){
     return '<a class="partner-card lrf-exterior-selection" data-r11-catalogue-link href="catalogue-exterieur-r11.html" style="text-decoration:none;color:inherit"><img src="assets/img/logo03lrf.png" alt="Logo officiel Le Roy Factory" width="70" height="70" style="width:70px;height:70px;object-fit:contain"><span><strong>Sélection Le Roy Factory extérieur</strong><small>Toutes collections</small><span class="access">Catalogue interactif · R11</span></span></a>';
   }
