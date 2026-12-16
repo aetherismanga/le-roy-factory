@@ -24,6 +24,7 @@
   .back-link,.header-back,.btn-back{color:#21402b!important;background:#fffdf5!important;border:1px solid #6f8b73!important;text-shadow:none!important;opacity:1!important}
 </style>
   <link rel="stylesheet" href="assets/css/lrf-sage-bars.css?v=20260918-sage3d1">
+  <link rel="stylesheet" href="assets/css/bilt-talox-order.css?v=20261216-talox1">
 </head>
 <body>
   <header class="top"><div class="topin"><div class="brand"><img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/logo03lrf.png" alt="LE ROY FACTORY"><div><strong>LE ROY FACTORY</strong><small>Commande professionnelle BILT</small></div></div><a class="back" href="univers.html">← Retour aux Sélections</a></div></header>
@@ -35,11 +36,41 @@
 
     <div class="layout">
       <section class="catalog">
+        <section id="talox" class="bt-feature" aria-labelledby="bt-heading" hidden>
+          <div class="bt-lead">
+            <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/talofix01.jpeg" width="216" height="152" alt="Mallette BILT Talox et ses peignes interchangeables">
+            <div><p class="bt-eyebrow">BILT · TALOX</p><h2 id="bt-heading">Le kit de peignes 5 en 1</h2>
+              <p>Une taloche, une mallette et cinq lames inox interchangeables.</p>
+              <strong class="bt-price" id="bt-price"></strong>
+              <a class="bt-secondary" href="bilt-talox-kit.html#talox-demo">Voir la présentation</a>
+            </div>
+          </div>
+          <p id="bt-login" hidden>Pour voir le prix et ajouter le kit complet au panier, <a href="tarifs-pro.html#bilt">ouvrez un compte client PRO autorisé BILT</a>.</p>
+          <fieldset class="bt-formats">
+            <legend>Comment souhaitez-vous commander ?</legend>
+            <label><input type="radio" name="bt-mode" value="default" checked> <span><b>Kit complet</b><small>6, 8, 10, 12 mm et Tigre</small></span></label>
+            <label><input type="radio" name="bt-mode" value="custom"> <span><b>Choisir mes cinq peignes</b><small>Tarif et composition confirmés sur demande.</small></span></label>
+            <label><input type="radio" name="bt-mode" value="single"> <span><b>Peignes à l’unité</b><small>Tarifs et disponibilité sur demande</small></span></label>
+          </fieldset>
+          <div id="bt-custom" hidden>
+            <p id="bt-custom-label"><strong>Composition du kit</strong> · Vous pouvez choisir deux fois le même profil.</p>
+            <div id="bt-blades" class="bt-blades" role="group" aria-labelledby="bt-custom-label"></div>
+            <div class="bt-buy"><label>Nombre de kits personnalisés<input id="bt-custom-qty" type="number" value="1" min="1" max="999" step="1" inputmode="numeric"></label><button type="button" class="bt-main" id="bt-request-custom">Préparer ma demande de kit</button></div>
+          </div>
+          <div id="bt-single" hidden>
+            <p>Choisissez vos peignes. L’équipe vous confirmera le prix et la disponibilité avant achat.</p>
+            <div id="bt-units" class="bt-blades" role="group" aria-label="Quantités par profil"></div>
+            <button type="button" class="bt-main" id="bt-request">Préparer ma demande de tarif</button>
+          </div>
+          <div id="bt-buy" class="bt-buy"><label>Quantité de kits<input id="bt-qty" type="number" value="1" min="1" step="1" inputmode="numeric"></label><button type="button" id="bt-add" class="bt-main">Ajouter au panier</button><a id="bt-cart-link" href="#bilt-cart" class="bt-secondary" hidden>Voir le panier</a></div>
+          <p id="bt-status" class="bt-status" role="status" aria-live="polite"></p>
+        </section>
+
         <div class="tools"><input id="search" class="search" type="search" placeholder="Rechercher une référence ou un produit BILT…"><div id="groups" class="groups"></div></div>
         <div id="catalog-content" class="loading"><div><div class="spinner"></div>Chargement du catalogue BILT…</div></div>
       </section>
 
-      <aside class="cart">
+      <aside class="cart" id="bilt-cart">
         <div class="carthead"><h2>Ma commande</h2><strong id="cart-count">0</strong></div>
         <div class="cartbody"><div id="cart-lines" class="empty">Ajoutez des produits depuis le catalogue.</div><div id="cart-summary"></div>
           <div id="order-form" class="form" hidden>
@@ -60,6 +91,6 @@
 
   <script src="assets/js/pro-session-bridge.js?v=20260907-bilt1"></script>
   <script src="assets/js/bilt-admin-preview-bridge.js?v=20260908-admin1"></script>
-  <script src="assets/js/bilt-order.js?v=20261112-talox-net1"></script>
+  <script src="assets/js/bilt-order.js?v=20261216-talox-config2"></script>
 </body>
 </html>

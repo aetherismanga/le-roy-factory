@@ -114,9 +114,26 @@
     sync();
   }
 
+  function insertTaloxShortcut(root){
+    const panel=root.querySelector('.bilt-selection-space .bilt-selection-actions');
+    if(!panel)return;
+    const canOrder=panel.querySelector('a[href="commande-bilt.html"]')!==null;
+    const href=canOrder?'commande-bilt.html#talox':'bilt-talox-kit.html';
+    const current=panel.querySelector('[data-bilt-talox-shortcut]');
+    if(current?.getAttribute('href')===href)return;
+    current?.remove();
+    const entry=document.createElement('a');
+    entry.className='pro-link';
+    entry.dataset.biltTaloxShortcut='1';
+    entry.href=href;
+    entry.textContent=canOrder?'Talox Kit · Choisir mes peignes':'Découvrir le kit de peignes Talox';
+    panel.prepend(entry);
+  }
+
   function patch(){
     // Native categories own their content and session updates. Keep this only for legacy pages.
-    if(document.getElementById('partner-workspace')?.dataset.partner==='Bilt')return;
+    const workspace=document.getElementById('partner-workspace');
+    if(workspace?.dataset.partner==='Bilt'){insertTaloxShortcut(workspace);return;}
     const title=document.getElementById('workspace-title');
     if(norm(title?.textContent)!=='bilt')return;
     const products=document.getElementById('partner-products'),count=document.getElementById('partner-count'),filters=document.getElementById('v2-filters'),link=document.getElementById('workspace-pro-link'),badge=document.getElementById('workspace-pro-badge');

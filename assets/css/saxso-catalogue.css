@@ -106,6 +106,8 @@
 .sx-media-thumbs img { width:100%; height:100%; object-fit:contain; }.sx-media-thumbs button[aria-pressed=true]{border-color:var(--sx-ink);}
 .sx-photo-note { font-size:.8125rem; line-height:1.5; color:var(--sx-muted); padding-top:.5rem; }
 .sx-choice-filters,.sx-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+.sx-thumb-missing { display:grid; min-height:4rem; place-items:center; padding:.45rem; color:#526052; background:#eeeee6; font-size:.8rem; text-align:center; }
+.sx-choice-filters .sx-colour-field { grid-column:1 / -1; }
 .sx-choice-filters label,.sx-field,.sx-form-grid>label { display:grid; gap:.3rem; min-width:0; font-size:.875rem; font-weight:600; }
 .sx-choice-filters select,.sx-field select { font-size:1rem; width:100%; text-overflow:ellipsis; }
 .sx-reference-select { margin:.7rem 0; }

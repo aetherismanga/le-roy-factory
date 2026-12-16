@@ -66,9 +66,9 @@ test('the selected reference keeps its own product, format and matter instead of
   const variant={label:'Sakkara Grey Sablé, Brossé 60x90 ép. 2 cm',productPhoto:{url:'grey-brushed.jpg',width:323,height:190},materialPhoto:{url:'grey-matter.jpg',width:1800,height:1800,label:'Nuance Grey — matière de référence'}};
   const illustration={url:'format.svg',kind:'illustration',width:1600,height:1200};
   const media=variantMedia(collection,variant,illustration);
-  assert.deepEqual(media.map(item=>[item.group,item.url]),[['product','grey-brushed.jpg'],['format','format.svg'],['material','grey-matter.jpg'],['ambience','terrace.jpg']]);
-  assert.equal(media[2].label,'Nuance Grey — matière de référence');
-  assert.equal(preferredMediaGroup(variant,media),'format','small source pictures must not become the enlarged default');
+  assert.deepEqual(media.map(item=>[item.group,item.url]),[['product','grey-brushed.jpg'],['material','grey-matter.jpg'],['format','format.svg']]);
+  assert.equal(media[1].label,'Nuance Grey — matière de référence');
+  assert.equal(preferredMediaGroup(variant,media),'product','verified source photo is preferred even at native resolution');
   assert.equal(preferredMediaGroup(variant,variantMedia(collection,{...variant,productPhoto:{url:'exact-hd.jpg',width:2000,height:1200}},illustration)),'product');
   assert.deepEqual(variantMedia({name:'Matière',images:[]},{label:'Plinthe 8x60 ép. 1 cm'}),[],'no unrelated collection cover is substituted for a missing reference');
 });
@@ -91,6 +91,35 @@ test('a multi-colour source board stays hidden until the selected native materia
   const media=variantMedia({name:'Galets',images:[]},variant,null,detail);
   assert.equal(media.length,1);assert.equal(media[0].group,'material');
   assert.equal(media[0].url,detail.url);assert.equal(media[0].width,200);
-  assert.equal(media[0].label,'Galets Rose');assert.equal(media[0].note,variant.materialPhoto.note);
+  assert.equal(media[0].label,'Galets Rose');assert.match(media[0].note,/Échantillon du coloris/);
   assert.deepEqual(nativeImageLayout(media[0].width,media[0].height,1400,800,3),{width:200,height:150,scale:1});
+});
+
+test('exact SAXSO codes accept manufacturer spacing and concrete cladding never crosses colours',()=>{
+  const col=catalogue.collections.find(c=>c.id==='parements-ardoise-et-gneiss-sur-ciment-parement');
+  for(const [code,xref,primary] of [['CG028Z',1266,'ambience'],['CG128Z',1264,'ambience'],['CG129Z',1268,'product'],['CG130Z',1272,'product']]){
+    const v=col.variants.find(x=>normalizeCatalogueSearch(x.reference).startsWith(code.toLowerCase()+' '));
+    assert.ok(v,code);
+    const media=variantMedia(col,v);
+    assert.equal(preferredMediaGroup(v,media),primary);
+    const product=media.find(item=>item.group==='product');
+    assert.equal(product.sourceXref,xref);
+    if(primary==='ambience')assert.match(media[0].label,/Ardoise multicolore/);
+    else assert.ok(!media.some(item=>item.group==='ambience'));
+  }
+  assert.equal(normalizeCatalogueSearch('CG 128 Z'),normalizeCatalogueSearch('cg128z'));
+});
+test('a same-colour sample is not presented as an exact product or an unmatched collection cover',()=>{
+  const v={productPhoto:{url:'different-product.jpg',matchConfidence:'material-only'},materialPhoto:{url:'grey-sample.jpg',kind:'photo',finishExact:false}};
+  const media=variantMedia({name:'Grey',images:[{url:'generic-ambience.jpg',width:2000,height:1600}]},v,{url:'diagram.svg',kind:'illustration'});
+  assert.equal(preferredMediaGroup(v,media),'material');
+  assert.deepEqual(media.map(item=>item.url),['grey-sample.jpg','diagram.svg']);
+  assert.match(media[0].note,/La finition et le format du produit peuvent différer/);
+});
+
+test('no product photo or verified sample means no default format drawing',()=>{
+  const v={productPhoto:{url:'different-product.jpg',matchConfidence:'material-only'},materialPhoto:{url:'mixed.jpg',note:'Exemple de matière du catalogue. Les différentes nuances sont indiquées dans la référence.'}};
+  const media=variantMedia({name:'Multi',images:[]},v,{url:'diagram.svg',kind:'illustration'});
+  assert.equal(preferredMediaGroup(v,media),'unavailable');
+  assert.deepEqual(media.map(item=>item.group),['format']);
 });

@@ -1,5 +1,6 @@
-import {normalizeCatalogueSearch} from './saxso-selection.mjs?v=20261112-saxso-hd2';
-import {renderProductVisual, renderMaterialDetail, productThumbnail} from './saxso-product-visual.mjs?v=20261112-saxso-hd2';
+import {normalizeCatalogueSearch} from './saxso-selection.mjs?v=20261216-reference-colors';
+import {verifiedAmbiences} from './saxso-reference-ambiences.mjs?v=20261216-reference-colors';
+import {renderProductVisual, renderMaterialDetail} from './saxso-product-visual.mjs?v=20261112-saxso-hd2';
 import {readSaxsoNetPrices,netPriceLabel} from './saxso-net-prices.mjs?v=20261119-saxso-net1';
 
 import {createSaxsoCheckout} from './saxso-checkout.mjs?v=20261119-saxso-order1';
@@ -16,8 +17,29 @@ export function variantPresentation(variant) {
   return {
     finish:String(variant?.finish||variant?.visual?.finish||(dimensionMatch?label.slice(0,dimensionMatch.index).replace(/[·\s]+$/,''):'')),
     format:String(variant?.format||variant?.visual?.format||format||''),
-    piece:String(variant?.piece||variant?.visual?.piece||'')
+    piece:String(variant?.piece||variant?.visual?.piece||''),
+    colour:String(variant?.colour||'')
   };
+}
+
+function productPhoto(variant) {
+  const photo=variant?.productPhoto||(variant?.visual?.kind==='photo'?variant.visual:null);
+  return photo?.url&&photo.matchConfidence!=='material-only'&&photo.shapeExact!==false?photo:null;
+}
+
+function referenceThumbnail(collection, variant) {
+  const sample=sourceSample(variant);
+  const photo=verifiedAmbiences(collection,variant)[0]||productPhoto(variant)||(!sample?.cropRect&&sample);
+  return photo?.preview||photo?.url||null;
+}
+
+function sourceSample(variant) {
+  const photo=variant?.materialPhoto;
+  if(!photo?.url)return null;
+  // Some pages have one swatch beside several listed colours: only show it
+  // if the selected colour (or the explicit printed blend) is documented.
+  if(/différentes nuances sont indiquées|visuel grigio/i.test(photo.note||''))return null;
+  return photo;
 }
 
 export function variantMedia(collection,variant,formatVisual,materialDetail) {
@@ -26,30 +48,27 @@ export function variantMedia(collection,variant,formatVisual,materialDetail) {
     if(!image?.url||media.some(item=>item.url===image.url&&item.group===group))return;
     media.push({...image,group,label:image.label||fallback,kind:image.kind||'photo'});
   };
-  add(variant?.productPhoto||(variant?.visual?.kind!=='illustration'?variant?.visual:null),'product',variant?.label||collection?.name||'Produit');
-  add(formatVisual||(variant?.visual?.kind==='illustration'?variant.visual:null),'format',variant?.label||'Format');
-  // A catalogue colour board must never be shown as though it were the
-  // selected material: wait for its exact native crop when one is specified.
-  if(materialDetail||!variant?.materialPhoto?.cropRect)add(materialDetail||variant?.materialPhoto,'material','Matière de référence');
-  for(const image of collection?.images||[]) {
-    // Small catalogue cutouts remain in the source PDF. An ambience never
-    // substitutes for the selected reference, even on the same source page.
-    if(collection.id==='desert-light-exterieur' && image.url!==collection.cover?.url) {
-      if (variant?.productPhoto?.url?.includes('desert-light-margelle') && image.url.includes('desert-light-profil')) {
-        add(image,'product',image.label);
-      }
-      continue;
-    }
-    if(Math.max(Number(image.width)||0,Number(image.height)||0)>=800) add(image,'ambience',collection.name+' · Ambiance');
+  for(const image of verifiedAmbiences(collection,variant))add(image,'ambience','Mise en situation');
+  add(productPhoto(variant),'product',variant?.label||collection?.name||'Produit');
+  if(collection?.id==='desert-light-exterieur' && productPhoto(variant)?.url.includes('desert-light-margelle')){
+    for(const image of collection.images||[])if(image.url.includes('desert-light-profil'))add(image,'product',image.label);
   }
+  const sample=sourceSample(variant);
+  if(sample&&(materialDetail||!sample.cropRect))add({
+    ...(materialDetail||sample),
+    note:sample.finishExact
+      ? 'Échantillon de la même pierre et finition. Le format de la pièce peut différer.'
+      : 'Échantillon du coloris. La finition et le format du produit peuvent différer.'
+  },'material','Échantillon du coloris');
+  add(formatVisual||(variant?.visual?.kind==='illustration'?variant.visual:null),'format',variant?.label||'Format');
   return media;
 }
 
 export function preferredMediaGroup(variant,media) {
-  const product=media.find(item=>item.group==='product');
-  if(product&&Math.max(Number(product.width)||0,Number(product.height)||0)>=1000)return 'product';
-  if(media.some(item=>item.group==='format'))return 'format';
-  return 'format';
+  if(media.some(item=>item.group==='ambience'))return 'ambience';
+  if(media.some(item=>item.group==='product'))return 'product';
+  if(sourceSample(variant)||media.some(item=>item.group==='material'))return 'material';
+  return 'unavailable';
 }
 
 export function nativeImageLayout(width,height,viewportWidth,viewportHeight,zoom=1) {
@@ -89,7 +108,7 @@ export async function renderSaxsoCatalogue(root) {
   root.classList.add('saxso');
   if (!document.querySelector('[data-saxso-style]')) {
     const style = document.createElement('link'); style.rel='stylesheet';
-    style.href = new URL('../css/saxso-catalogue.css?v=20261119-saxso-order1', import.meta.url);
+    style.href = new URL('../css/saxso-catalogue.css?v=20261216-reference-colors', import.meta.url);
     style.dataset.saxsoStyle = ''; document.head.append(style);
   }
   root.innerHTML = '<p class="sx-loading" role="status">Ouverture du catalogue SAXSO…</p>';
@@ -176,7 +195,10 @@ export async function renderSaxsoCatalogue(root) {
     $('[data-sx-results]').textContent=`${results.length} collection${results.length>1?'s':''} · ${results.reduce((n,r)=>n+r.matches.length,0)} références`;
     $('[data-sx-grid]').innerHTML=results.map(({c,matches})=>`
       <button type="button" class="sx-collection-card" data-sx-open="${esc(c.id)}" data-sx-start="${esc(matches[0].id)}">
-        <span class="sx-card-photo"><img src="${esc(c.cover?.preview||c.cover?.url)}" alt="" loading="lazy" decoding="async"></span>
+        <span class="sx-card-photo">${(()=>{
+          const thumbnail=search.trim()&&matches.length===1?referenceThumbnail(c,matches[0]):c.cover?.preview||c.cover?.url;
+          return thumbnail?`<img src="${esc(thumbnail)}" alt="" loading="lazy" decoding="async">`:'<span class="sx-thumb-missing">Photo non disponible</span>';
+        })()}</span>
         <span class="sx-card-body"><small>${esc(categoryName(c.category))}</small><strong>${esc(c.name)}</strong><span>${matches.length} référence${matches.length>1?'s':''}${search.trim()&&matches.length===1?' · '+esc(matches[0].label):''}</span></span>
       </button>`).join('') || '<div class="sx-empty"><h3>Aucune référence trouvée</h3><p>Essayez un nom de pierre ou un format plus court.</p><button class="sx-outline" data-sx-reset>Effacer les filtres</button></div>';
     root.querySelectorAll('[data-sx-open]').forEach(button=>button.onclick=()=>openCollection(button.dataset.sxOpen,button,button.dataset.sxStart));
@@ -215,10 +237,10 @@ export async function renderSaxsoCatalogue(root) {
   $('[data-sx-lex-search]').oninput=renderLexicon;
 
   const selectedVariant=()=>active?.variants.find(v=>v.id===$('[data-sx-variant]')?.value);
-  const mediaGroupLabels={product:'Produit',format:'Format',material:'Matière',ambience:'Ambiances'};
+  const mediaGroupLabels={ambience:'Ambiance assortie',product:'Produit',material:'Échantillon',format:'Format'};
   const formatPromises=new Map(),materialPromises=new Map(),thumbnailUrls=new Map();let mediaEpoch=0,variantThumbObserver;
-  const getFormatVisual=variant=>{if(!formatPromises.has(variant.id))formatPromises.set(variant.id,renderProductVisual(variant,variant.materialPhoto).catch(error=>{formatPromises.delete(variant.id);throw error;}));return formatPromises.get(variant.id);};
-  const mediaKindLabel=media=>media?.kind==='illustration'?'Illustration du format':media?.group==='material'?(media.label||'Matière de référence'):media?.group==='ambience'?(media.label||'Vue d’ambiance'):'Photographie du produit';
+  const getFormatVisual=variant=>{if(!formatPromises.has(variant.id))formatPromises.set(variant.id,renderProductVisual(variant,sourceSample(variant)).catch(error=>{formatPromises.delete(variant.id);throw error;}));return formatPromises.get(variant.id);};
+  const mediaKindLabel=media=>media?.kind==='illustration'?'Illustration du format':media?.group==='material'?'Échantillon de la pierre':media?.group==='ambience'?(media.label||'Vue d’ambiance'):'Photographie du produit';
   const activeMedia=()=>currentMedia.filter(item=>item.group===mediaMode);
   const getMaterialDetail=photo=>{const key=photo.url+'|'+(photo.cropRect||[]).join(',');if(!materialPromises.has(key))materialPromises.set(key,renderMaterialDetail(photo).catch(error=>{materialPromises.delete(key);throw error;}));return materialPromises.get(key);};
   function setMediaMode(mode) {
@@ -237,11 +259,11 @@ export async function renderSaxsoCatalogue(root) {
       image.style.maxWidth=Number(displayedMedia.width)>0?Math.min(Number(displayedMedia.width),10000)+'px':'';
       $('[data-sx-media-caption]').textContent=mediaKindLabel(displayedMedia);
       const note=displayedMedia.note||displayedMedia.disclaimer;
-      $('[data-sx-photo-note]').textContent=note||(displayedMedia.kind==='illustration'?'Illustration du format, réalisée avec une matière photographique de référence. La teinte et la finition exactes se vérifient sur un échantillon.':displayedMedia.group==='ambience'?'Vue d’ambiance de la collection.':'Photographie de référence. Les nuances naturelles peuvent varier d’une pièce à l’autre.');
+      $('[data-sx-photo-note]').textContent=note||(displayedMedia.kind==='illustration'?(displayedMedia.textureDocumented?'Schéma du format avec matière photographique de référence.':'Schéma du format, sans teinte ni finition vérifiées.'):displayedMedia.group==='ambience'?'Vue d’ambiance de la collection.':'Photographie de référence. Les nuances naturelles peuvent varier d’une pièce à l’autre.');
     }else{
       image.removeAttribute('src');$('[data-sx-media-caption]').textContent='';
       empty.textContent=mediaMode==='material'?'Préparation du détail matière…':mediaMode==='format'?'Préparation du visuel du format…':'Photographie non disponible pour cette référence';
-      $('[data-sx-photo-note]').textContent=mediaMode==='material'?'Le détail reprend uniquement la zone de matière correspondant à la référence.':'Les photographies de collection restent accessibles dans Ambiances.';
+      $('[data-sx-photo-note]').textContent=mediaMode==='material'?'Le détail reprend uniquement la zone de matière correspondant à la référence.':'Aucune photographie correspondante vérifiée pour cette référence.';
     }
     $('[data-sx-photo-counter]').closest('.sx-photo-nav').hidden=photos.length<2;
     $('[data-sx-media-thumbs]').hidden=photos.length<2;
@@ -251,7 +273,7 @@ export async function renderSaxsoCatalogue(root) {
     root.querySelectorAll('[data-sx-media-index]').forEach(button=>button.onclick=()=>showPhoto(Number(button.dataset.sxMediaIndex)));
   }
   function renderMediaModes() {
-    const modes=['product','format','material','ambience'].filter(group=>group==='format'||group==='material'&&selectedVariant()?.materialPhoto?.url||currentMedia.some(item=>item.group===group));
+    const modes=['ambience','product','material','format'].filter(group=>group==='format'||group==='material'&&sourceSample(selectedVariant())||currentMedia.some(item=>item.group===group));
     $('[data-sx-media-modes]').innerHTML=modes.map(group=>`<button type="button" data-sx-media-mode="${group}" aria-pressed="${group===mediaMode}">${mediaGroupLabels[group]}</button>`).join('');
     root.querySelectorAll('[data-sx-media-mode]').forEach(button=>button.onclick=()=>setMediaMode(button.dataset.sxMediaMode));
   }
@@ -268,11 +290,12 @@ export async function renderSaxsoCatalogue(root) {
     if(!currentMedia.some(item=>item.group==='format')) {
       getFormatVisual(variant).then(visual=>{
         if(epoch!==mediaEpoch||!productDialog.open)return;
-        formatVisual=visual;thumbnailUrls.set(variant.id,visual.preview||visual.url);redraw();
+        formatVisual=visual;redraw();
       }).catch(()=>{if(epoch===mediaEpoch&&mediaMode==='format')$('[data-sx-media-empty]').textContent='Le visuel du format n’a pas pu être chargé.';});
     }
-    if(variant.materialPhoto?.cropRect){
-      getMaterialDetail(variant.materialPhoto).then(photo=>{
+    const sample=sourceSample(variant);
+    if(sample?.cropRect){
+      getMaterialDetail(sample).then(photo=>{
         if(epoch!==mediaEpoch||!productDialog.open)return;
         if(!photo?.cropApplied){if(mediaMode==='material')$('[data-sx-media-empty]').textContent='Le détail matière n’a pas pu être chargé.';return;}
         materialDetail=photo;redraw();
@@ -280,10 +303,10 @@ export async function renderSaxsoCatalogue(root) {
     }
   }
   function matchingVariants() {
-    const finish=$('[data-sx-finish-filter]').value,format=$('[data-sx-format-filter]').value;
+    const finish=$('[data-sx-finish-filter]').value,format=$('[data-sx-format-filter]').value,colour=$('[data-sx-colour-filter]')?.value||'*';
     return active.variants.filter(v=>{
       const info=variantPresentation(v);
-      return (finish==='*'||info.finish===finish)&&(format==='*'||info.format===format);
+      return (finish==='*'||info.finish===finish)&&(format==='*'||info.format===format)&&(colour==='*'||info.colour===colour);
     });
   }
   function renderVariantChoices() {
@@ -291,14 +314,23 @@ export async function renderSaxsoCatalogue(root) {
     variantThumbObserver?.disconnect();
     $('[data-sx-choice-count]').textContent=`${variants.length} référence${variants.length>1?'s':''}`;
     grid.innerHTML=variants.map(v=>{
-      const info=variantPresentation(v),initial=v.productPhoto?.preview||v.productPhoto?.url||thumbnailUrls.get(v.id)||v.materialPhoto?.preview||v.materialPhoto?.url||productThumbnail(v);
-      return `<button type="button" class="sx-variant-choice" data-sx-choice="${esc(v.id)}" aria-pressed="${v.id===selected}" aria-label="Choisir ${esc(v.label)}"><img src="${esc(initial)}" data-sx-format-thumb="${esc(v.id)}" alt="" loading="lazy" decoding="async"><strong>${esc(info.format||v.label)}</strong><span>${esc([info.piece,info.finish].filter(Boolean).join(' · ')||v.label)}</span><span class="sx-net-price" data-sx-price-id="${esc(v.id)}">${esc(variantPrice(v))}</span></button>`;
+      const info=variantPresentation(v),photo=productPhoto(v),sample=sourceSample(v);
+      const thumb=photo||(!sample?.cropRect&&sample);
+      const initial=thumb?.preview||thumb?.url||thumbnailUrls.get(v.id);
+      return `<button type="button" class="sx-variant-choice" data-sx-choice="${esc(v.id)}" aria-pressed="${v.id===selected}" aria-label="Choisir ${esc(v.label)}">${initial?`<img src="${esc(initial)}" alt="" loading="lazy" decoding="async">`:`<span class="sx-thumb-missing" ${sample?.cropRect?`data-sx-format-thumb="${esc(v.id)}"`:''}>${sample?.cropRect?'Échantillon en préparation':'Photo non disponible'}</span>`}<strong>${esc(info.format||v.label)}</strong><span>${esc([info.piece,info.colour,info.finish].filter(Boolean).join(' · ')||v.label)}</span><span class="sx-net-price" data-sx-price-id="${esc(v.id)}">${esc(variantPrice(v))}</span></button>`;
     }).join('')||'<p class="sx-choice-empty">Aucune référence pour cette combinaison.</p>';
     grid.scrollTop=scrollTop;
     root.querySelectorAll('[data-sx-choice]').forEach(button=>button.onclick=()=>{$('[data-sx-variant]').value=button.dataset.sxChoice;updateVariant();});
     const loadThumb=image=>{
-      const id=image.dataset.sxFormatThumb,v=active.variants.find(v=>v.id===id);if(!v||v.productPhoto?.url||thumbnailUrls.has(id))return;
-      getFormatVisual(v).then(visual=>{const url=visual.preview||visual.url;thumbnailUrls.set(id,url);if(image.isConnected&&image.dataset.sxFormatThumb===id&&!v.productPhoto?.url)image.src=url;}).catch(()=>{});
+      const id=image.dataset.sxFormatThumb,v=active.variants.find(v=>v.id===id);if(!v||productPhoto(v)||thumbnailUrls.has(id))return;
+      const sample=sourceSample(v);
+      if(!sample?.cropRect)return;
+      getMaterialDetail(sample).then(photo=>{
+        if(!photo?.cropApplied){if(image.isConnected)image.textContent='Photo non disponible';return;}
+        const url=photo.preview||photo.url;thumbnailUrls.set(id,url);
+        if(!image.isConnected||image.dataset.sxFormatThumb!==id)return;
+        const img=document.createElement('img');img.src=url;img.alt='Échantillon du coloris';img.decoding='async';image.replaceWith(img);
+      }).catch(()=>{if(image.isConnected)image.textContent='Photo non disponible';});
     };
     if(typeof IntersectionObserver!=='undefined') {
       variantThumbObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){variantThumbObserver.unobserve(entry.target);loadThumb(entry.target);}},{root:grid,rootMargin:'80px'});
@@ -343,6 +375,7 @@ export async function renderSaxsoCatalogue(root) {
     active=data.collections.find(c=>c.id===id);if(!active)return;
     const options=items=>[...new Set(items.filter(Boolean))].sort(collator.compare).map(value=>`<option value="${esc(value)}">${esc(value)}</option>`).join('');
     const finishOptions=options(active.variants.map(v=>variantPresentation(v).finish));
+    const colours=[...new Set(active.variants.map(v=>variantPresentation(v).colour).filter(Boolean))];
     $('[data-sx-detail]').innerHTML=`<div class="sx-detail-grid">
       <div class="sx-detail-gallery">
         <div class="sx-media-modes" data-sx-media-modes role="group" aria-label="Type de visuel"></div>
@@ -351,7 +384,7 @@ export async function renderSaxsoCatalogue(root) {
         <div class="sx-media-thumbs" data-sx-media-thumbs aria-label="Vignettes"></div><p class="sx-photo-note" data-sx-photo-note></p>
       </div>
       <div class="sx-detail-copy"><div class="sx-eyebrow">${esc(categoryName(active.category))}</div><h2>${esc(active.name)}</h2>
-        <div class="sx-choice-filters"><label>Finition<select data-sx-finish-filter><option value="*">Toutes les finitions</option>${finishOptions}</select></label><label>Format<select data-sx-format-filter></select></label></div>
+        <div class="sx-choice-filters">${colours.length>1?`<label class="sx-colour-field">Coloris<select data-sx-colour-filter><option value="*">Tous les coloris</option>${options(colours)}</select></label>`:''}<label>Finition<select data-sx-finish-filter><option value="*">Toutes les finitions</option>${finishOptions}</select></label><label>Format<select data-sx-format-filter></select></label></div>
         <label class="sx-field sx-reference-select">Référence<select data-sx-variant></select></label>
         <div class="sx-variant-info" data-sx-variant-info></div>
         <div class="sx-purchase"><label for="sx-pallets">Palettes</label><div class="sx-purchase-row"><input type="number" min="1" max="999" step="1" id="sx-pallets" data-sx-quantity value="1" inputmode="numeric"><button class="sx-button" data-sx-add>Ajouter au panier</button></div>
@@ -360,10 +393,11 @@ export async function renderSaxsoCatalogue(root) {
         <details class="sx-choice-disclosure"><summary>Comparer les références en images <span data-sx-choice-count></span></summary><div class="sx-variant-choices" data-sx-variant-choices></div></details>
         <button class="sx-text-link" data-sx-source></button>
       </div></div>`;
-    const finish=$('[data-sx-finish-filter]'),format=$('[data-sx-format-filter]'),variant=$('[data-sx-variant]');
+    const finish=$('[data-sx-finish-filter]'),format=$('[data-sx-format-filter]'),variant=$('[data-sx-variant]'),colour=$('[data-sx-colour-filter]');
+    const colourCandidates=()=>active.variants.filter(v=>!colour||colour.value==='*'||variantPresentation(v).colour===colour.value);
     function updateFormats() {
       const previous=format.value;
-      const candidates=active.variants.filter(v=>finish.value==='*'||variantPresentation(v).finish===finish.value);
+      const candidates=colourCandidates().filter(v=>finish.value==='*'||variantPresentation(v).finish===finish.value);
       format.innerHTML='<option value="*">Tous les formats</option>'+options(candidates.map(v=>variantPresentation(v).format));
       if([...format.options].some(o=>o.value===previous)) format.value=previous;
     }
@@ -373,6 +407,12 @@ export async function renderSaxsoCatalogue(root) {
       variant.value=available.some(v=>v.id===preferred)?preferred:available[0]?.id||'';
       updateVariant();
     }
+    if(colour)colour.onchange=()=>{
+      const previous=finish.value;
+      finish.innerHTML='<option value="*">Toutes les finitions</option>'+options(colourCandidates().map(v=>variantPresentation(v).finish));
+      if([...finish.options].some(o=>o.value===previous))finish.value=previous;
+      updateFormats();updateOptions(variant.value);
+    };
     finish.onchange=()=>{updateFormats();updateOptions(variant.value);};
     format.onchange=()=>updateOptions(variant.value);
     variant.onchange=updateVariant;

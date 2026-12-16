@@ -2,7 +2,8 @@ export const MINIMUM_PALLETS = 4;
 export const STORAGE_KEY = 'lrf-saxso-selection-v1';
 export function normalizeCatalogueSearch(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-    .replace(/(\d)\s*[x×✕]\s*(?=\d)/g, '$1x');
+    .replace(/(\d)\s*[x×✕]\s*(?=\d)/g, '$1x')
+    .replace(/\b(cg|lg)\s*(\d{3})(?:\s*([zm])\b)?/g, (_,prefix,number,suffix)=>prefix+number+(suffix||''));
 }
 export function quantity(value) {
   const n = Number(String(value).trim().replace(',', '.'));
