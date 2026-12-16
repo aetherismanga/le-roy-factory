@@ -69,6 +69,18 @@
   <link rel="stylesheet" href="assets/css/crm-apple-forms.css?v=20261113-save1">
   <link rel="stylesheet" href="assets/css/crm-elios-turnover.css?v=20261203-client-ca">
   <script defer src="assets/js/crm-form-viewport.js?v=20261113-save1"></script>
+  <style>
+    #received-client-documents {margin:0 0 1.25rem}
+    #received-client-documents [hidden],#received-client-documents[hidden] {display:none!important}
+    #received-client-documents p {margin:.3rem 0;color:#58635a}
+    #received-client-documents [role=status]:empty {display:none}
+    .received-document-list {list-style:none;padding:0;margin:.65rem 0 0;display:grid;gap:.55rem}
+    .received-document-list li {border:1px solid #e3dccb;border-radius:.75rem;padding:.7rem;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.55rem}
+    .received-document-list li>div:first-child {min-width:0;overflow-wrap:anywhere}
+    .received-document-list small {display:block;margin-top:.18rem;color:#58635a}
+    .received-document-actions {display:flex;flex-wrap:wrap;gap:.45rem}
+    .received-document-actions button {min-height:44px}
+  </style>
 </head>
 <body class="crm-body">
 
@@ -297,7 +309,14 @@
         </div>
 
         <div class="documents-section">
-          <h3 class="documents-title">📎 Documents Joints (Tarifs, Devis, PDF, Photos)</h3>
+          <section id="received-client-documents" aria-labelledby="received-documents-heading" hidden>
+            <h3 id="received-documents-heading" class="documents-title">📥 Documents reçus du client</h3>
+            <p class="received-documents-note">Pièces des ouvertures de compte et mises à jour validées.</p>
+            <p role="status" aria-live="polite"></p>
+            <button type="button" class="filter-btn" data-retry hidden>Réessayer</button>
+            <ul class="received-document-list"></ul>
+          </section>
+          <h3 class="documents-title">📎 Documents ajoutés à la fiche</h3>
           
           <div class="file-upload-box">
             <input type="file" id="file-input" multiple>
@@ -328,6 +347,7 @@
     import "./assets/js/client-direct-email.js?v=20261106-crm-unified2";
     import "./assets/js/crm-client-partner-access.js?v=20261215-propamsa1";
     import { fingerprint, changedFields, assertUnchanged, reconcileList, sameValue, localDate, matchesClientSearch } from "./assets/js/client-form-core.mjs?v=20261105-audit1";
+    import { mountReceivedDocuments } from "./assets/js/crm-received-documents.mjs?v=20261216";
     import { uploadCrmDocument, downloadCrmDocument, crmResolvedDocument, crmLegacyDocumentUrl } from './assets/js/crm-private-documents.mjs?v=20261207';
 
     import { ready as integrityReady, canonicalId } from "./assets/js/crm-client-integrity.js?v=20261125-contacts3";
@@ -342,7 +362,7 @@
     import { eliosClientMetric, eliosLinkedSearch, eliosUnmatchedSearch } from "./assets/js/elios-crm-revenue-ui.js?v=20261126-elios-search2";
     import { mountClientTurnover } from "./assets/js/crm-client-turnover-ui.js?v=20261215-periodes";
     import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    import { collection, doc, setDoc, getDocs, runTransaction, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { collection, doc, setDoc, getDocs, getDocsFromServer, query, where, runTransaction, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     document.addEventListener("DOMContentLoaded", async () => {
       // Await signed-role verification; the synchronous profile cache may still
@@ -360,6 +380,13 @@
       const currentAgent = profile.name;
       const salesAgent = profile.uid;
       const clientTurnover = mountClientTurnover(document.getElementById("elios-client-turnover"));
+      const received = mountReceivedDocuments(document.getElementById("received-client-documents"), {
+        currentUser: () => auth.currentUser?.uid === salesAgent ? auth.currentUser : null,
+        load: async clientId => {
+          const snap = await getDocsFromServer(query(collection(db,'account_requests'),where('clientId','==',clientId)));
+          return snap.docs.map(entry => ({...entry.data(),id:entry.id}));
+        }
+      });
       let turnoverData, turnoverLoading, turnoverError = false;
       document.getElementById("user-greeting").textContent = `Connecté en tant que ${currentAgent}`;
       document.getElementById("cr-author-input").value = currentAgent;
@@ -539,6 +566,7 @@
         baselineDocuments = clone(currentDocList);
         baselineReports = clone(currentCRList);
         modal.style.display = "flex";
+        void received.show(docId);
         window.dispatchEvent(new CustomEvent('lrf-client-opened',{detail:{clientId:docId || '',client:selected || {}}}));
         const resetEditorScroll = () => {
           modal.scrollTop = 0;
@@ -573,6 +601,7 @@
         currentEditingId = null;
         modal.dataset.clientId = '';
         delete modal.dataset.editorSession;
+        received.clear();
         window.dispatchEvent(new CustomEvent('lrf-client-closed'));
       }
 
@@ -956,6 +985,7 @@
       }
       onAuthStateChanged(auth,user => {
         if (user?.uid === salesAgent) return;
+        received.clear();
         eliosSalesRequest++;
         eliosSales = randalSales = viewSales = reviglassSales = privatePeriods = null;
         eliosSalesReady = true;
