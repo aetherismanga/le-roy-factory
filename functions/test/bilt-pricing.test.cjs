@@ -48,7 +48,11 @@ test('browser catalogue and basket agree with the server, including gift removal
   const sandbox = { document };
   vm.runInNewContext(source, sandbox);
   const api = sandbox.biltTest;
-  const context = { discount:{percent:10}, catalog:publicCatalog() };
+  const original = publicCatalog();
+  const normalized = {...original, products: original.products.map(p => p.ref === 'BSA046' ? {...p,packQty:1,packUnit:'Carton',unitNet:p.net,minQty:1} : p)};
+  const discount = {source:'legacy_offer',percent:10,priceMultiplier:1};
+  const context = {discount,catalog:catalogFor(normalized,discount)};
+  assert.equal(api.priceFor(productByRef('BSA046')).final,null,'an unnormalized quantity must not silently become an orderable carton');
   api.setup(context, [{ref:'BSA203',quantity:10},{ref:'BSA046',quantity:1}]);
   api.renderCatalog(); api.renderCart();
   const html = elements.get('cart-summary').innerHTML;
