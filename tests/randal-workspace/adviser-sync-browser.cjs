@@ -10,7 +10,13 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
   const {initialDraft,draftProject}=await import(path.join(repo,variant,'src/commerce/guided.js'));
   const original=draftProject(initialDraft());
   assert.ok(original?.items?.length);
-  const stores={'LRF-00001':new Map([['project-fixture001',{id:'project-fixture001',title:'Meuble de recette A',kind:'bathroom',customer:{name:'Chantier A'},data:original,number:'LRF-RECETTE-01',variant,status:'draft',revision:1,updatedAt:new Date().toISOString()}]]),'LRF-00002':new Map()};
+  const stores={
+   'LRF-00001':new Map([
+    ['project-fixture001',{id:'project-fixture001',title:'Meuble de recette A',kind:'bathroom',customer:{name:'Chantier A',site:'Résidence Érables'},data:original,number:'LRF-RECETTE-01',variant,status:'draft',revision:1,updatedAt:'2026-12-15T10:00:00Z'}],
+    ['project-fixture002',{id:'project-fixture002',title:'Projet validé antérieur',kind:'bathroom',customer:{name:'Chantier B'},data:original,number:'LRF-VALID-02',variant,status:'validated',revision:1,updatedAt:'2026-11-15T10:00:00Z'}]
+   ]),
+   'LRF-00002':new Map([['project-fixture003',{id:'project-fixture003',title:'Dossier confidentiel du second client',kind:'bathroom',customer:{name:'Chantier privé'},data:original,number:'LRF-PRIVATE-03',variant,status:'draft',revision:1,updatedAt:'2026-12-16T10:00:00Z'}]])
+  };
   async function context(role,mobile=false){
    const ctx=await browser.newContext(mobile?{...devices['Pixel 7']}:{viewport:{width:1365,height:900}});
    const code=role==='adviser'?null:role;
@@ -80,6 +86,16 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
    assert.equal(await entry.p.locator('#lrf-adviser-rail').isVisible(),false);
    await dialog.getByRole('button',{name:'Ouvrir le dossier',exact:true}).click();
    await dialog.getByText('Meuble de recette A',{exact:true}).waitFor();
+   await dialog.getByRole('heading',{name:'Projets du client',exact:true}).waitFor();
+   const searchProject=dialog.getByRole('searchbox',{name:'Rechercher un projet'}), status=dialog.getByRole('combobox',{name:'Statut'}), sort=dialog.getByRole('combobox',{name:'Trier par date'});
+   assert.equal(await dialog.locator('.lrf-project-row').count(),2);
+   assert.match(await dialog.locator('.lrf-project-row').first().innerText(),/Meuble de recette A/);
+   await sort.selectOption('asc');assert.match(await dialog.locator('.lrf-project-row').first().innerText(),/Projet validé antérieur/);
+   await status.selectOption('validated');assert.equal(await dialog.locator('.lrf-project-row').count(),1);
+   await status.selectOption('');await searchProject.fill('erables');assert.match(await dialog.locator('.lrf-project-row').innerText(),/Chantier : Résidence Érables/);
+   await searchProject.fill('LRFRECETTE01');assert.match(await dialog.locator('.lrf-project-row').innerText(),/Meuble de recette A/);
+   await searchProject.fill('Dossier confidentiel');await dialog.getByText('Aucun projet ne correspond aux filtres.',{exact:true}).waitFor();
+   await searchProject.fill('');
    await entry.p.locator('#lrf-adviser-rail').getByRole('button',{name:'Quitter le dossier client',exact:true}).waitFor();
   }
   await adviserMobile.p.locator('#lrf-project-workspace').getByRole('button',{name:'Fermer',exact:true}).click();

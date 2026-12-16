@@ -47,6 +47,12 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  .lrf-adviser-candidate span{min-width:0;overflow-wrap:anywhere}
  .lrf-adviser-disabled{background:#f2eee5;border:1px solid #e4dac3;border-radius:8px;padding:8px 11px;color:#43463a}
  .lrf-adviser-disabled em{font-size:.77rem;flex:none;color:#614713;background:#f9e4b7;padding:3px 6px;border-radius:5px;font-style:normal}
+ .lrf-adviser-project-controls{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;align-items:end;margin:12px 0}
+ .lrf-project-dialog .lrf-adviser-project-controls label{min-width:0;margin:0}
+ .lrf-project-dialog .lrf-adviser-project-controls input,.lrf-project-dialog .lrf-adviser-project-controls select{box-sizing:border-box;width:100%;margin-top:5px;border:1px solid #b1b8aa;background:#fffdf8;color:#27372e;border-radius:8px;min-height:44px;padding:8px;font-size:16px}
+ .lrf-adviser-project-status{margin:8px 0;color:#435148;font-weight:650}
+ .lrf-adviser-project-directory{display:grid;gap:1px}
+ @media(max-width:620px){.lrf-adviser-project-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.lrf-adviser-project-controls label:first-child{grid-column:1/-1}}
  @media(max-width:420px){.lrf-project-dialog .lrf-adviser-candidate{flex-wrap:wrap;gap:5px}}
  `;document.head.append(adviserStyle);
  const dialog=document.createElement('dialog');dialog.className='lrf-project-dialog';dialog.id='lrf-project-workspace';dialog.setAttribute('aria-label','Gestion des projets');document.body.append(dialog);
@@ -74,11 +80,69 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  async function open(r){checkpoint();suspended=false;localStorage.setItem(ACTIVE_ID,r.id);lastFingerprint=JSON.stringify(r.data);starting=true;try{await onOpen(checked(r.data,r.kind),r.id,r);}finally{starting=false;}lock();dialog.close();}
  async function duplicate(r){checkpoint();const copy={...clone(r),id:uid(),title:r.title+' · copie',number:'LOCAL-'+crypto.randomUUID().slice(0,8).toUpperCase(),status:'draft',revision:0,remote:false,dirty:false,ownerKey:owner(),date:new Date().toISOString(),updatedAt:new Date().toISOString()};delete copy.validatedAt;delete copy.orderMessageId;delete copy.serverCopy;delete copy.conflict;if(copy.kind==='house')copy.data.name=copy.title;else copy.data.title=copy.title;putProject(copy);await open(copy);void cloud.push({...copy,dirty:!!owner()});status('Copie créée. Le projet validé est conservé.');}
  async function remove(r){modal('Supprimer définitivement ce projet ?',`<p><strong translate="no">${esc(r.title)}</strong> · ${esc(r.number)}</p><p>Cette suppression est définitive. Une fois le projet effacé, il sera impossible de revenir en arrière.</p><div class="lrf-dialog-actions"><button data-cancel>Conserver le projet</button><button class="danger" data-confirm>Supprimer définitivement</button></div>`);dialog.querySelector('[data-cancel]').onclick=()=>showProjects(false);dialog.querySelector('[data-confirm]').onclick=async e=>{e.target.disabled=true;try{if(r.status!=='draft'||scope.adviser)throw Error('Ce projet ne peut pas être supprimé dans ce mode.');if(!await cloud.remove(r))return;localStorage.setItem(SAVED_KEY,JSON.stringify(readProjects().filter(p=>p.id!==r.id)));if(localStorage.getItem(ACTIVE_ID)===r.id)forgetActive();lock();showProjects(false);}catch(err){message(err.message);e.target.disabled=false;}};}
- async function showProjects(refresh=true){checkpoint();if(refresh){const epoch=scope;await Promise.race([Promise.all([refreshCloud(),adviserCheck]),new Promise(resolve=>setTimeout(resolve,1500))]);if(scope!==epoch)return;}modal('Mes projets','<div class="lrf-dialog-actions" style="justify-content:flex-start"><label class="file-button">Importer un projet<input type="file" accept=".json" hidden data-import></label></div><div data-project-groups></div>');const publicButton=document.createElement('button');publicButton.type='button';publicButton.dataset.publicCompositions='true';publicButton.textContent='Composition Le Roy FACTORY';publicButton.onclick=()=>{closeModal();onPublicCompositions?.();};dialog.querySelector('.lrf-dialog-actions').append(publicButton);const body=dialog.querySelector('[data-project-groups]');for(const [state,label]of [['draft','Devis en cours'],['validated','Commandes validées · lecture seule']]){const h=document.createElement('h3');h.textContent=label;body.append(h);const rows=all().filter(r=>state==='draft'?r.status!=='validated':r.status==='validated');if(!rows.length){const p=document.createElement('p');p.textContent=state==='draft'?'Aucun projet en cours.':'Aucun projet validé.';body.append(p);}for(const r of rows){const card=document.createElement('article');card.className='lrf-project-row '+(r.status==='validated'?'validated':'');card.innerHTML=projectCardMarkup(r);const actions=card.querySelector('.lrf-project-actions');for(const [label,fn,css]of [['Ouvrir',()=>open(r),'primary'],['Dupliquer',()=>duplicate(r),''],['Exporter',()=>download(r),''],...(!scope.adviser?[['Transférer par e-mail',()=>email(r),'']]:[]),...(!scope.adviser&&(r.status==='draft'||!r.status)?[['Supprimer',()=>remove({...r,status:'draft'}),'remove']]:[])]){const b=document.createElement('button');b.textContent=label;b.className=css;b.onclick=fn;actions.append(b);}if(r.conflict&&r.serverCopy){const b=document.createElement('button');b.textContent='Ouvrir la version du compte';b.onclick=()=>{const latest={...r.serverCopy,remote:true,dirty:false,ownerKey:owner()};const copy={...r,id:uid(),number:'LOCAL-'+crypto.randomUUID().slice(0,8).toUpperCase(),title:r.title+' · copie locale',remote:false,dirty:false,revision:0,conflict:false,serverCopy:undefined};putProject(copy);putProject(latest);open(latest);};actions.append(b);}body.append(card);}}
+ const projectSearchText=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const projectDate=row=>Date.parse(row.updatedAt||row.date||row.createdAt)||0;
+ async function showAdviserProjects(refresh){
+  if(!ready()||!scope.adviser||!target)return;
+  const epoch=scope;
+  modal('Projets du client',`<p><strong translate="no">${esc(target.store)} · ${esc(target.code)}</strong></p><p>Seuls les projets enregistrés sur ce compte RANDAL figurent ici. Un ancien brouillon local est à récupérer depuis l’appareil d’origine, avec le compte client qui en est propriétaire.</p>
+   <div class="lrf-adviser-project-controls">
+    <label>Rechercher un projet<input data-adviser-project-search type="search" placeholder="Nom, numéro ou chantier" autocomplete="off"></label>
+    <label>Statut<select data-adviser-project-state><option value="">Tous les statuts</option><option value="draft">Devis en cours</option><option value="validated">Commandes validées</option><option value="sending">Transmission en cours</option></select></label>
+    <label>Trier par date<select data-adviser-project-sort><option value="desc">Plus récents</option><option value="asc">Plus anciens</option></select></label>
+   </div>
+   <p class="lrf-adviser-project-status" data-adviser-project-status role="status" aria-live="polite"></p><div class="lrf-adviser-project-directory" data-adviser-project-directory></div>
+   <div class="lrf-dialog-actions"><label class="file-button">Importer un projet<input type="file" accept=".json" hidden data-adviser-import></label><button type="button" data-adviser-public>Composition Le Roy FACTORY</button><button type="button" data-adviser-refresh>Actualiser les projets du compte</button><button type="button" data-adviser-exit>Quitter le dossier client</button></div>`);
+  const version=modalVersion,search=dialog.querySelector('[data-adviser-project-search]'),state=dialog.querySelector('[data-adviser-project-state]'),sort=dialog.querySelector('[data-adviser-project-sort]'),list=dialog.querySelector('[data-adviser-project-directory]'),summary=dialog.querySelector('[data-adviser-project-status]'),refreshBtn=dialog.querySelector('[data-adviser-refresh]');
+  const current=()=>dialog.open&&modalVersion===version&&scope===epoch&&ready()&&!!scope.adviser;
+  let loaded=!refresh;
+  function paintProjects(){
+   if(!current())return;
+   const q=projectSearchText(search.value),seeking=q.split(' ').filter(Boolean),statusKey=state.value;
+   const rows=all().filter(row=>!statusKey||(row.status||'draft')===statusKey).filter(row=>{
+    if(!q)return true;
+    const fields=[row.title,row.number,row.customer?.name,row.customer?.site,row.data?.siteReference,row.data?.client,row.data?.name].map(projectSearchText);
+    const details=fields.join(' ');
+    return seeking.every(token=>details.includes(token))||fields[1].replace(/ /g,'').includes(q.replace(/ /g,''));
+   }).sort((a,b)=>(projectDate(a)-projectDate(b))*(sort.value==='asc'?1:-1)||String(a.title).localeCompare(String(b.title),'fr'));
+   list.replaceChildren();
+   summary.textContent=rows.length?rows.length+' projet'+(rows.length===1?'':'s'):!loaded?'Chargement des projets…':q||statusKey?'Aucun projet ne correspond aux filtres.':'Aucun projet enregistré sur ce compte.';
+   for(const row of rows){
+    const card=document.createElement('article');
+    card.className='lrf-project-row '+(row.status==='validated'?'validated':'');
+    card.innerHTML=projectCardMarkup({...row,date:row.updatedAt||row.date||row.createdAt});
+    const site=[row.customer?.site,row.data?.siteReference].find(value=>typeof value==='string'&&value.trim());
+    if(site){const city=document.createElement('small');city.textContent='Chantier : '+site;card.querySelector('.lrf-project-information').append(city);}
+    const actions=card.querySelector('.lrf-project-actions');
+    const choices=[['Ouvrir',()=>open(row),'primary'],['Dupliquer',()=>duplicate(row),''],['Exporter',()=>download(row),'']];
+    if(row.conflict&&row.serverCopy)choices.push(['Ouvrir la version du compte',()=>{
+     const latest={...row.serverCopy,remote:true,dirty:false,ownerKey:owner()};
+     const copy={...row,id:uid(),number:'LOCAL-'+crypto.randomUUID().slice(0,8).toUpperCase(),title:row.title+' · copie locale',remote:false,dirty:false,revision:0,conflict:false,serverCopy:undefined};
+     putProject(copy);putProject(latest);return open(latest);
+    },'']);
+    for(const [label,action,style] of choices){const button=document.createElement('button');button.type='button';button.className=style;button.textContent=label;button.onclick=()=>{if(current())void action();};actions.append(button);}
+    list.append(card);
+   }
+  }
+  async function load(){
+   if(!current())return;
+   refreshBtn.disabled=true;const ok=await cloud.refresh();
+   if(!current())return;
+   loaded=true;refreshBtn.disabled=false;paintProjects();
+   message(ok?'':'Impossible d’actualiser le compte pour le moment. Les projets déjà synchronisés restent affichés.');
+  }
+  search.oninput=state.onchange=sort.onchange=paintProjects;
+  refreshBtn.onclick=load;dialog.querySelector('[data-adviser-exit]').onclick=endAdviser;
+  dialog.querySelector('[data-adviser-import]').onchange=event=>{if(current())void importFile(event.target.files?.[0]);};
+  dialog.querySelector('[data-adviser-public]').onclick=()=>{if(current()){closeModal();onPublicCompositions?.();}};
+  paintProjects();if(refresh)void load();
+ }
+ async function showProjects(refresh=true){checkpoint();if(scope.adviser)return showAdviserProjects(refresh);if(refresh){const epoch=scope;await Promise.race([Promise.all([refreshCloud(),adviserCheck]),new Promise(resolve=>setTimeout(resolve,1500))]);if(scope!==epoch)return;}modal('Mes projets','<div class="lrf-dialog-actions" style="justify-content:flex-start"><label class="file-button">Importer un projet<input type="file" accept=".json" hidden data-import></label></div><div data-project-groups></div>');const publicButton=document.createElement('button');publicButton.type='button';publicButton.dataset.publicCompositions='true';publicButton.textContent='Composition Le Roy FACTORY';publicButton.onclick=()=>{closeModal();onPublicCompositions?.();};dialog.querySelector('.lrf-dialog-actions').append(publicButton);const body=dialog.querySelector('[data-project-groups]');for(const [state,label]of [['draft','Devis en cours'],['validated','Commandes validées · lecture seule']]){const h=document.createElement('h3');h.textContent=label;body.append(h);const rows=all().filter(r=>state==='draft'?r.status!=='validated':r.status==='validated');if(!rows.length){const p=document.createElement('p');p.textContent=state==='draft'?'Aucun projet en cours.':'Aucun projet validé.';body.append(p);}for(const r of rows){const card=document.createElement('article');card.className='lrf-project-row '+(r.status==='validated'?'validated':'');card.innerHTML=projectCardMarkup(r);const actions=card.querySelector('.lrf-project-actions');for(const [label,fn,css]of [['Ouvrir',()=>open(r),'primary'],['Dupliquer',()=>duplicate(r),''],['Exporter',()=>download(r),''],...(!scope.adviser?[['Transférer par e-mail',()=>email(r),'']]:[]),...(!scope.adviser&&(r.status==='draft'||!r.status)?[['Supprimer',()=>remove({...r,status:'draft'}),'remove']]:[])]){const b=document.createElement('button');b.textContent=label;b.className=css;b.onclick=fn;actions.append(b);}if(r.conflict&&r.serverCopy){const b=document.createElement('button');b.textContent='Ouvrir la version du compte';b.onclick=()=>{const latest={...r.serverCopy,remote:true,dirty:false,ownerKey:owner()};const copy={...r,id:uid(),number:'LOCAL-'+crypto.randomUUID().slice(0,8).toUpperCase(),title:r.title+' · copie locale',remote:false,dirty:false,revision:0,conflict:false,serverCopy:undefined};putProject(copy);putProject(latest);open(latest);};actions.append(b);}body.append(card);}}
  dialog.querySelector('[data-import]').onchange=e=>importFile(e.target.files?.[0]);
  const actionsBar=dialog.querySelector('.lrf-dialog-actions');
- if(ready()&&!scope.adviser&&localStorage.ownedLegacy?.(SAVED_KEY,owner()).length){
-  const migrate=document.createElement('button');migrate.type='button';migrate.textContent='Récupérer mes anciens brouillons';actionsBar.append(migrate);
+ const recoverable=ready()&&!scope.adviser?(localStorage.ownedLegacy?.(SAVED_KEY,owner())||[]).filter(row=>/^project-[a-zA-Z0-9-]{6,80}$/.test(row.id)&&!all().some(p=>p.id===row.id||p.legacyId===row.id)):[];
+ if(recoverable.length){
+  const migrate=document.createElement('button');migrate.type='button';migrate.textContent='Récupérer mes anciens brouillons ('+recoverable.length+')';actionsBar.append(migrate);
   migrate.onclick=()=>{const epoch=scope;modal('Récupérer mes anciens brouillons ?','<p>Seuls les brouillons déjà attribués à votre code LRF sur cet appareil seront copiés dans votre compte. Les originaux seront conservés.</p><div class="lrf-dialog-actions"><button data-cancel>Annuler</button><button data-restore>Copier sur mon compte</button></div>');
    dialog.querySelector('[data-cancel]').onclick=()=>showProjects(false);
    dialog.querySelector('[data-restore]').onclick=async()=>{if(scope!==epoch||!ready())return;const existing=new Set(all().map(r=>r.legacyId));for(const original of localStorage.ownedLegacy(SAVED_KEY,owner())){if(!/^project-[a-zA-Z0-9-]{6,80}$/.test(original.id)||existing.has(original.id)||all().some(p=>p.id===original.id))continue;putProject({...original,id:original.id,legacyId:original.id,ownerKey:owner(),status:'draft',dirty:true,remote:false,revision:0,conflict:false,serverCopy:undefined});}await cloud.syncPending();if(epoch===scope)await showProjects(false);};
@@ -145,7 +209,7 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  const landingProjects=document.querySelector('#landing #saved-projects');
  let adviserButton;
  if(landingProjects){adviserButton=document.createElement('button');adviserButton.id='lrf-adviser-start';adviserButton.type='button';adviserButton.hidden=true;adviserButton.innerHTML='<span>Intervenir pour un client</span><span aria-hidden="true">↗</span>';adviserButton.onclick=()=>adviserDialog();landingProjects.after(adviserButton);}
- function paintAdviser(){const verified=adviserReady();if(adviserButton)adviserButton.hidden=!verified||!!target;if(!verified&&dialog.open&&dialog.querySelector('.lrf-adviser-results,.lrf-adviser-confirm'))closeModal();let rail=document.querySelector('#lrf-adviser-rail');if(!rail){rail=document.createElement('aside');rail.id='lrf-adviser-rail';document.body.prepend(rail);}
+ function paintAdviser(){const verified=adviserReady();if(adviserButton)adviserButton.hidden=!verified||!!target;if(!verified&&dialog.open&&dialog.querySelector('.lrf-adviser-results,.lrf-adviser-confirm,.lrf-adviser-project-directory'))closeModal();let rail=document.querySelector('#lrf-adviser-rail');if(!rail){rail=document.createElement('aside');rail.id='lrf-adviser-rail';document.body.prepend(rail);}
   rail.replaceChildren();rail.hidden=!verified||!target;if(rail.hidden)return;
   rail.append(document.createTextNode('Dossier client · '+target.store+' · '+target.code));const exit=document.createElement('button');exit.type='button';exit.textContent='Quitter le dossier client';exit.onclick=endAdviser;rail.append(exit);
  }
