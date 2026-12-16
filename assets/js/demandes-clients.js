@@ -18,6 +18,7 @@ function statusLabel(s){return s==='validee'?'Validée':s==='refusee'?'Refusée'
 function statusClass(s){return s==='validee'?'s-validee':s==='refusee'?'s-refusee':s==='complement'?'s-complement':'s-attente'}
 function render(){const st=$('#status-filter').value,ty=$('#type-filter').value,q=$('#search').value.toLowerCase().trim();const rows=requests.filter(r=>(!st||r.status===st)&&(!ty||r.requestType===ty)&&(!q||[r.societe,r.codeClient,r.departement,r.departementAuth,r.ville].some(x=>String(x||'').toLowerCase().includes(q))));$('#requests-list').innerHTML=rows.length?rows.map(r=>`<div class="req-card" data-id="${esc(r.id)}"><div><div class="req-title">${esc(r.societe||'Sans nom')}</div><div class="req-meta">${r.requestType==='mise_a_jour'?'Mise à jour':'Ouverture'} · ${esc(r.codeClient||'Nouveau compte')} · Dép. ${esc(r.departement||r.departementAuth||'-')} · ${new Date(r.submittedAt?.toDate?r.submittedAt.toDate():r.submittedAt||Date.now()).toLocaleDateString('fr-FR')}</div></div><span class="status ${statusClass(r.status)}">${statusLabel(r.status)}</span></div>`).join(''):'<div class="section">Aucune demande.</div>';document.querySelectorAll('.req-card').forEach(c=>c.onclick=()=>openRequest(c.dataset.id))}
 const requestList = $('#requests-list');
+let linkedRequestId = new URLSearchParams(location.search).get('request');
 ['status-filter','type-filter','search'].forEach(id => {
   $('#'+id).addEventListener(id === 'search' ? 'input' : 'change', () => {
     if (requestList.dataset.state === 'ready') render();
@@ -43,6 +44,12 @@ watchRequestList({
     const submitted = r => r.submittedAt?.toMillis?.() || Date.parse(r.submittedAt || 0);
     requests.sort((a,b) => submitted(b) - submitted(a));
     render();
+    if(linkedRequestId && requests.some(row=>row.id===linkedRequestId)){
+      const id=linkedRequestId;
+      linkedRequestId=null;
+      void openRequest(id);
+    }
+
   }
 });
 

@@ -311,7 +311,7 @@
         <div class="documents-section">
           <section id="received-client-documents" aria-labelledby="received-documents-heading" hidden>
             <h3 id="received-documents-heading" class="documents-title">📥 Documents reçus du client</h3>
-            <p class="received-documents-note">Pièces des ouvertures de compte et mises à jour validées.</p>
+            <p class="received-documents-note">Pièces des demandes liées à cette fiche. Seules les demandes validées peuvent servir à un envoi usine.</p>
             <p role="status" aria-live="polite"></p>
             <button type="button" class="filter-btn" data-retry hidden>Réessayer</button>
             <ul class="received-document-list"></ul>
@@ -347,7 +347,7 @@
     import "./assets/js/client-direct-email.js?v=20261106-crm-unified2";
     import "./assets/js/crm-client-partner-access.js?v=20261215-propamsa1";
     import { fingerprint, changedFields, assertUnchanged, reconcileList, sameValue, localDate, matchesClientSearch } from "./assets/js/client-form-core.mjs?v=20261105-audit1";
-    import { mountReceivedDocuments } from "./assets/js/crm-received-documents.mjs?v=20261216";
+    import { mountReceivedDocuments } from "./assets/js/crm-received-documents.mjs?v=20261216-2";
     import { uploadCrmDocument, downloadCrmDocument, crmResolvedDocument, crmLegacyDocumentUrl } from './assets/js/crm-private-documents.mjs?v=20261207';
 
     import { ready as integrityReady, canonicalId } from "./assets/js/crm-client-integrity.js?v=20261125-contacts3";
@@ -383,8 +383,9 @@
       const received = mountReceivedDocuments(document.getElementById("received-client-documents"), {
         currentUser: () => auth.currentUser?.uid === salesAgent ? auth.currentUser : null,
         load: async clientId => {
-          const snap = await getDocsFromServer(query(collection(db,'account_requests'),where('clientId','==',clientId)));
-          return snap.docs.map(entry => ({...entry.data(),id:entry.id}));
+          const matches = await Promise.all(['clientId','existingClientId'].map(field =>
+            getDocsFromServer(query(collection(db,'account_requests'),where(field,'==',clientId)))));
+          return [...new Map(matches.flatMap(snap => snap.docs.map(entry => [entry.id,{...entry.data(),id:entry.id}]))).values()];
         }
       });
       let turnoverData, turnoverLoading, turnoverError = false;

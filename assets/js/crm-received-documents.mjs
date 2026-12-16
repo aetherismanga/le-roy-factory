@@ -1,5 +1,10 @@
 const FILE_API = 'https://us-central1-le-roy-factory.cloudfunctions.net/getAccountRequestAttachment';
 const labels = new Map([['rib','RIB'],['kbis','Kbis']]);
+const statuses = new Map([['validee','Validée'],['a_valider','À valider'],['complement','Complément demandé'],['refusee','Refusée']]);
+function belongs(r,id) {
+  if (r.clientId) return r.clientId === id;
+  return r.requestType === 'mise_a_jour' && r.existingClientId === id;
+}
 function dateMs(value) {
   const ms = value?.toMillis?.() ?? (value ? new Date(value).getTime() : 0);
   return Number.isFinite(ms) ? ms : 0;
@@ -8,7 +13,7 @@ function dateMs(value) {
 export function receivedDocuments(clientId, requests) {
   if (!clientId) return [];
   const seen = new Set();
-  return requests.filter(r => r.clientId === clientId && r.status === 'validee' && /^[a-zA-Z0-9_-]{1,120}$/.test(r.id))
+  return requests.filter(r => belongs(r,clientId) && statuses.has(r.status) && /^[a-zA-Z0-9_-]{1,120}$/.test(r.id))
     .sort((a,b) => dateMs(b.submittedAt) - dateMs(a.submittedAt))
     .flatMap(r => (Array.isArray(r.attachments) ? r.attachments : []).flatMap((a,index) => {
       if (!a || typeof a.filename !== 'string' || !a.filename.trim()) return [];
@@ -18,7 +23,7 @@ export function receivedDocuments(clientId, requests) {
       if (!object || object.includes('/') || object === '.' || object === '..' || seen.has(a.storagePath)) return [];
       seen.add(a.storagePath);
       return [{requestId:r.id,index,name:a.filename,role:labels.get(String(a.role).toLowerCase()) || 'Autre pièce',
-        date:dateMs(r.submittedAt),pdf:/\.pdf$/i.test(a.filename)}];
+        status:statuses.get(r.status),date:dateMs(r.submittedAt),pdf:/\.pdf$/i.test(a.filename)}];
     }));
 }
 
@@ -55,12 +60,13 @@ export function mountReceivedDocuments(section,{load,currentUser}) {
       const rows = await load(clientId);
       if (!isCurrent()) return;
       const files = receivedDocuments(clientId,rows);
-      status.textContent = files.length ? '' : 'Aucune pièce reçue dans une demande validée.';
+      status.textContent = files.length ? '' : 'Aucune pièce reçue dans une demande liée à cette fiche.';
+      const linkedRequests = new Set();
       for (const file of files) {
         const li = document.createElement('li'), info = document.createElement('div'), title = document.createElement('strong');
         title.textContent = file.name;
         const meta = document.createElement('small');
-        meta.textContent = [file.role,file.date && new Date(file.date).toLocaleDateString('fr-FR')].filter(Boolean).join(' · ');
+        meta.textContent = [file.role,file.status,file.date && new Date(file.date).toLocaleDateString('fr-FR')].filter(Boolean).join(' · ');
         info.append(title,meta);
         const buttons = document.createElement('div');
         buttons.className = 'received-document-actions';
@@ -93,6 +99,15 @@ export function mountReceivedDocuments(section,{load,currentUser}) {
             } finally { button.disabled = false; }
           });
           buttons.append(button);
+        }
+        if (!linkedRequests.has(file.requestId)) {
+          linkedRequests.add(file.requestId);
+          const link = document.createElement('a');
+          link.className = 'filter-btn';
+          link.textContent = 'Voir la demande';
+          link.href = 'demandes-clients.html?request=' + encodeURIComponent(file.requestId);
+          link.target = '_blank'; link.rel = 'noopener noreferrer';
+          buttons.append(link);
         }
         li.append(info,buttons); list.append(li);
       }
