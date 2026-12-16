@@ -64,6 +64,8 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
    await dialog.getByRole('button',{name:'Fermer',exact:true}).click();
    await launch.click();
    await dialog.getByRole('textbox',{name:'Nom du négoce ou code LRF'}).fill(query);
+   // A parent credential/quote refresh can publish an equivalent new state while the dialog is open.
+   await entry.p.evaluate(()=>{const state={...window.LRF_VERIFIED_IDENTITY};window.LRF_VERIFIED_IDENTITY=state;window.dispatchEvent(new CustomEvent('lrf-identity',{detail:state}));});
    await dialog.getByRole('button',{name:'Rechercher',exact:true}).click();
    const candidate=dialog.getByRole('button',{name:/Mondial Carrelage.*Vendargues.*LRF-00001/});
    await candidate.waitFor();

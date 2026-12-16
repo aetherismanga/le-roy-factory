@@ -165,7 +165,8 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  }
  function adviserDialog(initialQuery=''){
   if(!adviserReady()||target)return;
-  const identity=account,valid=()=>identity===account&&adviserReady()&&!target;
+  const actorAtOpen=adviserActor,epochAtOpen=adviserIdentityEpoch;
+  const valid=()=>!!actorAtOpen&&actorAtOpen===adviserActor&&epochAtOpen===adviserIdentityEpoch&&adviserReady()&&!target;
   const detail=row=>'<span translate="no"><strong>'+esc(row.store)+'</strong><small>'+[row.city,row.code].filter(Boolean).map(esc).join(' · ')+'</small></span>';
   modal('Intervenir pour un client','<p>Saisissez une partie du nom du négoce ou son code LRF. Vous pourrez modifier ses projets, mais pas transmettre de commande.</p><form><label>Nom du négoce ou code LRF<input name="query" required minlength="3" maxlength="160" autocomplete="off"></label><div class="lrf-dialog-actions"><button class="primary" type="submit">Rechercher</button></div></form><div class="lrf-adviser-results" aria-label="Résultats de la recherche"></div>');
   const form=dialog.querySelector('form'),input=form.elements.query,submit=form.querySelector('button'),results=dialog.querySelector('.lrf-adviser-results');
@@ -196,8 +197,10 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
   };
  }
  function endAdviser(){rememberTarget(null);target=null;selectScope(realOwner());}
- let adviserCheck=null;
+ let adviserCheck=null,adviserActor='',adviserIdentityEpoch=0;
  function applyIdentity(value){
+  const actor=value?.isAdmin&&value.known&&!value.error?String(value.client?.email||'').trim().toLowerCase():'';
+  if(actor!==adviserActor){adviserActor=actor;adviserIdentityEpoch++;}
   account=value;paintAdviser();if(!account?.known||account.pending){if(!account?.client){canAdvise=false;target=null;selectScope('');}lock();return;}
   if(account.isAdmin&&!account.error){
    if(!adviserCheck&&!canAdvise)adviserCheck=projectRequest('adviser-access',{}).then(async ok=>{if(!account?.isAdmin||!account.known||account.pending||account.error)return;canAdvise=ok?.adviser===true;paintAdviser();
