@@ -40,9 +40,9 @@ body.reitano-catalogue{margin:0;background:var(--linen);color:var(--ink);font:50
 .rt-page-tools{display:grid;gap:5px}
 .rt-page-row input{width:4.7em;text-align:center}
 .rt-page-row button{background:#fffdf7;border:1px solid #bcc9bf;border-radius:12px;min-height:44px;min-width:44px;font-size:1.4rem}
-.rt-primary,.rt-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:12px;min-height:44px;padding:9px 14px;font-weight:750;color:#fff!important;background:var(--green)}
+.reitano-catalogue .rt-primary,.reitano-catalogue .rt-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:12px;min-height:44px;padding:9px 14px;font-weight:750;color:#fff!important;background:var(--green)}
 .rt-hero .rt-primary{background:#e2c58a;color:#202b22!important}
-.rt-secondary{background:var(--paper);border-color:#aab8ad;color:var(--ink)!important}
+.reitano-catalogue .rt-secondary{background:var(--paper);border-color:#aab8ad;color:var(--ink)!important}
 .rt-primary:hover{filter:brightness(.91)}
 .rt-source{font-size:.82rem;font-weight:650;color:#365847!important}
 .rt-results-bar{display:flex;gap:13px;align-items:end;justify-content:space-between;margin:33px 0 15px}

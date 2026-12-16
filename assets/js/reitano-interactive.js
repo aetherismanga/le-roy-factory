@@ -1,7 +1,7 @@
 
 (() => {
   'use strict';
-  const PDF_URL='https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FREITANO-Robinetterie-2026.pdf?alt=media&token=124297cf-ae50-4d68-aeb6-15b24d086e6e',DATA_URL='assets/data/reitano-products.json?v=20260915-1',API='https://us-central1-le-roy-factory.cloudfunctions.net/reitanoCatalog',CART_KEY='lrfReitanoCartV1';
+  const PDF_URL='https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FREITANO-Robinetterie-2026.pdf?alt=media&token=124297cf-ae50-4d68-aeb6-15b24d086e6e',DATA_URL='assets/data/reitano-products.json?v=20261216-round244-audit',API='https://us-central1-le-roy-factory.cloudfunctions.net/reitanoCatalog',CART_KEY='lrfReitanoCartV1';
   const FIREBASE_CONFIG={apiKey:'AIzaSyA3iuK5Ua8kFccURSqLihLshHnhA4rm2is',authDomain:'le-roy-factory.firebaseapp.com',projectId:'le-roy-factory',storageBucket:'le-roy-factory.firebasestorage.app',messagingSenderId:'249878619253',appId:'1:249878619253:web:05f051710b6251dbfa843c'},ADMINS=new Set(['jerome@leroyfactory.fr','coryne@leroyfactory.fr']);
   const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,''),money=v=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(Number(v));
   const VISUALS_URL='assets/data/reitano-visuals.json?v=20261216-studio1';
@@ -95,7 +95,7 @@
     }
     count.textContent=`${products.length} référence${products.length!==1?'s':''}`;
     grid.innerHTML=products.length?products.slice(0,state.limit).map(card).join('')
-      :`<div class="rt-empty"><h3>${state.mode==='search'?'Aucune référence trouvée':'Aucun article indexé sur cette page'}</h3><p>${state.mode==='search'?'Essayez une référence courte, une collection ou un nom de produit.':'Les pages de présentation et les détails techniques restent dans le PDF fabricant.'}</p>${state.mode==='search'?'':`<a class="rt-source" href="${esc(pdfPage(state.currentPage))}" target="_blank" rel="noopener">Ouvrir la page fabricant ↗</a>`}</div>`;
+      :`<div class="rt-empty"><h3>${state.mode==='search'?'Aucune référence trouvée':'Aucun article indexé sur cette page'}</h3><p>${state.mode==='search'?'Essayez une référence courte, une collection ou un nom de produit.':'Les pages de présentation et les détails techniques restent dans le PDF fabricant.'}</p>${state.mode==='search'?'':`<a class="rt-source" href="${esc(pdfPage(state.currentPage))}" target="_blank" rel="noopener">Ouvrir la page fabricant →</a>`}</div>`;
     $('more-results').hidden=products.length<=state.limit;
   }
   function scrollResults(){$('catalogue-pages').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
@@ -123,8 +123,10 @@
     const query=$('product-search').value.trim(),key=norm(query);if(!key){goPage(1);return;}
     const exact=state.bases.get(key);
     const exactVariant=exact?null:state.data.products.find(p=>norm(p.orderReference)===key);
+    const result=exact?representative(exact):exactVariant;
+    if(result?.page)state.currentPage=result.page;
     state.query=query;state.limit=24;state.mode='search';showResults();scrollResults();
-    if(exact||exactVariant)openProduct(exact?representative(exact):exactVariant,exactVariant?.key);
+    if(result)openProduct(result,exactVariant?.key);
   }
   function draftFor(product){
     const subject='Demande de tarif REITANO · '+product.orderReference;
