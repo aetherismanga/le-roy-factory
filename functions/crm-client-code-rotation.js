@@ -9,6 +9,9 @@ const {eligibleProClient,depFromCp}=require('./pro-client-access.cjs');
 
 const ORIGINS=new Set(['https://leroyfactory.fr','https://www.leroyfactory.fr']);
 const MAX_SESSIONS=350;
+// An opaque, one-time fingerprint prevents applying this maintenance to other accounts.
+const AUTHORIZED_SCOPE='a2fdb748d9bbb8f34d7663188f2303a96b007c1644c44bc7169a65227df8e15e';
+const scopeHash=({clientId,expected})=>createHash('sha256').update(clientId+':'+expected).digest('hex');
 const WAIT_MS=38000; // createProSession's maximum duration is 30 seconds.
 const CODE=/^LRF-\d{5}$/;
 const nope=(status,message)=>Object.assign(Error(message),{status});
@@ -33,7 +36,7 @@ function clearOldAliases(oldAliases,expected,newCode){
 
 async function beginRotation(db,{clientId,expected},actor,now=()=>Date.now()){
  const client=db.collection('clients').doc(clientId);
- const op=db.collection('crm_code_rotations').doc('lrf_code_rotation_'+createHash('sha256').update(clientId+':'+expected).digest('hex'));
+ const op=db.collection('crm_code_rotations').doc('lrf_code_rotation_'+scopeHash({clientId,expected}));
  const sessions=db.collection('pro_sessions').where('clientId','==',clientId).limit(MAX_SESSIONS+1);
  const byOldCode=db.collection('clients').where('codeClient','==',expected).limit(2);
  const state=await db.runTransaction(async tx=>{
@@ -112,9 +115,11 @@ const crmRotateClientCode=onRequest({region:'us-central1',timeoutSeconds:150,mem
  if(req.method==='OPTIONS')return res.status(204).send('');
  if(req.method!=='POST')return res.status(405).json({success:false,error:'Méthode non autorisée.'});
  const actor=await requireAgent(req,res);if(!actor)return;
- const db=admin.firestore();let handle,input;
+ let db,handle,input;
  try{
   input=validateRotationInput(req.body);
+  if(scopeHash(input)!==AUTHORIZED_SCOPE)throw nope(403,'Cette rotation n’est pas autorisée pour ce dossier.');
+  db=admin.firestore();
   handle=await beginRotation(db,input,actor);
   const record=handle.state.status==='done'?handle.state:await (async()=>{
    await sleep(Math.max(0,handle.state.eligibleAt-Date.now())+100);

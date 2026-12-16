@@ -2,7 +2,8 @@ import {auth} from './firebase.js';
 
 const endpoint='https://us-central1-le-roy-factory.cloudfunctions.net/crmRotateClientCode';
 const codePattern=/^LRF-\d{5}$/;
-let current=null,busy=false,controls=null;
+const activeOperation='a2fdb748d9bbb8f34d7663188f2303a96b007c1644c44bc7169a65227df8e15e';
+let current=null,busy=false,controls=null,openGeneration=0;
 function setup(){
  if(controls)return controls;
  const anchor=document.getElementById('edit-code-client')?.closest('.form-field')||document.getElementById('edit-societe')?.closest('.form-field');
@@ -16,16 +17,21 @@ function setup(){
  button.onclick=rotateCurrent;
  return controls;
 }
-window.addEventListener('lrf-client-opened',({detail})=>{
+window.addEventListener('lrf-client-opened',async({detail})=>{
  const ui=setup();if(!ui)return;
  const client=detail?.client;
  const old=String(client?.codeClient||'').trim().toUpperCase();
- current=detail?.clientId&&codePattern.test(old)&&old!=='LRF-00001'&&!client.archived&&!client.archive&&!client.duplicateOf?{id:detail.clientId,old,name:client.societe||'ce client'}:null;
- ui.row.hidden=!current;
+ const epoch=++openGeneration;
+ current=null;ui.row.hidden=true;ui.status.textContent='';
+ if(!detail?.clientId||!codePattern.test(old)||client.archived||client.archive||client.duplicateOf)return;
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(detail.clientId+':'+old));
+ const digest=[...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,'0')).join('');
+ if(epoch!==openGeneration||digest!==activeOperation)return;
+ current={id:detail.clientId,old,name:client.societe||'ce client'};
+ ui.row.hidden=false;
  ui.button.disabled=busy;
- ui.status.textContent='';
 });
-window.addEventListener('lrf-client-closed',()=>{current=null;if(controls)controls.row.hidden=true;});
+window.addEventListener('lrf-client-closed',()=>{openGeneration++;current=null;if(controls)controls.row.hidden=true;});
 
 async function rotateCurrent(){
  const request=current;

@@ -10,7 +10,7 @@ Module._load=function(spec,parent,...rest){
  if(parent?.filename?.endsWith('/crm-client-code-rotation.js')){
   if(spec==='firebase-functions/v2/https')return {onRequest:(_options,handler)=>handler};
   if(spec==='firebase-admin')return {firestore:Object.assign(()=>{readable++;throw Error('Unexpected database access');},{FieldValue:{delete:()=>DELETE}})};
-  if(spec==='./auth')return {requireAgent:async(_req,res)=>(res.status(401).json({success:false}),null)};
+  if(spec==='./auth')return {requireAgent:async(req,res)=>req.headers.fixtureAgent?{uid:'fixture-agent',email:'agent@example.invalid'}:(res.status(401).json({success:false}),null)};
  }
  return load.call(this,spec,parent,...rest);
 };
@@ -52,6 +52,11 @@ test('unauthenticated or other-origin requests never touch Firestore',async()=>{
   assert.equal(res.code,expected);
  }
  assert.equal(readable,0);
+});
+test('another account is rejected even for a verified agent, before database access',async()=>{
+ const res={set(){},status(code){this.code=code;return this;},json(body){this.body=body;return this;}};
+ await crmRotateClientCode({method:'POST',headers:{origin:'https://leroyfactory.fr',fixtureAgent:true},body:{clientId:'some_other_account',expectedCode:'LRF-00023',confirmed:true}},res);
+ assert.equal(res.code,403);assert.equal(readable,0);
 });
 test('exact explicit confirmation and normalized active code required',()=>{
  assert.deepEqual(validateRotationInput({...request,expectedCode:' lrf-00023 ',confirmed:true}),request);
