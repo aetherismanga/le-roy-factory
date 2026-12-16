@@ -13,6 +13,7 @@ const biltOrder = require('./bilt-router');
 const biltAutoTask = require('./bilt-auto-task');
 const biltSchedule = require('./bilt-schedule');
 const crmFiles = require('./crm-files');
+const {crmRotateClientCode} = require('./crm-client-code-rotation');
 const siteControl = require('./site-control');
 const aquahomeCatalog = require('./aquahome-catalog');
 const opalCatalog = require('./opal-catalog');
@@ -27,6 +28,7 @@ const planPoseAccess = require('./plan-pose-access');
 const neobathAnimaAccess = require('./neobath-anima-access');
 const unrealHostRegistry = require('./unreal-host-registry');
 Object.assign(exports, unrealHostRegistry);
+exports.crmRotateClientCode = crmRotateClientCode;
 
 Object.assign(exports, base, viewLotsRequest, tariffAccess, proSession, lrfAnalytics, eliosStock, eliosOrder, eliosSamples, eliosExpoBudget, eliosPoseOrder, eliosCatalog, biltOrder, biltAutoTask, biltSchedule, crmFiles, siteControl, aquahomeCatalog, opalCatalog, reitanoCatalog, randalProjects, configuratorPurchasePrices, feniceRequest, biopietraRequest, cerastoneRequest, planPoseAccess, neobathAnimaAccess);
 

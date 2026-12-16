@@ -26,6 +26,7 @@ on:
           - bilt-order
           - reitano-catalog
           - crm-private-documents
+          - crm-client-code-rotation
           - view-lot-requests
           - fenice-world-tariff
 
@@ -116,6 +117,8 @@ jobs:
         if: inputs.function_group == 'crm-private-documents'
         run: node --test functions/test/crm-private-documents.test.cjs tests/crm-private-documents.test.mjs tests/client-facade.test.mjs
 
+      - name: Verify secure CRM code rotation
+        run: node --test functions/test/crm-client-code-rotation.test.cjs
       - name: Verify BILT net kit pricing and free quantities
         run: node --test functions/test/bilt-pricing.test.cjs
 
@@ -185,6 +188,8 @@ jobs:
               target='functions:getTariffPdf'
           if os.environ['FUNCTION_GROUP']=='view-lot-requests':
               target='functions:viewLotsRequest'
+          if os.environ['FUNCTION_GROUP']=='crm-client-code-rotation':
+              target='functions:crmRotateClientCode'
           if os.environ['FUNCTION_GROUP']=='crm-private-documents':
               target='functions:crmFilesPrivate,functions:crmFilesUpload'
           with open(os.environ['GITHUB_OUTPUT'],'a') as out:out.write('only='+target+'\n')
