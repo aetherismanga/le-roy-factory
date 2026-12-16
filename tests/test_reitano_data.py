@@ -4,10 +4,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 public = json.loads((ROOT / "assets/data/reitano-products.json").read_text(encoding="utf-8"))
-private = json.loads((ROOT / "functions/reitano-products.json").read_text(encoding="utf-8"))["products"]
+private_payload = json.loads((ROOT / "functions/reitano-products.json").read_text(encoding="utf-8"))
+private = private_payload["products"]
 report = json.loads((ROOT / "reports/reitano-extraction-report.json").read_text(encoding="utf-8"))
 
-assert public["version"] == "2026-09-15"
+assert public["version"] == private_payload["version"] == "2026-12-16-round244-audit"
 assert public["pageCount"] == 195
 assert len(public["pages"]) == 195
 assert len(public["series"]) >= 20
@@ -31,10 +32,20 @@ assert any(p.get("hotspot") for p in public["products"])
 by_key = {p["key"]: p for p in public["products"]}
 assert private["5803::BRO"]["sourceHT"] == 230
 assert by_key["5803::BRO"]["publicTTC"] == 276
-assert round(private["5803::BRO"]["sourceHT"] * .5, 2) == 115
 assert private["58102::BRO"]["sourceHT"] == 165
 assert by_key["58102::BRO"]["publicTTC"] == 198
-assert round(private["58102::BRO"]["sourceHT"] * .5, 2) == 82.5
+
+# Only supplier rows actually reconciled by reference and finish may yield a price on screen.
+finish_ht = {"CRO": 250, "CR/O": 280, "COL": 320, "BRO": 350, "RAM": 350, "NIK": 350,
+             "DOR": 370, "D/SO": 370, "D/NL": 370, "D/NO": 370}
+audited = {row["key"] for row in public["products"] if row.get("priceVerified") is True}
+assert audited == {f"{ref}::{finish}" for ref in ("5102LRR", "5102LZZ") for finish in finish_ht}
+assert {key for key, row in private.items() if row.get("verifiedTariff2026") is True} == audited
+for product_key in audited:
+    amount = finish_ht[product_key.split("::")[1]]
+    assert private[product_key]["sourceHT"] == amount
+    assert by_key[product_key]["publicTTC"] == round(amount * 1.2, 2)
+assert not any("proHT" in row or "badgeMinimumProHT" in row for row in report["controlSample20"])
 
 bases = defaultdict(list)
 for product in priced:
@@ -51,6 +62,5 @@ assert len(report["controlSample20"]) == 20
 assert report["variantsOnRequest"] == len([p for p in public["products"] if p["publicTTC"] is None])
 print(
     f"REITANO: {len(public['products'])} variantes, "
-    f"{len(priced)} tarifées, {report['variantsOnRequest']} sur demande, "
-    "5803 BRO=230 HT validé"
+    f"{len(priced)} prix sources, {len(audited)} finitions auditées"
 )
