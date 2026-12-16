@@ -1,0 +1,73 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const repo=process.cwd();
+const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||chromium.executablePath(),headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ let externalOrders=0,passed=[];
+ try{
+ for(const [variant,host] of [['studio-one','studio-one-beta-test-v2.vercel.app'],['randal-general','randal-catalogue-general-3d.vercel.app']]){
+  const dist=path.join(repo,variant,'dist');
+  const {initialDraft,draftProject}=await import(path.join(repo,variant,'src/commerce/guided.js'));
+  const original=draftProject(initialDraft());
+  assert.ok(original?.items?.length);
+  const stores={'LRF-00001':new Map([['project-fixture001',{id:'project-fixture001',title:'Meuble de recette A',kind:'bathroom',customer:{name:'Chantier A'},data:original,number:'LRF-RECETTE-01',variant,status:'draft',revision:1,updatedAt:new Date().toISOString()}]]),'LRF-00002':new Map()};
+  async function context(role,mobile=false){
+   const ctx=await browser.newContext(mobile?{...devices['Pixel 7']}:{viewport:{width:1365,height:900}});
+   const code=role==='adviser'?null:role;
+   const client=code?{codeClient:code,societe:'Magasin '+code,partenaires:['randal-pro'],randalAllowed:true}:{codeClient:'',societe:'Conseiller de recette',email:'agent@example.invalid',contact:'Administrateur'};
+   const response={known:true,pending:false,client,isAdmin:role==='adviser',randalAllowed:true,referenceAllowed:!!client,proRows:[],...(client?{privateCode:code}:{})};
+   await ctx.route('**/*',async r=>{
+    const url=new URL(r.request().url());
+    if(url.hostname==='leroyfactory.fr')return r.fulfill({contentType:'text/html',body:`<iframe id="embed" src="https://${host}/index.html" style="border:0;width:100%;height:100vh"></iframe><script>window.addEventListener('message',e=>{if(e.origin==='https://${host}'&&(e.data?.type==='lrf-configurator-ready'||e.data?.type==='lrf-configurator-session-needed'))e.source.postMessage({type:'lrf-configurator-session',sessionToken:'${'qa'.repeat(32)}'},e.origin);});</script>`});
+    if(url.hostname!==host)return r.fulfill({status:404,body:''});
+    if(url.pathname==='/api/commercial'){if(role==='adviser')console.log('admin commerce',r.request().postDataJSON().action);return r.fulfill({json:response});}
+    if(url.pathname==='/api/projects'){
+     const b=r.request().postDataJSON();if(role==='adviser')console.log('admin projects',b.action);if(b.action==='adviser-access')return r.fulfill({status:role==='adviser'?200:403,json:{adviser:role==='adviser'}});
+     if(b.action==='adviser-lookup'&&role==='adviser')return r.fulfill({json:{client:{code:'LRF-00001',store:'Magasin A'}}});
+     const id=role==='adviser'?b.adviserClientCode:code,docs=stores[id];
+     if(!docs)return r.fulfill({status:403,json:{error:'Compte non autorisé'}});
+     if(b.action==='list')return r.fulfill({json:{projects:[...docs.values()],deletedIds:[]}});
+     if(b.action==='save'){const before=docs.get(b.record.id);const record={...b.record,variant,number:before?.number||'LRF-RECETTE-NEW',status:'draft',revision:(before?.revision||0)+1,createdAt:before?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};docs.set(record.id,record);return r.fulfill({json:{success:true,record}});}
+     if(/order|email|administrator/.test(b.action))externalOrders++;
+     return r.fulfill({status:403,json:{error:'Action non disponible dans cette recette'}});
+    }
+    const filename=url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname),file=path.join(dist,filename);
+    if(!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404,body:''});
+    const ct={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.jpeg':'image/jpeg','.jpg':'image/jpeg'}[path.extname(file)];
+    return r.fulfill({path:file,...(ct?{contentType:ct}:{})});
+   });
+   const p=await ctx.newPage();p.setDefaultTimeout(13000);
+   const errors=[];p.on('pageerror',err=>errors.push(err.message));
+   await p.goto('https://leroyfactory.fr/fixture-randal',{waitUntil:'domcontentloaded'});
+   const frame=await p.waitForEvent('framenavigated',{predicate:f=>f.url().startsWith('https://'+host),timeout:12000}).catch(()=>p.frames().find(f=>f.url().startsWith('https://'+host)));
+   await frame.waitForFunction(()=>window.LRF_VERIFIED_IDENTITY?.known&&!window.LRF_VERIFIED_IDENTITY?.pending,null,{timeout:15000}).catch(async e=>{console.log('diag',p.url(),errors,(await p.locator('body').innerText()).slice(0,1600));throw e;});
+   return {p:frame,ctx,errors};
+  }
+  const pc=await context('LRF-00001');const phone=await context('LRF-00001',true);const other=await context('LRF-00002',true);const adviser=await context('adviser');
+  for(const entry of [pc,phone,other,adviser])await entry.p.locator('#saved-projects').click();
+  await pc.p.getByText('Meuble de recette A',{exact:true}).waitFor();await phone.p.getByText('Meuble de recette A',{exact:true}).waitFor();
+  assert.equal(await other.p.getByText('Meuble de recette A',{exact:true}).count(),0);
+  await adviser.p.getByRole('button',{name:'Intervenir pour un client',exact:true}).click().catch(async e=>{console.log('adviserDiag',await adviser.p.evaluate(()=>({identity:window.LRF_VERIFIED_IDENTITY,dialog:document.querySelector('#lrf-project-workspace')?.textContent})),adviser.errors);throw e;});
+  await adviser.p.getByRole('textbox',{name:'Code LRF ou nom exact'}).fill('LRF-00001');
+  await adviser.p.getByRole('button',{name:'Rechercher',exact:true}).click();
+  await adviser.p.getByRole('button',{name:'Ouvrir le dossier',exact:true}).click();
+  await adviser.p.getByText('Meuble de recette A',{exact:true}).waitFor();
+  assert.equal(await adviser.p.getByRole('button',{name:'Transférer par e-mail',exact:true}).count(),0);
+  assert.equal(await adviser.p.getByRole('button',{name:'Supprimer',exact:true}).count(),0);
+  await adviser.p.locator('.lrf-project-row').filter({hasText:'Meuble de recette A'}).getByRole('button',{name:'Ouvrir',exact:true}).click();
+  await adviser.p.locator('#save-composition').click();
+  await adviser.p.locator('#lrf-project-workspace').getByRole('textbox',{name:'Nom du projet',exact:true}).fill('Meuble modifié en recette');
+  await adviser.p.locator('#lrf-project-workspace').getByRole('button',{name:'Enregistrer',exact:true}).click();
+  await adviser.p.waitForFunction(()=>document.body.textContent.includes('Projet enregistré sur votre compte LRF.'),null,{timeout:13000});
+  assert.equal(stores['LRF-00001'].get('project-fixture001').title,'Meuble modifié en recette');
+  await phone.p.getByRole('button',{name:'Actualiser les projets du compte',exact:true}).click();
+  await phone.p.getByText('Meuble modifié en recette',{exact:true}).waitFor();
+  await adviser.p.locator('#lrf-adviser-rail').getByRole('button',{name:'Quitter le dossier client',exact:true}).click();
+  assert.equal(await adviser.p.getByText('Meuble modifié en recette',{exact:true}).isVisible(),false);
+  for(const e of [pc,phone,other,adviser])await e.ctx.close();
+  passed.push(variant);
+  console.log(variant+' accessible on desktop + Android, second client isolated, saved adviser edit visible on phone');
+ }
+ assert.equal(externalOrders,0);console.log(JSON.stringify({passed,externalOrders}));
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

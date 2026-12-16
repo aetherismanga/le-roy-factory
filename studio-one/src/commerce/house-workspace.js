@@ -16,7 +16,7 @@ const workspace=createWorkspace({kind:'house',getProject:()=>current,onDeletedAc
 const identity=createIdentity(()=>null,s=>{workspace.setAccount(s);document.querySelector('#house-account').innerHTML=s.client?privateMarkup({...s,proHT:undefined,proRows:[]}):'<a href="index.html?account=1">Mon compte LRF</a>';});
 identity.load();
 addEventListener('message',async e=>{if(e.source!==frame.contentWindow||e.origin!==ORIGIN)return;const d=e.data;
- if(d?.type==='lrf-house-bootstrap-ready'){await identity.load();await workspace.refresh();const record=workspace.active;if(record?.kind==='house')current=record.data;frame.contentWindow.postMessage({type:'lrf-house-init',project:current,template:params.get('template')||'villa-pool',readOnly:workspace.locked},ORIGIN);}
+ if(d?.type==='lrf-house-bootstrap-ready'){await identity.load();await workspace.awaitScope();await workspace.refresh();if(params.has('project'))localStorage.setItem(ACTIVE_ID,params.get('project'));const record=workspace.active;if(record?.kind==='house')current=record.data;frame.contentWindow.postMessage({type:'lrf-house-init',project:current,template:params.get('template')||'villa-pool',readOnly:workspace.locked},ORIGIN);}
  if(d?.type==='lrf-house-ready'){ready=true;document.querySelector('#house-loading').hidden=true;}
  if(d?.type==='lrf-house-checkpoint'&&!workspace.locked&&d.project?.schema===2){current=d.project;workspace.checkpoint();document.querySelector('#house-name').textContent=current.name;}
 });

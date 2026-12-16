@@ -1,5 +1,6 @@
 // Demo is an anonymous presentation context, never an authorization mechanism.
 // All normal credentials and project keys remain untouched in the standard app.
+import {scopedProjectStorage} from './commerce/project-storage.js';
 import {isRandalPortal,portalRoute} from './randal-portal-context.js';
 export function isRandalDemo(url=globalThis.location?.href){
  if(isRandalPortal(url))return false;
@@ -10,7 +11,7 @@ export function scopedDemoStorage(storage,{demo=isRandalDemo(),prefix='lrf-demo-
  if(!demo)return storage;
  return {get length(){return this.keys().length;},keys(){return Array.from({length:storage.length},(_,i)=>storage.key(i)).filter(k=>typeof k==='string'&&k.startsWith(prefix)).map(k=>k.slice(prefix.length));},key(i){return this.keys()[i]??null;},getItem:k=>storage.getItem(prefix+String(k)),setItem:(k,v)=>storage.setItem(prefix+String(k),String(v)),removeItem:k=>storage.removeItem(prefix+String(k)),clear(){for(const key of this.keys())storage.removeItem(prefix+key);}};
 }
-function browserStorage(kind){try{return globalThis[kind]||memory();}catch{return memory();}}
+function browserStorage(kind){let storage;try{storage=globalThis[kind]||memory();}catch{storage=memory();}return kind==='localStorage'&&!isRandalDemo()?scopedProjectStorage(storage):storage;}
 export const localStorage=scopedDemoStorage(browserStorage('localStorage'));
 export const sessionStorage=scopedDemoStorage(browserStorage('sessionStorage'));
 export const anonymousDemoState=()=>({client:null,isAdmin:false,proHT:null,proRows:[],privateCode:'',referenceAllowed:false,randalAllowed:false,known:true,pending:false,demo:true});
