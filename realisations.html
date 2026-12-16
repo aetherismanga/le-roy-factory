@@ -56,7 +56,7 @@
 
     @media(max-width:700px){.realisations-grid{grid-template-columns:1fr}.realisation-card{min-height:330px}.realisations-filters{gap:.5rem;margin-bottom:1.5rem}.realisations-filters .btn{font-size:.76rem;padding:.48rem .75rem}.realisation-lightbox-caption{left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));max-width:calc(100% - 74px);gap:.4rem;font-size:.78rem;padding:.5rem .62rem}.realisation-lightbox-caption span+span::before{margin-right:.4rem}.realisation-lightbox-close{width:42px;height:42px;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));font-size:1.8rem}.realisation-lightbox-nav{display:none!important}}
   </style>
-  <link rel="stylesheet" href="assets/css/realisations-showroom.css?v=20261216-grid2">
+  <link rel="stylesheet" href="assets/css/realisations-showroom.css?v=20261216-elios-projets1">
   <link rel="stylesheet" href="assets/css/lrf-sage-bars.css?v=20260918-sage-mobile1">
 <style id="lrf-promo-no-frame-v4">
 html body:not(.crm-body) header .main-nav>li:has(>a.lrf-promo-cersaie-tab),
@@ -119,6 +119,8 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         <label>Catégorie<select id="gallery-category"><option value="">Toutes les catégories</option></select></label>
         <label>Style<select id="gallery-style"><option value="">Tous les styles</option></select></label>
         <label>Univers<select id="gallery-universe"><option value="">Tous les univers</option></select></label>
+        <label>Collection<select id="gallery-collection"><option value="">Toutes les collections</option></select></label>
+        <label>Série / teinte<select id="gallery-series" disabled><option value="">Toutes les séries</option></select></label>
         <button class="lrf-gallery-reset" id="gallery-filter-reset" type="button">Réinitialiser</button>
       </div>
       <div class="realisations-grid" id="realisations-grid">
@@ -132,6 +134,38 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-categories="piscine residentiel" data-usine="Elios Ceramica" data-reference="Slate · River" data-collection-name="Slate" data-series="River" data-collection="elios-slate.html" aria-label="Slate River : piscine et mur en pierre">
+          <img src="assets/img/realisations/elios-projets/elios-1-3.webp" alt="Slate River : piscine et mur en pierre" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Slate River : piscine et mur en pierre</h3><p>Vue d’ensemble du bassin en eau et détail des margelles. Ce projet est distinct de ceux de Nîmes et de Montpellier.</p>
+            <div class="realisation-tags"><span>Piscine</span><span>Résidentiel</span><span>Slate</span></div>
+          </div><template class="project-media"><i data-src="assets/img/realisations/elios-projets/elios-1-3.webp" data-label="Vue d’ensemble" data-alt="Piscine en eau le long du mur en pierre"></i><i data-src="assets/img/realisations/elios-projets/elios-1-1.webp" data-label="Détail des margelles" data-alt="Margelles bleu et cuivre en gros plan"></i></template>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-categories="piscine chantier residentiel" data-usine="Elios Ceramica" data-reference="Slate · River" data-collection-name="Slate" data-series="River" data-collection="elios-slate.html" aria-label="Slate River : bassin en cours de pose">
+          <img src="assets/img/realisations/elios-projets/elios-2-8.webp" alt="Slate River : bassin en cours de pose" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Slate River : bassin en cours de pose</h3><p>Une autre piscine en chantier, avant mise en eau. Le cliché montre le revêtement du fond et des parois.</p>
+            <div class="realisation-tags"><span>Piscine</span><span>Chantier</span><span>Résidentiel</span><span>Slate</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-categories="showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Slate · River" data-collection-name="Slate" data-series="River" data-collection="elios-slate.html" aria-label="Slate River : décor de showroom">
+          <img src="assets/img/realisations/elios-projets/elios-4-2.webp" alt="Slate River : décor de showroom" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Slate River : décor de showroom</h3><p>Présentation du décor bleu et cuivre au mur et au sol. Photo de showroom, pas un bassin en service.</p>
+            <div class="realisation-tags"><span>Showroom</span><span>Intérieur</span><span>Professionnel</span><span>Slate</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet matière" data-categories="salle-de-bain interieur residentiel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Salle de bains : avant et après rénovation">
+          <img src="assets/img/realisations/elios-projets/salle-de-bain-apres.webp" alt="Salle de bains : avant et après rénovation" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Salle de bains : avant et après rénovation</h3><p>De la salle de bains d’origine à la rénovation terminée. La vidéo est consultable sans son.</p>
+            <div class="realisation-tags"><span>Salle de bain</span><span>Intérieur</span><span>Résidentiel</span></div>
+          </div><template class="project-media"><i data-src="assets/img/realisations/elios-projets/salle-de-bain-apres.webp" data-label="Photo après" data-alt="Baignoire et nouveau revêtement mural après rénovation"></i><i data-src="assets/img/realisations/elios-projets/salle-de-bain-avant-apres.mp4" data-label="Vidéo avant / après" data-alt="Avant et après la rénovation de la salle de bains" data-video="true"></i></template>
+        </article>
         <article class="realisation-card" tabindex="0" role="button" data-universe="Mosaïque" data-style="Effet pierre" data-categories="piscine exterieur residentiel" data-usine="Reviglass" data-reference="Green Bali · PA-06" data-format="2,5 × 2,5" data-collection="https://reviglass.es/en/producto/green-bali/" data-source="https://reviglass.es/transforme-su-piscina-en-un-paraiso-terrenal-con-green-bali-de-paradise-stones/" aria-label="Voir le projet Green Bali — Piscine privée en Espagne">
           <img src="assets/img/realisations/official/reviglass-green-bali.webp" alt="Green Bali — Piscine privée en Espagne — Reviglass, Green Bali · PA-06" loading="lazy" decoding="async">
           <div class="realisation-content">
@@ -182,7 +216,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-collection="elios-sedimenti.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="SEDIMENTI" data-format="" aria-label="Agrandir ELIOS SEDIMENTI — exposition">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-collection="elios-sedimenti.html" data-collection-name="Sedimenti" data-categories="showroom interieur professionnel" data-usine="ELIOS Ceramica" data-reference="SEDIMENTI" data-format="" aria-label="Agrandir ELIOS SEDIMENTI — exposition">
           <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20expo%20sedimenti.jpeg" alt="Exposition ELIOS Ceramica collection SEDIMENTI" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
@@ -192,45 +226,27 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-collection="elios-slate.html" data-categories="piscine terrasse residentiel" data-usine="ELIOS Ceramica" data-reference="SLATE RIVER" data-format="30×60" aria-label="Agrandir ELIOS SLATE RIVER 30x60 — piscine Montpellier">
-          <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20piscine%20slate%20river%2030x60%20montpellier.jpeg" alt="Piscine à Montpellier en ELIOS SLATE RIVER 30x60" loading="lazy" decoding="async">
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-categories="piscine chantier residentiel" data-usine="Elios Ceramica" data-reference="Slate · River" data-collection-name="Slate" data-series="River" data-format="30×60" data-collection="elios-slate.html" aria-label="Slate River 30×60 : piscine à Montpellier">
+          <img src="assets/img/realisations/elios-projets/elios-3-2.webp" alt="Slate River 30×60 : piscine à Montpellier" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
-            <h3>SLATE RIVER 30×60 — Montpellier</h3>
-            <p>Réalisation extérieure autour d'une piscine avec la collection SLATE RIVER.</p>
-            <div class="realisation-tags"><span>Piscine</span><span>Terrasse</span><span>Résidentiel</span></div>
-          </div>
+            <h3>Slate River 30×60 : piscine à Montpellier</h3><p>Un seul chantier, en trois étapes. La dernière photo montre le bassin carrelé avant mise en eau.</p>
+            <div class="realisation-tags"><span>Piscine</span><span>Chantier</span><span>Résidentiel</span><span>Slate</span></div>
+          </div><template class="project-media"><i data-src="assets/img/realisations/elios-projets/elios-3-5.webp" data-label="Avant la pose" data-alt="Bassin préparé avant la pose des carreaux"></i><i data-src="assets/img/realisations/elios-projets/elios-3-4.webp" data-label="Pendant la pose" data-alt="Pose du carrelage au fond du bassin"></i><i data-src="assets/img/realisations/elios-projets/elios-3-2.webp" data-label="Après la pose" data-alt="Bassin carrelé avant la mise en eau"></i></template>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-collection="elios-sedimenti.html" data-categories="interieur residentiel" data-usine="ELIOS Ceramica" data-reference="SEDIMENTI" data-format="" aria-label="Agrandir ELIOS SEDIMENTI — réalisation">
-          <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20sedimenti.jpeg" alt="Réalisation ELIOS Ceramica collection SEDIMENTI" loading="lazy" decoding="async">
+
+
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-categories="piscine residentiel" data-usine="Elios Ceramica" data-reference="Slate · River" data-collection-name="Slate" data-series="River" data-format="30×60" data-collection="elios-slate.html" aria-label="Slate River 30×60 : piscine à Nîmes">
+          <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20slate%20river%2030x60%20nimes.jpeg" alt="Slate River 30×60 : piscine à Nîmes" loading="lazy" decoding="async">
           <div class="realisation-content">
             <span class="realisation-brand">ELIOS Ceramica</span>
-            <h3>SEDIMENTI — Réalisation</h3>
-            <p>Une réalisation mettant en valeur les nuances et la matière de la collection SEDIMENTI.</p>
-            <div class="realisation-tags"><span>Intérieur</span><span>Résidentiel</span></div>
-          </div>
+            <h3>Slate River 30×60 : piscine à Nîmes</h3><p>Trois angles du même bassin en eau.</p>
+            <div class="realisation-tags"><span>Piscine</span><span>Résidentiel</span><span>Slate</span></div>
+          </div><template class="project-media"><i data-src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20slate%20river%2030x60%20nimes.jpeg" data-label="Vue d’ensemble" data-alt="Piscine Slate River à Nîmes"></i><i data-src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/ELIOS%20SLATE%20RIVER%2030X60%20nimes1.jpeg" data-label="Vue latérale" data-alt="Autre vue du même bassin à Nîmes"></i><i data-src="assets/img/realisations/elios-projets/elios-2-10.webp" data-label="Détail des margelles" data-alt="Margelles et reflets du bassin"></i></template>
         </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-collection="elios-slate.html" data-categories="terrasse piscine residentiel" data-usine="ELIOS Ceramica" data-reference="SLATE RIVER" data-format="30×60" aria-label="Agrandir ELIOS SLATE RIVER 30x60 — Nîmes">
-          <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/elios%20slate%20river%2030x60%20nimes.jpeg" alt="Réalisation à Nîmes en ELIOS SLATE RIVER 30x60" loading="lazy" decoding="async">
-          <div class="realisation-content">
-            <span class="realisation-brand">ELIOS Ceramica</span>
-            <h3>SLATE RIVER 30×60 — Nîmes</h3>
-            <p>Aménagement extérieur en SLATE RIVER 30×60 à Nîmes.</p>
-            <div class="realisation-tags"><span>Terrasse</span><span>Piscine</span><span>Résidentiel</span></div>
-          </div>
-        </article>
 
-        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet ardoise" data-collection="elios-slate.html" data-categories="terrasse piscine residentiel" data-usine="ELIOS Ceramica" data-reference="SLATE RIVER" data-format="30×60" aria-label="Agrandir ELIOS SLATE RIVER 30x60 — Nîmes vue 2">
-          <img src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/ELIOS%20SLATE%20RIVER%2030X60%20nimes1.jpeg" alt="Seconde vue de la réalisation à Nîmes en ELIOS SLATE RIVER 30x60" loading="lazy" decoding="async">
-          <div class="realisation-content">
-            <span class="realisation-brand">ELIOS Ceramica</span>
-            <h3>SLATE RIVER 30×60 — Nîmes</h3>
-            <p>Seconde vue du projet extérieur réalisé avec la collection SLATE RIVER.</p>
-            <div class="realisation-tags"><span>Terrasse</span><span>Piscine</span><span>Résidentiel</span></div>
-          </div>
-        </article>
 
         <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-collection="elios-dust.html" data-categories="interieur professionnel" data-usine="ELIOS Ceramica" data-reference="DUST" data-format="Hexagonal" aria-label="Agrandir DUST — Feuillette, espace comptoir">
           <img src="assets/img/realisations-20261202/elios-dust-feuillette-comptoir.jpg" alt="Sol hexagonal ELIOS DUST dans l’espace comptoir de la boulangerie Feuillette" loading="lazy" decoding="async">
@@ -412,6 +428,126 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
           </div>
         </article>
 
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet marbre" data-categories="salle-de-bain interieur residentiel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Salle de bains : vert profond et laiton">
+          <img src="assets/img/realisations/elios-projets/elios-2-1.webp" alt="Salle de bains : vert profond et laiton" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Salle de bains : vert profond et laiton</h3><p>Revêtement vert au sol et au mur, avec un contraste clair dans la douche.</p>
+            <div class="realisation-tags"><span>Salle de bain</span><span>Intérieur</span><span>Résidentiel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet matière" data-categories="salle-de-bain interieur residentiel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Douche claire en bâtons rompus">
+          <img src="assets/img/realisations/elios-projets/elios-1-5.webp" alt="Douche claire en bâtons rompus" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Douche claire en bâtons rompus</h3><p>Pose en bâtons rompus autour d’une paroi de douche cintrée.</p>
+            <div class="realisation-tags"><span>Salle de bain</span><span>Intérieur</span><span>Résidentiel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-categories="salle-de-bain interieur residentiel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Salle de bains : nuances sable">
+          <img src="assets/img/realisations/elios-projets/elios-3-1.webp" alt="Salle de bains : nuances sable" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Salle de bains : nuances sable</h3><p>Vue sur le sol et le tablier carrelé de la baignoire.</p>
+            <div class="realisation-tags"><span>Salle de bain</span><span>Intérieur</span><span>Résidentiel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-categories="interieur" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Sol à motifs façon carreaux de ciment">
+          <img src="assets/img/realisations/elios-projets/elios-2-3.webp" alt="Sol à motifs façon carreaux de ciment" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Sol à motifs façon carreaux de ciment</h3><p>Aménagement intérieur : répétition du décor dans la pièce et sur les contremarches.</p>
+            <div class="realisation-tags"><span>Intérieur</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-categories="salle-de-bain interieur" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Niche de douche éclairée">
+          <img src="assets/img/realisations/elios-projets/elios-2-2.webp" alt="Niche de douche éclairée" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Niche de douche éclairée</h3><p>Le fond de la niche est posé en bâtons rompus et éclairé par trois spots.</p>
+            <div class="realisation-tags"><span>Salle de bain</span><span>Intérieur</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-categories="showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Décor en écailles : présentation en showroom">
+          <img src="assets/img/realisations/elios-projets/elios-1-4.webp" alt="Décor en écailles : présentation en showroom" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Décor en écailles : présentation en showroom</h3><p>Alcôve d’exposition : le panneau à motif écaille crée un accent sur le mur du fond.</p>
+            <div class="realisation-tags"><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor végétal" data-categories="salle-de-bain showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Salle de bains botanique en showroom">
+          <img src="assets/img/realisations/elios-projets/elios-1-8.webp" alt="Salle de bains botanique en showroom" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Salle de bains botanique en showroom</h3><p>Une baignoire îlot devant un mur à feuillage et un sol effet bois.</p>
+            <div class="realisation-tags"><span>Salle de bain</span><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-categories="showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Alcôve géométrique en showroom">
+          <img src="assets/img/realisations/elios-projets/elios-2-4.webp" alt="Alcôve géométrique en showroom" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Alcôve géométrique en showroom</h3><p>Panneau graphique de couleurs contrastées et sol à plusieurs formats.</p>
+            <div class="realisation-tags"><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet pierre" data-categories="showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Niche beige et sol minéral en showroom">
+          <img src="assets/img/realisations/elios-projets/elios-2-7.webp" alt="Niche beige et sol minéral en showroom" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Niche beige et sol minéral en showroom</h3><p>Présentation d’une niche à décor en bâtons rompus et d’un sol à inclusions minérales.</p>
+            <div class="realisation-tags"><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet bois" data-categories="showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Sol effet bois en point de Hongrie">
+          <img src="assets/img/realisations/elios-projets/elios-1-6.webp" alt="Sol effet bois en point de Hongrie" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Sol effet bois en point de Hongrie</h3><p>Dans un showroom, le motif en pointe encadre la zone du poêle.</p>
+            <div class="realisation-tags"><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet bois" data-categories="showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Panneau effet bois en point de Hongrie">
+          <img src="assets/img/realisations/elios-projets/elios-2-6.webp" alt="Panneau effet bois en point de Hongrie" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Panneau effet bois en point de Hongrie</h3><p>Présentation murale d’un calepinage en diagonales.</p>
+            <div class="realisation-tags"><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet bois" data-categories="showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Sol de showroom en point de Hongrie">
+          <img src="assets/img/realisations/elios-projets/elios-4-1.webp" alt="Sol de showroom en point de Hongrie" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Sol de showroom en point de Hongrie</h3><p>Vue du calepinage, avec une variation de teinte d’une lame à l’autre.</p>
+            <div class="realisation-tags"><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Décor géométrique" data-categories="showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Coin repas aux motifs terracotta">
+          <img src="assets/img/realisations/elios-projets/elios-3-6.webp" alt="Coin repas aux motifs terracotta" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Coin repas aux motifs terracotta</h3><p>Mise en scène d’exposition : le décor forme un tapis de carrelage sous la table.</p>
+            <div class="realisation-tags"><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet émaillé" data-categories="salle-de-bain showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Bain vert émaillé en showroom">
+          <img src="assets/img/realisations/elios-projets/elios-3-7.webp" alt="Bain vert émaillé en showroom" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Bain vert émaillé en showroom</h3><p>Carreaux verts et motif octogonal en façade, dans un espace d’exposition.</p>
+            <div class="realisation-tags"><span>Salle de bain</span><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
+        <article class="realisation-card" tabindex="0" role="button" data-universe="Carrelage" data-style="Effet émaillé" data-categories="salon showroom interieur professionnel" data-usine="Elios Ceramica" data-reference="Collection non confirmée" aria-label="Coin salon : mur terracotta">
+          <img src="assets/img/realisations/elios-projets/elios-3-8.webp" alt="Coin salon : mur terracotta" loading="lazy" decoding="async">
+          <div class="realisation-content">
+            <span class="realisation-brand">ELIOS Ceramica</span>
+            <h3>Coin salon : mur terracotta</h3><p>Mise en scène en showroom : carreaux allongés posés verticalement derrière le fauteuil.</p>
+            <div class="realisation-tags"><span>Showroom</span><span>Intérieur</span><span>Professionnel</span></div>
+          </div>
+        </article>
         <div class="gallery-empty" id="gallery-empty">Aucun projet ne correspond à ces filtres. Modifiez la sélection pour voir d’autres réalisations.</div>
       </div>
     </div>
@@ -420,6 +556,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
   <div class="realisation-lightbox" id="realisation-lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="Détails de la réalisation">
     <button class="realisation-lightbox-nav prev" id="realisation-lightbox-prev" type="button" aria-label="Image précédente">‹</button>
     <img class="realisation-lightbox-image" id="realisation-lightbox-image" alt="">
+    <video id="realisation-lightbox-video" controls playsinline preload="none" aria-label="Vidéo de la réalisation" hidden></video>
     <button class="realisation-lightbox-nav next" id="realisation-lightbox-next" type="button" aria-label="Image suivante">›</button>
     <button class="realisation-lightbox-close" id="realisation-lightbox-close" type="button" aria-label="Fermer la réalisation">×</button>
     <div class="realisation-lightbox-caption" aria-live="polite">
@@ -427,6 +564,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
       <span id="realisation-lightbox-reference"></span>
       <span id="realisation-lightbox-format"></span>
       <p class="lrf-gallery-detail" id="realisation-lightbox-details"></p>
+      <div id="realisation-project-media" class="lrf-project-media" role="group" aria-label="Vues et étapes de ce projet" hidden></div>
       <div class="lrf-gallery-detail-links">
         <a id="realisation-lightbox-collection" hidden>Voir la collection <span aria-hidden="true">→</span></a>
         <a id="realisation-lightbox-source" hidden target="_blank" rel="noopener noreferrer">Voir le projet chez le fabricant ↗</a>
@@ -441,11 +579,11 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
     (()=>{
       const toggle=document.getElementById('gallery-filter-toggle');
       const panel=document.getElementById('gallery-filter-panel');
-      const selectors=['category','style','universe'].map(name=>document.getElementById('gallery-'+name));
+      const selectors=['category','style','universe','collection','series'].map(name=>document.getElementById('gallery-'+name));
       const reset=document.getElementById('gallery-filter-reset');
       const count=document.getElementById('gallery-count');
       const badge=document.getElementById('gallery-filter-count');
-      const labels={interieur:'Intérieur',exterieur:'Extérieur',cuisine:'Cuisine',salon:'Salon','salle-de-bain':'Salle de bain',villa:'Villa',terrasse:'Terrasse',piscine:'Piscine',professionnel:'Professionnel',residentiel:'Résidentiel',facade:'Façade',commerce:'Commerce',hotel:'Hôtellerie',restaurant:'Restaurant'};
+      const labels={interieur:'Intérieur',exterieur:'Extérieur',cuisine:'Cuisine',salon:'Salon','salle-de-bain':'Salle de bain',villa:'Villa',terrasse:'Terrasse',piscine:'Piscine',professionnel:'Professionnel',residentiel:'Résidentiel',facade:'Façade',commerce:'Commerce',hotel:'Hôtellerie',restaurant:'Restaurant',showroom:'Showroom',chantier:'En chantier'};
       const cards=[...document.querySelectorAll('.realisation-card[data-categories]')];
       const empty=document.getElementById('gallery-empty');
       const lightbox=document.getElementById('realisation-lightbox');
@@ -456,6 +594,10 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
       const usineEl=document.getElementById('realisation-lightbox-usine');
       const referenceEl=document.getElementById('realisation-lightbox-reference');
       const formatEl=document.getElementById('realisation-lightbox-format');
+      const mediaControls=document.getElementById('realisation-project-media');
+      const projectVideo=document.getElementById('realisation-lightbox-video');
+      let mediaItems=[];
+      let mediaIndex=0;
       let lastFocused=null;
       let currentIndex=-1;
 
@@ -468,16 +610,36 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
       }
 
       const categoryKeys=card=>card.dataset.categories.split(/\s+/).filter(key=>labels[key]);
+      const collectionNames={
+        'elios-slate.html':'Slate','elios-sedimenti.html':'Sedimenti','elios-dust.html':'Dust',
+        'view-coco.html':'Coco','view-corso.html':'Corso'
+      };
+      const getCollection=card=>card.dataset.collectionName||collectionNames[card.dataset.collection]||
+        (card.dataset.collection&&card.dataset.reference?card.dataset.reference:'');
       const values=card=>{
         const keys=categoryKeys(card);
         if(keys.some(key=>['terrasse','piscine','facade'].includes(key))&&!keys.includes('exterieur')) keys.push('exterieur');
-        return [keys,[card.dataset.style],[card.dataset.universe]];
+        return [keys,[card.dataset.style],[card.dataset.universe],[getCollection(card)],[card.dataset.series]];
       };
-      selectors.forEach((select,index)=>{
-        const options=new Set(cards.flatMap(card=>values(card)[index]).filter(Boolean));
-        [...options].sort((a,b)=>(labels[a]||a).localeCompare(labels[b]||b,'fr')).forEach(value=>select.add(new Option(labels[value]||value,value)));
-        select.addEventListener('change',applyFilter);
-      });
+      function fillOptions(select,options){
+        const previous=select.value;
+        select.length=1;
+        [...new Set(options.filter(Boolean))].sort((a,b)=>(labels[a]||a).localeCompare(labels[b]||b,'fr'))
+          .forEach(value=>select.add(new Option(labels[value]||value,value)));
+        select.value=[...select.options].some(option=>option.value===previous)?previous:'';
+      }
+      function syncSeries(){
+        const selected=selectors[3].value;
+        const series=selectors[4];
+        fillOptions(series,cards.filter(card=>!selected||getCollection(card)===selected).map(card=>card.dataset.series));
+        series.disabled=series.options.length<2;
+      }
+      selectors.slice(0,4).forEach((select,index)=>fillOptions(select,cards.flatMap(card=>values(card)[index])));
+      selectors.forEach((select,index)=>select.addEventListener('change',()=>{
+        if(index===3){selectors[4].value='';syncSeries();}
+        applyFilter();
+      }));
+      syncSeries();
       function applyFilter(){
         const selected=selectors.map(select=>select.value);
         cards.forEach(card=>{card.hidden=!values(card).every((choices,index)=>!selected[index]||choices.includes(selected[index]));});
@@ -496,7 +658,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
       }
       toggle.addEventListener('click',()=>setPanel(panel.hidden));
       panel.addEventListener('keydown',event=>{if(event.key==='Escape'){setPanel(false);toggle.focus();}});
-      reset.addEventListener('click',()=>{selectors.forEach(select=>{select.value='';});applyFilter();selectors[0].focus();});
+      reset.addEventListener('click',()=>{selectors.forEach(select=>{select.value='';});syncSeries();applyFilter();selectors[0].focus();});
       function putLink(id,href){
         const link=document.getElementById(id);
         link.hidden=!href;
@@ -504,14 +666,51 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         else link.removeAttribute('href');
       }
 
+      function setMedia(index){
+        if(!mediaItems[index])return;
+        mediaIndex=index;
+        const item=mediaItems[index];
+        const video=item.video==='true';
+        if(!projectVideo.hidden){
+          projectVideo.pause();
+          projectVideo.removeAttribute('src');
+          projectVideo.load();
+        }
+        projectVideo.hidden=!video;
+        lightboxImage.hidden=video;
+        if(video){projectVideo.src=item.src;}else{
+          lightboxImage.src=item.src;
+          lightboxImage.alt=item.alt||'';
+        }
+        [...mediaControls.children].forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
+      }
+      function fillMedia(card,image){
+        const extra=card.querySelector('template.project-media');
+        mediaItems=extra?[...extra.content.querySelectorAll('[data-src]')].map(entry=>entry.dataset):[];
+        if(!mediaItems.length)mediaItems=[{src:image.currentSrc||image.src,alt:image.alt}];
+        mediaControls.replaceChildren();
+        mediaControls.hidden=mediaItems.length<2;
+        if(!mediaControls.hidden) mediaItems.forEach((item,index)=>{
+          const btn=document.createElement('button');
+          btn.type='button';
+          btn.textContent=item.label;
+          btn.addEventListener('click',()=>setMedia(index));
+          mediaControls.append(btn);
+        });
+        setMedia(0);
+      }
+      function step(direction){
+        if(mediaItems.length>1){
+          setMedia((mediaIndex+direction+mediaItems.length)%mediaItems.length);
+        }else go(direction);
+      }
       function showCard(card){
         if(!card)return;
         const image=card.querySelector('img');
         if(!image)return;
         const visibleCards=getVisibleCards();
         currentIndex=visibleCards.indexOf(card);
-        lightboxImage.src=image.currentSrc||image.src;
-        lightboxImage.alt=image.alt||'';
+        fillMedia(card,image);
         usineEl.textContent=card.dataset.usine||'';
         referenceEl.textContent=card.dataset.reference||'';
         formatEl.textContent=card.dataset.format||'';
@@ -548,6 +747,12 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         lightbox.setAttribute('aria-hidden','true');
         document.body.classList.remove('lightbox-open');
         lightboxImage.removeAttribute('src');
+        if(!projectVideo.hidden){
+          projectVideo.pause();
+          projectVideo.removeAttribute('src');
+          projectVideo.load();
+          projectVideo.hidden=true;
+        }
         currentIndex=-1;
 
         if(lastFocused?.focus)lastFocused.focus({preventScroll:true});
@@ -567,18 +772,18 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
       document.addEventListener('keydown',e=>{
         if(!lightbox.classList.contains('open'))return;
         if(e.key==='Tab'){
-          const stops=[...lightbox.querySelectorAll('button:not([hidden]),a[href]:not([hidden])')];
+          const stops=[...lightbox.querySelectorAll('button,a[href],video[controls]')].filter(el=>el.getClientRects().length);
           if(e.shiftKey&&document.activeElement===stops[0]){e.preventDefault();stops.at(-1)?.focus();}
           else if(!e.shiftKey&&document.activeElement===stops.at(-1)){e.preventDefault();stops[0]?.focus();}
-        }else if(e.key==='ArrowLeft'){e.preventDefault();go(-1);}
-        else if(e.key==='ArrowRight'){e.preventDefault();go(1);}
+        }else if(e.key==='ArrowLeft'&&e.target!==projectVideo){e.preventDefault();step(-1);}
+        else if(e.key==='ArrowRight'&&e.target!==projectVideo){e.preventDefault();step(1);}
         else if(e.key==='Escape')closeLightbox();
       });
 
       import('./assets/js/gallery-swipe.mjs?v=20261101-swipe1').then(({bindGallerySwipe})=>{
         bindGallerySwipe(lightbox,{
-          onSwipe:go,
-          isEnabled:()=>lightbox.classList.contains('open')
+          onSwipe:step,
+          isEnabled:()=>lightbox.classList.contains('open')&&projectVideo.hidden
         });
       }).catch(error=>console.warn('Navigation tactile des réalisations indisponible.',error));
 
