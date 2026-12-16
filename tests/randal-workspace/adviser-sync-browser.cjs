@@ -23,7 +23,12 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
     if(url.pathname==='/api/commercial'){if(role==='adviser')console.log('admin commerce',r.request().postDataJSON().action);return r.fulfill({json:response});}
     if(url.pathname==='/api/projects'){
      const b=r.request().postDataJSON();if(role==='adviser')console.log('admin projects',b.action);if(b.action==='adviser-access')return r.fulfill({status:role==='adviser'?200:403,json:{adviser:role==='adviser'}});
-     if(b.action==='adviser-lookup'&&role==='adviser')return r.fulfill({json:{client:{code:'LRF-00001',store:'Magasin A'}}});
+     if(b.action==='adviser-lookup'&&role==='adviser'){
+      const client={code:'LRF-00001',store:'Mondial Carrelage',city:'Vendargues',randalAllowed:true};
+      if(b.query==='LRF-00001')return r.fulfill({json:{success:true,client}});
+      if(b.query==='Mondial')return r.fulfill({json:{success:true,clients:[client,{code:'LRF-00002',store:'Mondial Bains',city:'Lunel',randalAllowed:false,email:'must-not-render@example.invalid'}]}});
+      return r.fulfill({status:404,json:{error:'Aucun dossier client trouvé.'}});
+     }
      const id=role==='adviser'?b.adviserClientCode:code,docs=stores[id];
      if(!docs)return r.fulfill({status:403,json:{error:'Compte non autorisé'}});
      if(b.action==='list')return r.fulfill({json:{projects:[...docs.values()],deletedIds:[]}});
@@ -43,19 +48,46 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
    await frame.waitForFunction(()=>window.LRF_VERIFIED_IDENTITY?.known&&!window.LRF_VERIFIED_IDENTITY?.pending,null,{timeout:15000}).catch(async e=>{console.log('diag',p.url(),errors,(await p.locator('body').innerText()).slice(0,1600));throw e;});
    return {p:frame,ctx,errors};
   }
-  const pc=await context('LRF-00001');const phone=await context('LRF-00001',true);const other=await context('LRF-00002',true);const adviser=await context('adviser');
-  for(const entry of [pc,phone,other,adviser])await entry.p.locator('#saved-projects').click();
+  const pc=await context('LRF-00001');const phone=await context('LRF-00001',true);const other=await context('LRF-00002',true);const adviser=await context('adviser');const adviserMobile=await context('adviser',true);
+  for(const entry of [pc,phone,other]){
+   assert.equal(await entry.p.locator('#landing #lrf-adviser-start').isVisible(),false);
+   await entry.p.locator('#saved-projects').click();
+  }
   await pc.p.getByText('Meuble de recette A',{exact:true}).waitFor();await phone.p.getByText('Meuble de recette A',{exact:true}).waitFor();
   assert.equal(await other.p.getByText('Meuble de recette A',{exact:true}).count(),0);
-  await adviser.p.getByRole('button',{name:'Intervenir pour un client',exact:true}).click().catch(async e=>{console.log('adviserDiag',await adviser.p.evaluate(()=>({identity:window.LRF_VERIFIED_IDENTITY,dialog:document.querySelector('#lrf-project-workspace')?.textContent})),adviser.errors);throw e;});
-  await adviser.p.getByRole('textbox',{name:'Code LRF ou nom exact'}).fill('LRF-00001');
-  await adviser.p.getByRole('button',{name:'Rechercher',exact:true}).click();
-  await adviser.p.getByRole('button',{name:'Ouvrir le dossier',exact:true}).click();
-  await adviser.p.getByText('Meuble de recette A',{exact:true}).waitFor();
+  for(const [entry,query] of [[adviser,'Mondial'],[adviserMobile,'LRF-00001']]){
+   const launch=entry.p.locator('#landing #lrf-adviser-start'), dialog=entry.p.locator('#lrf-project-workspace');
+   await launch.waitFor();
+   await entry.p.locator('#saved-projects').click();
+   await dialog.getByRole('heading',{name:'Mes projets'}).waitFor();
+   assert.equal(await dialog.getByRole('button',{name:'Intervenir pour un client',exact:true}).count(),0);
+   await dialog.getByRole('button',{name:'Fermer',exact:true}).click();
+   await launch.click();
+   await dialog.getByRole('textbox',{name:'Nom du négoce ou code LRF'}).fill(query);
+   await dialog.getByRole('button',{name:'Rechercher',exact:true}).click();
+   const candidate=dialog.getByRole('button',{name:/Mondial Carrelage.*Vendargues.*LRF-00001/});
+   await candidate.waitFor();
+   if(query==='Mondial'){
+    assert.equal(await dialog.getByRole('button',{name:/Mondial Bains/}).count(),0);
+    await dialog.getByText('Sans accès RANDAL',{exact:true}).waitFor();
+    assert.equal(await dialog.getByText(/must-not-render/).count(),0);
+   }
+   assert.equal(await entry.p.locator('#lrf-adviser-rail').isVisible(),false);
+   await candidate.click();
+   await dialog.getByRole('heading',{name:'Ouvrir le dossier client ?'}).waitFor();
+   assert.equal(await entry.p.locator('#lrf-adviser-rail').isVisible(),false);
+   await dialog.getByRole('button',{name:'Ouvrir le dossier',exact:true}).click();
+   await dialog.getByText('Meuble de recette A',{exact:true}).waitFor();
+   await entry.p.locator('#lrf-adviser-rail').getByRole('button',{name:'Quitter le dossier client',exact:true}).waitFor();
+  }
+  await adviserMobile.p.locator('#lrf-project-workspace').getByRole('button',{name:'Fermer',exact:true}).click();
+  await adviserMobile.p.locator('#lrf-adviser-rail').getByRole('button',{name:'Quitter le dossier client',exact:true}).click();
+  await adviserMobile.p.locator('#landing #lrf-adviser-start').waitFor();
+  await adviserMobile.ctx.close();await other.ctx.close();
   assert.equal(await adviser.p.getByRole('button',{name:'Transférer par e-mail',exact:true}).count(),0);
   assert.equal(await adviser.p.getByRole('button',{name:'Supprimer',exact:true}).count(),0);
   await adviser.p.locator('.lrf-project-row').filter({hasText:'Meuble de recette A'}).getByRole('button',{name:'Ouvrir',exact:true}).click();
-  await adviser.p.locator('#save-composition').click();
+  await adviser.p.locator('#save-composition').click({timeout:35000});
   await adviser.p.locator('#lrf-project-workspace').getByRole('textbox',{name:'Nom du projet',exact:true}).fill('Meuble modifié en recette');
   await adviser.p.locator('#lrf-project-workspace').getByRole('button',{name:'Enregistrer',exact:true}).click();
   await adviser.p.waitForFunction(()=>document.body.textContent.includes('Projet enregistré sur votre compte LRF.'),null,{timeout:13000});
@@ -64,7 +96,7 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
   await phone.p.getByText('Meuble modifié en recette',{exact:true}).waitFor();
   await adviser.p.locator('#lrf-adviser-rail').getByRole('button',{name:'Quitter le dossier client',exact:true}).click();
   assert.equal(await adviser.p.getByText('Meuble modifié en recette',{exact:true}).isVisible(),false);
-  for(const e of [pc,phone,other,adviser])await e.ctx.close();
+  for(const e of [pc,phone,adviser])await e.ctx.close();
   passed.push(variant);
   console.log(variant+' accessible on desktop + Android, second client isolated, saved adviser edit visible on phone');
  }

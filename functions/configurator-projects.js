@@ -9,7 +9,7 @@ const {VERSION, RANDAL_VARIANTS, text, failure, checkedOrderComment, checkedInpu
 const {orderDocument} = require('./configurator-projects-document.cjs');
 const db = admin.firestore(), COLLECTION = 'configurator_projects', TO = 'jerome@leroyfactory.fr';
 const ORIGINS = new Set(['https://leroyfactory.fr', 'https://www.leroyfactory.fr', 'https://studio-one-beta-test-v2.vercel.app', 'https://randal-catalogue-general-3d.vercel.app']);
-const {adviserIdentity, hasRandal, findTarget, scopeFor, accountForTarget, verifyWriteScope, auditSave} = require('./randal-adviser.cjs');
+const {adviserIdentity, hasRandal, findTarget, lookupTargets, scopeFor, accountForTarget, verifyWriteScope, auditSave} = require('./randal-adviser.cjs');
 async function authentication(req) {
   const bearer = String(req.headers.authorization || '').trim().match(/^Bearer\s+([^\s]+)$/i)?.[1];
   if (!bearer) throw failure('Connectez votre compte client LRF pour synchroniser et envoyer ce projet.', 401);
@@ -145,11 +145,10 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
     const scope = scopeFor(b, identity.agent);
     if (scope === 'adviser-access') return res.json({success: true, adviser: true});
     if (scope === 'adviser-lookup') {
-      const client = await findTarget(db, b.query);
-      return res.json({success: true, client: {code: client.codeClient, store: text(client.societe) || 'Magasin'}});
+      return res.json({success: true, ...await lookupTargets(db, b.query)});
     }
     const a = scope === 'adviser-project'
-      ? accountForTarget(await findTarget(db, b.adviserClientCode, {codeOnly: true}), identity.agent)
+      ? accountForTarget(await findTarget(db, b.adviserClientCode), identity.agent)
       : identity.account;
     const requiresDocument = b.action === 'local-order-with-document';
     if (requiresDocument && !b.orderSummary) throw failure('Le descriptif et le visuel de la composition sont manquants.', 422);

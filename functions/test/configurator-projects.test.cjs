@@ -8,11 +8,19 @@ function harness(){
  const documents=new Map(),messages=[];let failSend=false,pending=Promise.resolve();
  const snapshot=k=>({id:k.split('/').pop(),exists:documents.has(k),data:()=>documents.get(k)&&structuredClone(documents.get(k))});
  const ref=k=>({key:k,get:async()=>snapshot(k),set:async v=>documents.set(k,structuredClone(v)),delete:async()=>documents.delete(k),update:async v=>{const next={...documents.get(k)};for(const [key,value]of Object.entries(v))if(value==='DELETE_FIELD')delete next[key];else next[key]=value;documents.set(k,next);}});
+ const queries=[];
+ const query=(name,conditions=[],fields=null,max=9999)=>({
+  where:(field,op,value)=>query(name,[...conditions,[field,value]],fields,max),
+  select:(...keys)=>query(name,conditions,keys,max),
+  limit:n=>query(name,conditions,fields,n),
+  get:async()=>{
+   queries.push({name,conditions,fields,max});
+   return {docs:[...documents].filter(([k,v])=>k.startsWith(name+'/')&&conditions.every(([key,value])=>v[key]===value))
+    .slice(0,max).map(([k])=>{const doc=snapshot(k);return fields?{...doc,data:()=>Object.fromEntries(Object.entries(doc.data()).filter(([key])=>fields.includes(key)))}:doc;})};
+  }
+ });
  const db={
-  collection:name=>({
-   doc:id=>ref(name+'/'+id),
-   where:(field,op,value)=>({limit:n=>({get:async()=>({docs:[...documents].filter(([k,v])=>k.startsWith(name+'/')&&v[field]===value).slice(0,n).map(([k])=>snapshot(k))})})})
-  }),
+  collection:name=>({doc:id=>ref(name+'/'+id),...query(name)}),
   runTransaction:callback=>{
    const run=pending.then(async()=>{const writes=[];
     const result=await callback({get:r=>r.get(),set:(r,v)=>writes.push(()=>documents.set(r.key,structuredClone(v))),
@@ -34,7 +42,7 @@ function harness(){
  const reqModule=name=>name==='firebase-functions/v2/https'?{onRequest:(options,handler)=>handler}:name==='firebase-admin'?{firestore}:name==='nodemailer'?{createTransport:()=>({sendMail:async message=>{if(failSend)throw Object.assign(Error('SMTP refused'),{code:failSend===true?'EAUTH':failSend});messages.push(message);return {accepted:['receiver'],messageId:'test-message-'+messages.length};}})}:name==='./pro-session'?{clientFromSessionToken:async token=>token==='valid-a'||token==='valid-b'?{client:{id:token,societe:'Magasin '+token,codeClient:token==='valid-a'?'LRF-00003':'LRF-00004',partenaires:['Randal'],email:'client@example.com'}}:null}:name==='./auth'?{getAgentFromRequest:async req=>fakeAgent(String(req.headers.authorization).split(' ')[1])}:name==='./configurator-projects-core'?core:name==='./randal-adviser.cjs'?adviser:name==='./configurator-projects-document.cjs'?document:require(name);
  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../configurator-projects.js'),'utf8'),{require:reqModule,exports:app.exports,process:{env:{SMTP_PASSWORD_JEROME:'TEST_ONLY'}},console,Buffer,Date,Set},{filename:'configurator-projects.js'});
  const call=async(body,token='valid-a')=>{let status=200,response;const res={set(){return this;},status(n){status=n;return this;},json(data){response=data;return this;},send(data){response=data;return this;}};await app.exports.randalProjects({method:'POST',headers:{authorization:'Bearer '+token},body:{variant:'studio-one',...body}},res);return {status,...JSON.parse(JSON.stringify(response))};};
- return {call,documents,messages,setFail:v=>failSend=v};
+ return {call,documents,messages,queries,setFail:v=>failSend=v};
 }
 const record=()=>({id:'project-aaaaaaaa-bbbb-cccc',kind:'bathroom',title:'Salle de bains',revision:0,customer:{name:'Mme Exemple',email:'test@example.com'},data:{version:2,room:{points:[[0,0],[300,0],[300,250],[0,250]],height:260},items:[]}});
 test('server validates bounded portable projects and forbids embedded credentials',()=>{assert.throws(()=>core.checkedInput({...record(),data:{...record().data,sessionToken:'secret'}}));assert.throws(()=>core.checkedInput({...record(),id:'../unsafe'}));assert.throws(()=>core.checkedInput({...record(),customer:{email:'bad\nBcc:test@example.com'}}));assert.throws(()=>core.assertEditable({status:'validated'}),/dupliquez/);assert.throws(()=>core.assertRevision({revision:3},2),/autre poste/);assert.notEqual(core.keyFor('a','studio-one','id'),core.keyFor('b','studio-one','id'));});
@@ -212,16 +220,46 @@ test('General order allows repairing an invalid visual or rejected delivery but 
  assert.equal(h.messages.length,1);
 });
 
-test('adviser mode only authenticates verified named agents and returns minimal exact-match data',async()=>{
+test('adviser lookup handles accents, case and partial names without exposing the CRM or archive',async()=>{
  const h=harness();
- h.documents.set('clients/valid-a',{societe:'Magasin Test',codeClient:'LRF-00003',departement:'34',partenaires:['Randal'],email:'PRIVATE@example.test',telephone:'PRIVATE'});
+ const docs=[
+  ['valid-a',{societe:'MONDIAL CARRÉLAGE',ville:'Nîmes',codeClient:'LRF-00003',partenaires:['Randal'],email:'PRIVATE@example.test',telephone:'PRIVATE'}],
+  ['valid-b',{societe:'Mondial Carrelage Béziers',ville:'Béziers',codeClient:'LRF-00004',partenaires:['Other']}],
+  ['archived',{societe:'MONDIAL CARRÉLAGE Archive',codeClient:'LRF-00005',partenaires:['Randal'],statut:'Archivé'}],
+  ['disabled',{societe:'MONDIAL CARRÉLAGE Désactivé',codeClient:'LRF-00006',partenaires:['Randal'],proAccessDisabled:true}],
+ ];
+ for(const [id,value] of docs)h.documents.set('clients/'+id,{departement:'34',...value});
  for(const token of ['jerome.good','coryne.good'])assert.deepEqual(await h.call({action:'adviser-access'},token),{status:200,success:true,adviser:true});
  for(const token of ['jerome.expired','jerome.mismatch','coryne.unverified','external.good']) assert.equal((await h.call({action:'adviser-access'},token)).status,401);
- assert.equal((await h.call({action:'adviser-lookup',query:'LRF-00003'})).status,403);
- assert.deepEqual(await h.call({action:'adviser-lookup',query:'Magasin Test'},'jerome.good'),{status:200,success:true,client:{code:'LRF-00003',store:'Magasin Test'}});
- assert.equal((await h.call({action:'adviser-lookup',query:'Magasin'},'jerome.good')).status,404);
- h.documents.set('clients/duplicate',{societe:'Magasin Test',codeClient:'LRF-00004',departement:'34',partenaires:['RANDAL PRO']});
- assert.equal((await h.call({action:'adviser-lookup',query:'Magasin Test'},'coryne.good')).status,409);
+ assert.equal((await h.call({action:'adviser-lookup',query:'Mondial Carrelage'})).status,403);
+ assert.equal(h.queries.length,0);
+ const lookup=(query,token='jerome.good')=>h.call({action:'adviser-lookup',query},token);
+ const active={code:'LRF-00003',store:'MONDIAL CARRÉLAGE',city:'Nîmes',randalAllowed:true};
+ const notEntitled={code:'LRF-00004',store:'Mondial Carrelage Béziers',city:'Béziers',randalAllowed:false};
+ assert.deepEqual(await lookup('   mondial   carrelage  '),{status:200,success:true,clients:[active,notEntitled]});
+ assert.deepEqual(await lookup('carrel   bez'),{status:200,success:true,client:notEntitled});
+ assert.deepEqual(await lookup('lrf-00003'),{status:200,success:true,client:active});
+ assert.deepEqual(await lookup('lrf-00004'),{status:200,success:true,client:notEntitled});
+ assert.equal((await lookup('lrf-00005')).status,404);
+ assert.equal((await lookup('lrf-00006')).status,404);
+ assert.equal((await lookup('autre magasin')).status,404);
+ assert.equal((await lookup('AB')).status,400);
+ assert.equal(h.queries.filter(q=>q.name==='clients'&&!q.conditions.length).length,1);
+ assert.ok(h.queries.every(q=>q.fields&&!q.fields.includes('email')&&!q.fields.includes('telephone')));
+ h.documents.set('clients/duplicate',{societe:'Autre magasin',codeClient:'LRF-00003',departement:'34',partenaires:['RANDAL PRO']});
+ assert.equal((await lookup('LRF-00003','coryne.good')).status,409);
+});
+test('adviser directory scans and result lists are bounded and exact code still works when oversized',async()=>{
+ const h=harness();
+ for(let i=10;i<20;i++)h.documents.set('clients/x'+i,{societe:'Magasin '+i,ville:'Nîmes',codeClient:'LRF-'+String(i).padStart(5,'0'),departement:'30',partenaires:['Randal']});
+ const res=await h.call({action:'adviser-lookup',query:'magasin'},'jerome.good');
+ assert.equal(res.clients.length,8);assert.equal(res.more,true);
+ const big=harness();
+ for(let i=10;i<=1010;i++)big.documents.set('clients/x'+i,{societe:'Magasin '+i,codeClient:'LRF-'+String(i).padStart(5,'0'),departement:'30',partenaires:['Randal']});
+ const blocked=await big.call({action:'adviser-lookup',query:'Aucun résultat'},'jerome.good');
+ assert.equal(blocked.status,409);assert.match(blocked.error,/code client LRF/);
+ assert.equal(big.queries[0].max,1001);
+ assert.equal((await big.call({action:'adviser-lookup',query:'LRF-00010'},'coryne.good')).client.code,'LRF-00010');
 });
 test('adviser save audits each revision atomically; target and variants are isolated and mail, delete and orders cannot execute',async()=>{
  const h=harness();
@@ -243,7 +281,7 @@ test('adviser save audits each revision atomically; target and variants are isol
  for(const action of ['delete','order','email','administrator','local-administrator','local-email','local-order','local-order-with-document'])assert.equal((await op(action,{id:saved.record.id,record:saved.record})).status,403);
  assert.equal(h.messages.length,0);
  h.documents.get('clients/valid-a').partenaires=[];
- assert.equal((await op('list')).status,404);
- assert.equal((await op('save',{record:saved.record})).status,404);
+ assert.equal((await op('list')).status,403);
+ assert.equal((await op('save',{record:saved.record})).status,403);
  assert.equal((await op('list',{adviserClientCode:null})).status,400);
 });
