@@ -106,3 +106,8 @@
 .prop-nuancier-foot small{color:#486358;font-size:.76rem}
 .prop-detail-color{display:flex;align-items:center;gap:.45rem;margin:.4rem 0;font-size:.88rem}
 @media(max-width:410px){.prop-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.prop-order-v4 .prop-order-toolbar:has([data-prop-glue-wrap]:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+.prop-order-v4 .prop-order-toolbar:has([data-prop-glue-wrap]:not([hidden]))>button{width:max-content}
+.prop-order-v4 .prop-glue-chip{width:max-content;max-width:100%;padding:.17rem .42rem;margin:.39rem 0;border-radius:6px;color:#294a36;background:#e6efe5;font-size:.8rem;font-weight:750}
+@media(max-width:720px){.prop-order-v4 .prop-order-toolbar:has([data-prop-glue-wrap]:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}}

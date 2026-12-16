@@ -2,6 +2,7 @@ import {checkCatalogue,searchCatalogue,restoreBasket,LIMIT} from './propamsa-cat
 import {canRequestNet,fetchPropamsaNet} from './propamsa-net-pro.mjs?v=4';
 import {lineFor,logisticsFor,modeFor,plural,recipients,kg,euro,exportText,isCount} from './propamsa-order-model.mjs?v=2';
 import {isJoint,jointColor,colorChoices,colorSwatch} from './propamsa-joint-colors.mjs?v=1';
+import {glueUse,glueUseLabels} from './propamsa-glue-use.mjs?v=1';
 const STORE='lrf-propamsa-selection-order-v2';
 const DATA=new URL('../data/propamsa-catalogue-2026.json?v=4',import.meta.url);
 const META=new URL('../data/propamsa-logistique.json?v=2',import.meta.url);
@@ -19,7 +20,9 @@ const makeup={colles:'Format maximal de carreau','joints-ciment':'Largeur de joi
 const unconfirmed='À confirmer pour cette référence';
 function application(x, rows) {
  const values=Array.isArray(rows)?rows:[];
- const bullets=[['Intérieur / extérieur',values[0]||unconfirmed],['Supports',values[1]||unconfirmed]];
+ const use=glueUse(x,values);
+ const zone=use==='inside'?glueUseLabels.inside:values[0]||unconfirmed;
+ const bullets=[['Usage',zone],['Supports',values[1]||unconfirmed]];
  if(makeup[x.fam])bullets.push([makeup[x.fam],values[2]||unconfirmed]);
  return `<section class="prop-application" aria-labelledby="prop-application-title"><h4 id="prop-application-title">À savoir avant la pose</h4><dl>${bullets.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`;
 }
@@ -34,6 +37,7 @@ export async function renderPropamsa(host){
  <div class="prop-top"><h2>Choisir mes produits</h2></div>
  <div class="prop-toolbar prop-order-toolbar"><label>Rechercher un produit<input type="search" data-prop-q placeholder="Nom, référence, classe, couleur…" autocomplete="off"></label>
  <label>Gamme<select data-prop-f><option value="">Toutes les gammes</option></select></label>
+ <label data-prop-glue-wrap hidden>Usage de la colle<select data-prop-glue><option value="">Tous les usages</option><option value="inside">Intérieur</option><option value="both">Intérieur et extérieur</option></select></label>
  <label data-prop-sort-wrap hidden>Trier<select data-prop-sort><option value="asc">Prix croissant</option><option value="desc">Prix décroissant</option><option value="default">Par gamme</option></select></label>
  <button type="button" class="prop-primary" data-prop-cart aria-expanded="false">Panier <span data-prop-count>0</span></button></div>
  <section class="prop-nuancier" data-prop-nuancier hidden aria-label="Nuancier des joints"></section>
@@ -43,7 +47,7 @@ export async function renderPropamsa(host){
  <p data-prop-status role="status" aria-live="polite"></p><div data-prop-grid class="prop-grid"></div><button type="button" data-prop-more class="prop-more">Afficher plus</button>
  <p class="prop-short-links"><a href="catalogues.html#propamsa">Voir le catalogue général PDF</a></p>
  <dialog class="prop-detail" aria-labelledby="prop-detail-title"><form method="dialog"><button class="prop-close" aria-label="Fermer la fiche" autofocus>Fermer ×</button></form><div data-prop-detail></div></dialog>`;
- const $=s=>host.querySelector(s), sel=$('[data-prop-f]'),q=$('[data-prop-q]'),list=$('[data-prop-grid]'),sort=$('[data-prop-sort]'),basketNode=$('.prop-basket'),cart=$('[data-prop-cart]'),detail=$('.prop-detail'),more=$('[data-prop-more]');
+ const $=s=>host.querySelector(s), sel=$('[data-prop-f]'),q=$('[data-prop-q]'),list=$('[data-prop-grid]'),sort=$('[data-prop-sort]'),basketNode=$('.prop-basket'),cart=$('[data-prop-cart]'),detail=$('.prop-detail'),more=$('[data-prop-more]'),glue=$('[data-prop-glue]'),glueWrap=$('[data-prop-glue-wrap]');
  sel.append(...Object.keys(pack.families).map(k=>new Option(titles[k]||pack.families[k],k)));
  function spec(x){return logisticsFor(x,data(x.ref),prices.get(x.ref));}
  function lines(){return Object.entries(basket).map(([ref,n])=>lineFor(byRef.get(ref),n,data(ref),prices.get(ref)));}
@@ -53,7 +57,7 @@ export async function renderPropamsa(host){
   const packLine=`<small>Commande : ${esc(mode)}${unitsPerOrder&&mode!=='rouleau'&&mode!=='conditionnement'?' de '+unitsPerOrder+' '+esc(mode==='palette'&&palette?.unitLabel||'unité(s)'):''}${orderNetKg?' · '+esc(kg(orderNetKg))+' net':compact?'':' · Poids à confirmer'}</small>`;
   return `<div class="prop-conditions">${unitLine}${specs.unitKg&&!compact?`<small>Poids net unitaire : ${esc(kg(specs.unitKg))}</small>`:''}${packLine}${mode==='palette'&&!Number.isInteger(palette?.salesUnits)?'<small>Nombre d’unités par palette à confirmer.</small>':''}</div>`;
  }
- function rows(){return searchCatalogue(pack.items,q.value,sel.value).filter(x=>!color||jointColor(x)===color).sort((a,b)=>{
+ function rows(){return searchCatalogue(pack.items,q.value,sel.value).filter(x=>(!color||jointColor(x)===color)&&(!glue.value||glueUse(x,usage[x.ref])===glue.value)).sort((a,b)=>{
    if(prices.size&&sort.value!=='default'){
     const av=spec(a).price?.unitCents,bv=spec(b).price?.unitCents;
     if(av==null||bv==null)return av==null?(bv==null?0:1):-1;
@@ -76,6 +80,7 @@ export async function renderPropamsa(host){
   if(focus==='toggle')nuancier.querySelector('[data-prop-palette]')?.focus({preventScroll:true});
   if(focus==='color')[...nuancier.querySelectorAll('[data-prop-color]')].find(x=>x.dataset.propColor===color)?.focus({preventScroll:true});
  }
+ function glueBadge(x){const k=glueUse(x,usage[x.ref]);return k&&x.fallback!==glueUseLabels[k]?`<small class="prop-glue-chip">${glueUseLabels[k]}</small>`:'';}
  function detailColor(x){
   const name=jointColor(x), hex=colorSwatch(name);
   return name?`<p class="prop-detail-color"><span class="prop-chip${hex?'':' is-unknown'}"${hex?` style="--prop-chip:${hex}"`:''} aria-hidden="true"></span><span>Couleur : <strong>${esc(name)}</strong></span></p>`:'';
@@ -83,7 +88,7 @@ export async function renderPropamsa(host){
  function render(reset){
   if(reset)limit=LIMIT;
   const matches=rows();
-  list.innerHTML=matches.slice(0,limit).map(x=>`<article class="prop-card${x.photo?'':' prop-card-no-photo'}">${x.photo?`<button type="button" class="prop-media" data-prop-open="${esc(x.ref)}" aria-label="Voir la fiche ${esc(x.ref)}">${pic(x)}</button>`:''}<div class="prop-card-copy"><small>${esc(x.ref)} · ${esc(titles[x.fam]||pack.families[x.fam])}</small><h3>${esc(x.title)}</h3>${titleGrade(x)}${summary(spec(x),true)}<div class="prop-actions"><button type="button" data-prop-open="${esc(x.ref)}" aria-label="Ouvrir la fiche ${esc(x.ref)}">Voir la fiche</button></div></div></article>`).join('');
+  list.innerHTML=matches.slice(0,limit).map(x=>`<article class="prop-card${x.photo?'':' prop-card-no-photo'}">${x.photo?`<button type="button" class="prop-media" data-prop-open="${esc(x.ref)}" aria-label="Voir la fiche ${esc(x.ref)}">${pic(x)}</button>`:''}<div class="prop-card-copy"><small>${esc(x.ref)} · ${esc(titles[x.fam]||pack.families[x.fam])}</small><h3>${esc(x.title)}</h3>${titleGrade(x)}${glueBadge(x)}${summary(spec(x),true)}<div class="prop-actions"><button type="button" data-prop-open="${esc(x.ref)}" aria-label="Ouvrir la fiche ${esc(x.ref)}">Voir la fiche</button></div></div></article>`).join('');
   const n=String(q.value||'').trim().toLowerCase();
   const drain=(sel.value==='nattes'&&!n)||(/drain|natte/.test(n)&&(!sel.value||sel.value==='nattes'));
   if(drain)list.insertAdjacentHTML('beforeend','<article class="prop-card prop-card-no-photo"><div class="prop-card-copy"><small>Documentation fabricant</small><h3>DRAIN TEC PLUS</h3><p>Natte drainante avec géotextile, pour protection et drainage des parties enterrées. Référence et prix France sur demande.</p><div class="prop-actions"><details><summary>Voir les informations de pose</summary><p>Drainage et protection des parties enterrées. Natte avec géotextile. Pas de prix ni de référence France confirmés.</p></details></div></div></article>');
@@ -133,7 +138,7 @@ export async function renderPropamsa(host){
   location.href=`mailto:${recipients}?subject=${encodeURIComponent('Demande de commande Propamsa')}&body=${encodeURIComponent(text)}`;
   $('[data-prop-cart-status]').textContent='Vérifie le brouillon, puis envoie-le depuis ta messagerie.';
  }
- sel.onchange=()=>{color='';paletteOpen=false;updateSwatches();render(true);};q.oninput=sort.onchange=()=>render(true);more.onclick=()=>{limit+=LIMIT;render(false)};
+ sel.onchange=()=>{color='';paletteOpen=false;glue.value='';glueWrap.hidden=sel.value!=='colles';updateSwatches();render(true);};q.oninput=sort.onchange=glue.onchange=()=>render(true);more.onclick=()=>{limit+=LIMIT;render(false)};
  cart.onclick=()=>{basketNode.hidden=!basketNode.hidden;cart.setAttribute('aria-expanded',String(!basketNode.hidden));};
  $('[data-prop-print]').onclick=print;$('[data-prop-export]').onclick=downloadText;$('[data-prop-email]').onclick=email;
  basketNode.addEventListener('change',e=>{const a=e.target.closest('[data-prop-qty]');if(!a)return;const n=Number(a.value);if(isCount(n))basket[a.dataset.propQty]=n;syncBasket();});
