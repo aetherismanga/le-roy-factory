@@ -23,6 +23,7 @@
     @media(max-width:700px){.topin,.heroin,.shell{padding-left:12px;padding-right:12px}.heroin{grid-template-columns:1fr}.hero img{display:none}.brand strong{font-size:.9rem}.brand small{display:none}.account{grid-template-columns:1fr}.discount{align-items:flex-start}.tablewrap{overflow:visible}.products{min-width:0;display:block}.products thead{display:none}.products tbody{display:grid;gap:10px;padding:10px}.products tr{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}.products td{border:0;padding:5px}.products td:nth-child(1),.products td:nth-child(2){grid-column:span 1}.products td:nth-child(3),.products td:nth-child(4){grid-column:span 1}.products td:nth-child(5),.products td:nth-child(6){grid-column:span 1}.qty,.add{width:100%}.history{overflow:auto}.historytable{min-width:650px}}
   .back-link,.header-back,.btn-back{color:#21402b!important;background:#fffdf5!important;border:1px solid #6f8b73!important;text-shadow:none!important;opacity:1!important}
 #order-form[hidden],#bp-admin[hidden],#bp-profile-wrap[hidden],#bp-simulate[hidden]{display:none!important} #bp-admin:not([hidden]){display:block} #bp-client-results button{display:block;margin:.45rem 0;text-align:left;white-space:normal;max-width:100%}
+#bp-checkout{width:min(94vw,620px);max-height:88dvh;overflow:auto;border:1px solid #c6d6c9;border-radius:20px;padding:20px;color:#143923;background:#fff}#bp-checkout::backdrop{background:#10241dbb}#bp-checkout form label{display:block}#bp-checkout fieldset label{margin:8px 0}#bp-checkout [data-address]{display:block;width:100%;padding:10px;border:1px solid #63917b;border-radius:8px}#bp-checkout dd{margin:0 0 7px;overflow-wrap:anywhere}#bp-close-review{margin-top:12px}#review-order[hidden]{display:none}
 </style>
   <link rel="stylesheet" href="assets/css/lrf-sage-bars.css?v=20260918-sage3d1">
   <link rel="stylesheet" href="assets/css/bilt-talox-order.css?v=20261216-talox1">
@@ -38,7 +39,7 @@
       <fieldset id="bp-admin-controls" style="border:0;padding:0;margin:0;min-width:0">
         <h2 id="bp-admin-title">Administration BILT</h2>
         <div id="bp-profile-wrap" class="form"><label for="bp-profile">Comparer les remises</label><select id="bp-profile"><option value="net">Tarif net (0 %)</option><option value="groupe">Groupe (5 %)</option><option value="negoce">Négoce indépendant (10 %)</option></select></div>
-        <button id="bp-simulate" type="button" class="bt-secondary" hidden>Revenir à la simulation</button>
+        <button id="bp-simulate" type="button" class="bt-secondary" hidden>Revenir aux tarifs indicatifs</button>
         <form id="bp-client-search" class="form"><label for="bp-client-query">Commander pour un client BILT</label><input id="bp-client-query" class="search" type="search" maxlength="100" minlength="3" required placeholder="Nom, ville ou code LRF"><button type="submit" class="bt-secondary">Rechercher</button></form>
         <p id="bp-admin-status" role="status" aria-live="polite"></p>
         <div id="bp-client-results"></div>
@@ -86,25 +87,30 @@
       <aside class="cart" id="bilt-cart">
         <div class="carthead"><h2>Ma commande</h2><strong id="cart-count">0</strong></div>
         <div class="cartbody"><div id="cart-lines" class="empty">Ajoutez des produits depuis le catalogue.</div><div id="cart-summary"></div>
-          <div id="order-form" class="form" hidden>
+          <button id="review-order" class="submit" type="button" hidden>Passer commande</button>
+          <dialog id="bp-checkout" aria-labelledby="bp-checkout-title"><h2 id="bp-checkout-title">Vérifier la commande BILT</h2><p id="bp-review-client"></p><ul id="bp-review-items"></ul><p id="bp-review-total"></p><dl id="bp-shipping-email"></dl><p id="bp-checkout-feedback" role="status" aria-live="polite"></p>
+          <form id="order-form" class="form" hidden>
             <label for="contact">Contact</label><select id="contact"></select>
             <label for="email">E-mail client</label><select id="email"></select>
             <label for="phone">Téléphone</label><select id="phone"><option value="">Aucun</option></select>
+            <label><input id="bp-override-address" type="checkbox"> Utiliser une autre adresse pour cette commande</label><p id="bp-default-address"></p>
+            <fieldset id="bp-address" hidden disabled><legend>Adresse de livraison</legend><label>Rue<input data-address="street" required maxlength="180"></label><label>Complément<input data-address="complement" maxlength="120"></label><label>Code postal<input data-address="postalCode" required maxlength="20"></label><label>Ville<input data-address="city" required maxlength="100"></label><label>Pays<input data-address="country" required maxlength="80"></label></fieldset>
             <label for="note">Note pour BILT</label><textarea id="note" maxlength="800" placeholder="Référence chantier, précision de livraison…"></textarea>
             <button id="submit-order" class="submit" type="button">ENVOYER LA COMMANDE BILT</button>
             <p class="fine">La première commande d’un compte est soumise à validation commerciale LE ROY FACTORY. Sans réponse sous 3 jours, elle est envoyée automatiquement au tarif applicable à votre compte. Les commandes suivantes partent directement.</p>
-          </div>
+          </form>
+          <button id="bp-close-review" class="bt-secondary" type="button">Retour au panier</button></dialog>
           <div id="pending-box"></div>
         </div>
       </aside>
     </div>
 
-    <a class="bp-cart-jump" id="bp-cart-jump" href="#bilt-cart" hidden>Voir ma commande <strong id="bp-cart-number">0</strong></a>
+    <a class="bp-cart-jump" id="bp-cart-jump" href="#bilt-cart" hidden>Passer commande <strong id="bp-cart-number">0</strong></a>
     <section id="historique" class="history"><h2>Historique BILT</h2><div id="history-content"><div class="loading" style="min-height:100px"><div><div class="spinner"></div>Chargement…</div></div></div></section>
   </main>
 
   <script src="assets/js/pro-session-bridge.js?v=20260907-bilt1"></script>
   <script src="assets/js/bilt-admin-preview-bridge.js?v=20261216-bilt-adviser1"></script>
-  <script src="assets/js/bilt-order.js?v=20261216-bilt-adviser1"></script>
+  <script src="assets/js/bilt-order.js?v=20261217-bilt-checkout1"></script>
 </body>
 </html>

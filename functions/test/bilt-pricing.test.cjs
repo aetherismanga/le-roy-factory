@@ -145,3 +145,47 @@ test('personal pricing changes Talox price but not exclusions, gifts or account 
   assert.equal(kit.freeQuantity,1);
   assert.equal(kit.discountPercent,0);
 });
+
+const {
+  SHIPPING_EMAIL, crmDeliveryAddress, deliveryOverride, deliveryLabel, orderFulfilment,
+  fulfilmentHtml, fingerprint, acceptedRetry, verifyCheckoutReview
+}=require('../bilt-fulfilment.cjs');
+
+test('custom delivery is validated and isolated from CRM; old orders still show their saved address',()=>{
+  const customer={adresse:'1 rue de Facturation',codePostal:'74160',ville:'Feigères',pays:'FR'};
+  const defaultAddress=crmDeliveryAddress(customer);
+  assert.equal(deliveryLabel(defaultAddress),'1 rue de Facturation, 74160 Feigères, France');
+  const deliveryAddress=deliveryOverride({street:'8 rue du chantier',complement:'Bâtiment A',postalCode:'1200',city:'Genève',country:'CH'});
+  const order={customer:{deliveryAddress:defaultAddress},deliveryAddress,note:'Appeler avant\n< chantier >'};
+  assert.equal(orderFulfilment(order).deliveryAddressLabel,'8 rue du chantier, Bâtiment A, 1200 Genève, Suisse');
+  assert.match(fulfilmentHtml(order,s=>s.replace(/</g,'&lt;').replace(/>/g,'&gt;')),/Appeler avant<br>&lt; chantier &gt;/);
+  assert.doesNotMatch(fulfilmentHtml(order,s=>s),/Facturation/);
+  assert.equal(customer.adresse,'1 rue de Facturation');
+  assert.equal(orderFulfilment({customer:{adresse:'Dépôt historique'}}).deliveryAddressLabel,'Dépôt historique');
+  for(const invalid of [{},{street:'x',city:'y',postalCode:'3',country:'FR',to:'autre@exemple.fr'},[],{...deliveryAddress,street:'A\nB'},{...deliveryAddress,postalCode:1200},{...deliveryAddress,city:'a'.repeat(101)}])
+    assert.throws(()=>deliveryOverride(invalid),{status:400});
+  assert.equal(deliveryOverride(undefined),null);
+  assert.equal(deliveryOverride(null),null);
+  assert.deepEqual(SHIPPING_EMAIL,{from:'jerome@leroyfactory.fr',to:'carlesb@biltbs.com',replyTo:'jerome@leroyfactory.fr, coryne@leroyfactory.fr'});
+});
+
+test('retry preserves accepted delivery and comment; a changed payload never resends',()=>{
+  const chosen={items:[{ref:'BSA023',quantity:1}],note:'Appeler avant',deliveryAddress:{street:'8 rue du chantier',postalCode:'1200',city:'Genève',country:'CH'}};
+  const key=fingerprint(chosen);
+  assert.equal(acceptedRetry({requestFingerprint:key,status:'pending_approval'},key),true);
+  assert.equal(acceptedRetry({requestFingerprint:key,status:'sent'},key),true);
+  assert.equal(acceptedRetry({requestFingerprint:key,status:'processing'},key),false);
+  assert.equal(acceptedRetry({requestFingerprint:key,status:'send_error'},key),false);
+  assert.equal(acceptedRetry({status:'sent'},key),true);
+  assert.throws(()=>acceptedRetry({requestFingerprint:key,status:'sent'},fingerprint({...chosen,note:'Bâtiment B'})),{status:409});
+  assert.throws(()=>acceptedRetry({requestFingerprint:key,status:'sent'},fingerprint({...chosen,deliveryAddress:null})),{status:409});
+});
+
+test('review v1 binds the confirmed account and amount; old direct clients remain compatible',()=>{
+  const customer='same-customer', cents=16718;
+  assert.doesNotThrow(()=>verifyCheckoutReview({},customer,cents,false));
+  assert.doesNotThrow(()=>verifyCheckoutReview({expectedClientId:customer,expectedTotalCents:cents},customer,cents,true));
+  assert.throws(()=>verifyCheckoutReview({expectedClientId:'other-customer',expectedTotalCents:cents},customer,cents,false),{status:409});
+  assert.throws(()=>verifyCheckoutReview({expectedClientId:customer,expectedTotalCents:9288},customer,cents,true),{status:409});
+  assert.throws(()=>verifyCheckoutReview({expectedClientId:customer},customer,cents,true),{status:409});
+});

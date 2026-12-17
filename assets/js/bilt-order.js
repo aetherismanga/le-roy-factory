@@ -73,7 +73,7 @@
     const hasInner = typeof product.finalPackageUnit!=='undefined';
     const inner = carton && sachet && hasInner ? (Number.isFinite(product.finalPackageUnit)&&product.finalPackageUnit>0?product.finalPackageUnit:null)
       : carton && sachet && !hasFinal ? discounted(product.unitNet) : null;
-    const indicative = product.packagePriceIndicative === true && percent>0 && inner!==null;
+    const indicative = product.packagePriceIndicative === true && inner!==null;
     return { percent, final, base, inner, packQty, sachet, valid, kit, indicative };
   }
   function lineTotal(price,quantity){return price.final===null?null:Number((price.final*quantity).toFixed(2))}
@@ -98,6 +98,10 @@
     $('client-meta').textContent = `${c.codeClient} · Compte professionnel BILT`;
     const d = context.discount || { percent:0 };
     const pill = $('discount-pill');
+    if(context.adminPreview){
+      pill.className='pill base';pill.textContent='Tarif affiché · '+(d.percent||0)+' %';
+      $('discount-expiry').textContent='Sélectionnez un client pour vérifier sa remise.';return;
+    }
     if (d.percent) {
       pill.className = 'pill';
       const segment=d.source==='segment_group'?'compte groupe':d.source==='segment_negoce'?'négoce indépendant':'';
@@ -226,7 +230,7 @@
     $('bp-cart-jump').hidden = !lines.length;
     if (!lines.length) {
       $('cart-lines').className = 'empty'; $('cart-lines').textContent = 'Ajoutez des produits depuis le catalogue.';
-      $('cart-summary').innerHTML = ''; $('order-form').hidden = true; return;
+      $('cart-summary').innerHTML = ''; $('order-form').hidden = true; $('review-order').hidden=true; return;
     }
     $('cart-lines').className = '';
     $('cart-lines').innerHTML = lines.map(line => {
@@ -234,7 +238,7 @@
       if(!p)return '';
       const price=priceFor(p), total=lineTotal(price,line.quantity), freeQuantity=p.ref===TALOX_REF?Math.floor(line.quantity/10):0;
       const packs=price.kit?each(line.quantity,'kit'):each(line.quantity,'carton');
-      const detail=price.sachet?each(price.packQty*line.quantity,'sachet')+(price.inner===null?'':' · '+unitMoney(price.inner)+' HT / sachet'):'';
+      const detail=price.sachet?each(price.packQty*line.quantity,'sachet')+(price.inner===null?'':' · '+unitMoney(price.inner)+' HT / sachet'+(price.indicative?' (indicatif)':'')):'';
       return `<div class="cartline"><div><strong>${esc(p.ref)} · ${esc(p.name)}</strong>
         <small>${packs}${price.final===null?'':' · '+money(price.final)+' HT / '+(price.kit?'kit':'carton')}</small>
         ${detail?`<small>${detail}</small>`:''}
@@ -246,7 +250,8 @@
     const totalNet=lines.reduce((sum,line)=>sum+(priceFor(catalog.products.find(p=>p.ref===line.ref)).base||0)*line.quantity,0);
     const totalFinal=lines.reduce((sum,line)=>sum+(lineTotal(priceFor(catalog.products.find(p=>p.ref===line.ref)),line.quantity)||0),0);
     const percent=Number(context.discount?.percent||0);
-    $('cart-summary').innerHTML=complete?`<div class="sum"><div class="sumrow"><span>Base NET BILT</span><strong>${money(totalNet)}</strong></div>${totalNet-totalFinal>0.005?`<div class="sumrow discountrow"><span>${context.adminPreview?'Simulation':'Remise du compte'} ${percent}% sur articles éligibles</span><strong>−${money(totalNet-totalFinal)}</strong></div>`:''}<div class="sumrow total"><span>Total NET HT</span><strong>${money(totalFinal)}</strong></div></div>`:'<p>Total à confirmer : tarif manquant pour au moins une référence.</p>';
+    $('cart-summary').innerHTML=complete?`<div class="sum"><div class="sumrow"><span>Base NET BILT</span><strong>${money(totalNet)}</strong></div>${totalNet-totalFinal>0.005?`<div class="sumrow discountrow"><span>${context.adminPreview?'Tarif affiché':'Remise du compte'} ${percent}% sur articles éligibles</span><strong>−${money(totalNet-totalFinal)}</strong></div>`:''}<div class="sumrow total"><span>Total NET HT</span><strong>${money(totalFinal)}</strong></div></div>`:'<p>Total à confirmer : tarif manquant pour au moins une référence.</p>';
+    $('review-order').hidden = !complete || Boolean(context.pendingFirstOrder) || Boolean(context.mailBlocked && !adminEnabled);
     $('order-form').hidden = !complete || Boolean(context.pendingFirstOrder || context.adminPreview || context.mailBlocked);
   }
 
@@ -267,7 +272,7 @@
     const p = context.pendingFirstOrder;
     const box = $('pending-box');
     if (!p) { box.innerHTML = ''; return; }
-    box.innerHTML = `<div class="pendingbox"><strong>⌛ Première commande en attente de validation LRF</strong><br>Commande ${esc(p.id)} · ${money(p.totalNet)} HT.<br>Échéance : ${dateTimeFr(p.approvalDeadline)}. Sans réponse, elle partira automatiquement à BILT au tarif applicable à votre compte.</div>`;
+    box.innerHTML = `<div class="pendingbox"><strong>⌛ Première commande en attente de validation LRF</strong><br>Commande ${esc(p.id)} · ${money(p.totalFinal??p.totalNet)} HT.<br>Échéance : ${dateTimeFr(p.approvalDeadline)}. Sans réponse, elle partira automatiquement à BILT au tarif applicable à votre compte.</div>`;
   }
 
   function statusClass(status) {
@@ -276,7 +281,7 @@
   function renderHistory() {
     const rows = context.history || [];
     if (!rows.length) { $('history-content').innerHTML = '<div class="empty">Aucune commande BILT pour ce LRF.</div>'; return; }
-    $('history-content').innerHTML = `<div style="overflow:auto"><table class="historytable"><thead><tr><th>Date</th><th>Commande</th><th>Statut</th><th>Remise LRF</th><th>Total NET HT</th><th>Envoi</th></tr></thead><tbody>${rows.map(r => `<tr><td>${dateTimeFr(r.createdAt)}</td><td><strong>${esc(r.id)}</strong><br><small>${r.itemCount} réf.</small></td><td><span class="status ${statusClass(r.status)}">${esc(r.statusLabel || r.status)}</span></td><td>${r.discountPercent ? `<strong style="color:#167344">${r.discountPercent}%</strong>` : '—'}</td><td><strong>${money(r.totalFinal || r.totalNet)}</strong>${r.discountPercent ? `<br><small>Base ${money(r.totalNet)}</small>` : ''}</td><td>${r.sentAt ? dateTimeFr(r.sentAt) : (r.autoReleased ? 'Auto 72h' : '—')}</td></tr>`).join('')}</tbody></table></div>`;
+    $('history-content').innerHTML = `<div style="overflow:auto"><table class="historytable"><thead><tr><th>Date</th><th>Commande</th><th>Statut</th><th>Remise LRF</th><th>Total NET HT</th><th>Envoi</th></tr></thead><tbody>${rows.map(r => `<tr><td>${dateTimeFr(r.createdAt)}</td><td><strong>${esc(r.id)}</strong><br><small>${r.itemCount} réf.</small>${(r.deliveryAddressLabel||r.deliveryAddress)?'<br><small>'+esc(r.deliveryAddressLabel||addressText(r.deliveryAddress))+'</small>':''}${r.note?'<br><small>'+esc(r.note)+'</small>':''}</td><td><span class="status ${statusClass(r.status)}">${esc(r.statusLabel || r.status)}</span></td><td>${r.discountPercent ? `<strong style="color:#167344">${r.discountPercent}%</strong>` : '—'}</td><td><strong>${money(r.totalFinal || r.totalNet)}</strong>${r.discountPercent ? `<br><small>Base ${money(r.totalNet)}</small>` : ''}</td><td>${r.sentAt ? dateTimeFr(r.sentAt) : (r.autoReleased ? 'Auto 72h' : '—')}</td></tr>`).join('')}</tbody></table></div>`;
   }
 
   function addProduct(ref, chosenQuantity) {
@@ -307,29 +312,71 @@
     }
   }
 
-  async function submitOrder() {
-    if (submitting || adminBusy || !cart.size || context.adminPreview || context.mailBlocked || context.pendingFirstOrder || [...cart.values()].some(line=>priceFor(catalog.products.find(p=>p.ref===line.ref)).final===null)) return;
-    const payload={action:'submit',items:[...cart.values()],contactId:$('contact').value,email:$('email').value,telephone:$('phone').value,note:$('note').value};
-    if (context.adminOrder) {
-      const expectedTotalCents=payload.items.reduce((sum,line)=>sum+Math.round(lineTotal(priceFor(catalog.products.find(p=>p.ref===line.ref)),line.quantity)*100),0);
-      if(!window.confirm('Confirmer la commande pour '+context.customer.societe+' ('+context.customer.codeClient+') : '+money(expectedTotalCents/100)+' HT ? '+(context.firstOrder?'Première commande : validation LRF avant envoi.':'La commande sera envoyée à BILT.')))return;
-      Object.assign(payload,{action:'admin-submit',codeClient:context.customer.codeClient,expectedClientId:context.customer.clientId,expectedTotalCents,expectedFirstOrder:context.firstOrder,confirmOrder:true});
-      const key=JSON.stringify(payload);
-      if(retryOrder?.key!==key)retryOrder={key,id:crypto.randomUUID()};
-      payload.requestId=retryOrder.id;
+
+  function addressText(value) {
+    return value ? [value.street,value.complement,[value.postalCode,value.city].filter(Boolean).join(' '),value.country].filter(Boolean).join(', ') : '';
+  }
+  function toggleAddress() {
+    const supported=context?.checkoutVersion===1;
+    $('bp-override-address').disabled=!supported;
+    const active=supported && $('bp-override-address').checked;
+    $('bp-address').disabled=!active; $('bp-address').hidden=!active;
+  }
+  function resetAddress() {
+    $('bp-override-address').checked=false;
+    for(const input of $('bp-address').querySelectorAll('[data-address]')) input.value=context?.customer?.deliveryAddress?.[input.dataset.address]||'';
+    toggleAddress();
+  }
+  function openReview(e) {
+    e?.preventDefault();
+    if(!context || !cart.size || submitting)return;
+    if(context.adminPreview){
+      $('bp-admin-status').textContent='Sélectionnez un client BILT pour passer commande. Les produits et quantités seront conservés.';
+      $('bp-client-query').focus(); return;
     }
+    if($('order-form').hidden){ $('bilt-cart').scrollIntoView(); return; }
+    $('bp-review-client').textContent=context.customer.societe+' · '+context.customer.codeClient;
+    const items=[...cart.values()].map(({ref,quantity})=>{const product=catalog.products.find(x=>x.ref===ref);return {ref,quantity,product,total:lineTotal(priceFor(product),quantity)}});
+    $('bp-review-items').innerHTML=items.map(x=>'<li>'+esc(x.quantity)+' × '+esc(x.product.name)+' ('+esc(x.ref)+') · '+money(x.total)+' HT</li>').join('');
+    $('bp-review-total').textContent='Total NET HT : '+money(items.reduce((sum,x)=>sum+x.total,0));
+    const mail=context.shippingEmail||{};
+    $('bp-shipping-email').innerHTML=[['Destinataire BILT',mail.to],['Expéditeur agence',mail.from],['Répondre à',mail.replyTo]].filter(x=>x[1]).map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
+    $('bp-default-address').textContent='Adresse du compte : '+(context.customer.deliveryAddressLabel||addressText(context.customer.deliveryAddress)||context.customer.adresse||'non renseignée');
+    toggleAddress();
+    $('bp-checkout-feedback').textContent=(context.firstOrder?'Première commande : validation LRF avant envoi.':'Vérifiez les coordonnées avant de confirmer l’envoi à BILT.')+(context.checkoutVersion===1?'':' La modification de l’adresse sera disponible après la mise à jour du service.');
+    if(!$('bp-checkout').open)$('bp-checkout').showModal();
+  }
+
+  async function submitOrder(e) {
+    e?.preventDefault();
+    if (submitting || adminBusy || !cart.size || context.adminPreview || context.mailBlocked || context.pendingFirstOrder || [...cart.values()].some(line=>priceFor(catalog.products.find(p=>p.ref===line.ref)).final===null)) return;
+    if (!$('bp-checkout').open || !$('order-form').reportValidity()) return;
+    const deliveryAddress=context.checkoutVersion===1 && $('bp-override-address').checked?Object.fromEntries([...$('bp-address').querySelectorAll('[data-address]')].map(i=>[i.dataset.address,i.value.trim()])):null;
+    if(deliveryAddress && ['street','postalCode','city','country'].some(k=>!deliveryAddress[k])) { $('bp-checkout-feedback').textContent='Complétez l’adresse de livraison.'; return; }
+    const payload={deliveryAddress,action:'submit',items:[...cart.values()],contactId:$('contact').value,email:$('email').value,telephone:$('phone').value,note:$('note').value};
+    const expectedTotalCents=payload.items.reduce((sum,line)=>sum+Math.round(lineTotal(priceFor(catalog.products.find(p=>p.ref===line.ref)),line.quantity)*100),0);
+    if(context.checkoutVersion===1)Object.assign(payload,{checkoutVersion:1,expectedClientId:context.customer.clientId,expectedTotalCents,expectedFirstOrder:context.firstOrder===true});
+    if (context.adminOrder) {
+      if(!window.confirm('Confirmer la commande pour '+context.customer.societe+' ('+context.customer.codeClient+') : '+money(expectedTotalCents/100)+' HT ? '+(context.firstOrder?'Première commande : validation LRF avant envoi.':'La commande sera envoyée à BILT.')))return;
+      Object.assign(payload,{action:'admin-submit',codeClient:context.customer.codeClient,expectedClientId:context.customer.clientId,expectedTotalCents,expectedFirstOrder:context.firstOrder===true,confirmOrder:true});
+    }
+    const key=JSON.stringify(payload);
+    if(retryOrder?.key!==key)retryOrder={key,id:crypto.randomUUID()};
+    payload.requestId=retryOrder.id;
     submitting=true; $('bp-admin-controls').disabled=true;
     const btn = $('submit-order'); btn.disabled = true; const old = btn.textContent; btn.textContent = 'ENVOI EN COURS…'; clearNotice();
     try {
       const result = await api(payload);
-      cart.clear(); retryOrder=null;
+      if (result.orderSummary?.id) { context.history=[result.orderSummary,...(context.history||[]).filter(x=>x.id!==result.orderSummary.id)]; renderHistory(); }
+      cart.clear(); retryOrder=null; $('bp-checkout').close(); $('note').value=''; resetAddress(); renderCart(); renderCatalog(); renderTalox();
       if (result.pendingApproval) {
         const scheduled = context.adminOrder || await ensureAutoRelease(result.orderId, true);
         if (scheduled) notice(`<strong>Commande enregistrée.</strong> Comme il s’agit de votre première commande BILT, elle est en validation LE ROY FACTORY. Sans réponse, elle partira automatiquement sous 3 jours au tarif applicable à ce compte.`, 'warn');
         else notice(`<strong>Commande enregistrée et en attente de validation LRF.</strong> La programmation automatique à 3 jours n’a pas pu être confirmée immédiatement ; elle sera retentée à la prochaine ouverture de cette page.`, 'error');
-      } else notice(`<strong>Commande BILT envoyée.</strong> Total NET HT : ${money(result.totalFinal)}${result.discountPercent ? ` avec la remise de votre compte de ${result.discountPercent}% sur les articles éligibles (hors Talox Kit).` : '.'}`, 'ok');
-      await loadContext(context.adminOrder?{action:'admin-client',codeClient:context.customer.codeClient}:undefined);
-    } catch (error) { notice(esc(error.message || error), 'error'); }
+      } else if (result.sent) notice(`<strong>Commande BILT envoyée.</strong> Total NET HT : ${money(result.totalFinal)}${result.discountPercent ? ` avec la remise de votre compte de ${result.discountPercent}% sur les articles éligibles (hors Talox Kit).` : '.'}`, 'ok');
+      else notice('<strong>Commande BILT enregistrée.</strong> Consultez son statut dans l’historique.', 'ok');
+      try { await loadContext(context.adminOrder?{action:'admin-client',codeClient:context.customer.codeClient}:undefined,false,result.orderSummary); } catch { if(!result.orderSummary?.id)$('history-content').textContent='Commande enregistrée. Rechargez la page pour actualiser l’historique.'; }
+    } catch (error) { $('bp-checkout-feedback').textContent=error.message||String(error); }
     finally { submitting=false; $('bp-admin-controls').disabled=false; btn.disabled = false; btn.textContent = old; }
   }
 
@@ -348,20 +395,28 @@
     });
     $('catalog-content').addEventListener('click', e => { const b=e.target.closest('[data-add]'); if (b) addProduct(b.dataset.add); });
     $('cart-lines').addEventListener('click', e => { const b=e.target.closest('[data-remove]'); if (!b) return; cart.delete(b.dataset.remove); renderCatalog(); renderCart(); renderTalox(); });
-    $('submit-order').addEventListener('click', submitOrder);
+    $('order-form').addEventListener('submit',submitOrder);
+    $('submit-order').addEventListener('click',submitOrder);
+    $('review-order').addEventListener('click',openReview);
+    $('bp-cart-jump').addEventListener('click',openReview);
+    $('bp-close-review').addEventListener('click',()=>{if(!submitting)$('bp-checkout').close();});
+    $('bp-checkout').addEventListener('cancel',e=>{if(submitting)e.preventDefault();});
+    $('bp-override-address').addEventListener('change',toggleAddress);
   }
 
-  async function loadContext(request={action:'context'}, reset=false) {
+  async function loadContext(request={action:'context'}, reset=false, recent=null) {
     const data = await api(request);
     if(request.action==='admin-client' && !data.adminOrder) throw new Error('Ce compte BILT ne peut pas être sélectionné.');
-    if(reset){ cart.clear(); draftQuantities.clear(); retryOrder=null; $('note').value=''; $('bp-cart-status').textContent=''; }
-    context=data; catalog=data.catalog || {groups:[],products:[]};
+    if(reset){ retryOrder=null; $('note').value=''; $('bp-cart-status').textContent=''; }
+    const changed=context?.customer?.clientId!==data.customer?.clientId;
+    if(recent?.id && !(data.history||[]).some(x=>x.id===recent.id)) data.history=[recent,...(data.history||[])];
+    context=data; if(reset||changed)resetAddress(); catalog=data.catalog || {groups:[],products:[]};
     adminEnabled=adminEnabled || data.adminControls===true;
     $('bp-admin').hidden=!adminEnabled;
     $('bp-profile-wrap').hidden=!!data.adminOrder;
     $('bp-simulate').hidden=!data.adminOrder;
     $('bp-profile').value=profile;
-    $('bp-admin-status').textContent=data.adminOrder?'Commande pour '+data.customer.societe+' · '+data.customer.codeClient : adminEnabled?'Simulation uniquement. Sélectionnez un client pour commander à son tarif.':'';
+    $('bp-admin-status').textContent=data.adminOrder?'Commande pour '+data.customer.societe+' · '+data.customer.codeClient : adminEnabled?'Tarif affiché à titre indicatif. Sélectionnez un client pour commander à son tarif.':'';
     if (data.pendingFirstOrder?.id && !data.adminOrder) await ensureAutoRelease(data.pendingFirstOrder.id, true);
     renderAccount(); renderGroups(); renderCatalog(); renderTalox(); fillCustomerForm(); renderPending(); renderCart(); renderHistory();
   }
@@ -370,7 +425,7 @@
     const status=$('bp-admin-status'), list=$('bp-client-results');
     async function select(request,nextProfile=profile){
       if(!adminEnabled || adminBusy || submitting)return;
-      if(cart.size && !window.confirm('Changer de compte ou de tarif vide le panier actuel. Continuer ?')){ $('bp-profile').value=profile; return; }
+      if(cart.size && request.action==='admin-client' && !window.confirm('Le panier sera recalculé au tarif du client sélectionné, sans modifier les quantités. Continuer ?'))return;
       adminBusy=true; $('bp-admin-controls').disabled=true;
       const prior=profile;
       try{ profile=nextProfile; await loadContext(request,true); list.replaceChildren(); }

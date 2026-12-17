@@ -156,7 +156,7 @@ exports.biltOrder = onRequest({
   memory: '256MiB',
   secrets: ['SMTP_PASSWORD_JEROME']
 }, async (req, res) => {
-  res.set('X-LRF-Bilt-Version', '20261217-bilt-personal-tariffs1');
+  res.set('X-LRF-Bilt-Version', '20261217-bilt-checkout1');
   if (req?.body?.adminToken) return handleAdminPreview(req, res);
   return original.handleBiltOrder(req, res);
 });
