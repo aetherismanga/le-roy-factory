@@ -1,6 +1,5 @@
 import {ANIMA_GUIDED, compatibleBasins, getAnimaPreview} from './neobath-anima-guided-catalogue.mjs?v=20261217-guided1';
-
-import {animaCompositionPreview} from './neobath-anima-guided-preview.mjs?v=20261217-guided1';
+import {EXPO_HERO,getExpoPreview} from './neobath-anima-expo-visuals.mjs?v=20261218-photo1';
 
 const STEPS=['Caisson','Finition','Vasque céramique','Miroir','Récapitulatif'];
 const OPENING={'1-drawer':'1 tiroir','2-drawers':'2 tiroirs','2-doors':'2 portes'};
@@ -12,7 +11,7 @@ const byId=(list,id)=>list.find(item=>item.id===id);
 const dimensions=item=>[item.width,item.depth,item.height].filter(Number.isFinite).join(' × ')+' cm';
 const familyLabel=key=>key==='RIBELLE'?'Ribelle':key==='PURA'?'Pura':key||'';
 const keyFor=cabinet=>cabinet?[cabinet.facade,cabinet.opening].join('|'):'';
-const fallbackHero={src:'assets/img/neobath-anima-2026/gallery-hd/composition-04-native.webp',alt:'Ambiance de la collection ANIMA',kind:'reference'};
+const fallbackHero={src:'assets/img/neobath-anima-2026/gallery-hd/composition-04-native.webp',alt:'Ambiance de la collection ANIMA',width:2485,height:1759,kind:'reference'};
 
 export function available(state,catalogue=ANIMA_GUIDED,basinsFor=compatibleBasins){
   const cabinet=byId(catalogue.cabinets,state.cabinetId);
@@ -54,7 +53,8 @@ function saveDraft(scope,state){
 const assetSource=(image)=>image?.src?(image.src.startsWith('https://leroyfactory.fr/')?image.src.slice('https://leroyfactory.fr/'.length):image.src):'';
 function photo(image,extra=''){
   const url=assetSource(image);
-  return url?'<img src="'+esc(url)+'" alt="'+esc(image.alt||'')+'" decoding="async" '+extra+'>':'';
+  const size=Number.isInteger(image?.width)&&image.width>0&&Number.isInteger(image?.height)&&image.height>0?' width="'+image.width+'" height="'+image.height+'"':'';
+  return url?'<img src="'+esc(url)+'" alt="'+esc(image.alt||'')+'"'+size+' decoding="async" '+extra+'>':'';
 }
 function option(kind,item,selected,{subtitle='',swatch=false}={}){
   const visual=item.image?photo(item.image,'loading="lazy"'):'';
@@ -65,7 +65,6 @@ export function mountNeobathGuided(host,{openAdvanced,scope=''}={}){
   let state=normalizeDraft(getDraft(scope));
   let selectedFamily=keyFor(available(state).cabinet);
   let mirrorShape='all';
-  let visualMode='';
   const root=document.createElement('main');root.className='ng-app';root.id='neobath-guided';
   host.replaceChildren(root);
   let stop=false;
@@ -74,16 +73,18 @@ export function mountNeobathGuided(host,{openAdvanced,scope=''}={}){
     const {cabinet,finish,basin,mirror,finishes,basins}=available(state);
     const step=state.step;
     const flow=state.collection==='anima';
-    const hero=ANIMA_GUIDED.hero?.image||fallbackHero;
-    const preview=flow?getAnimaPreview(state):null;
+    const hero=EXPO_HERO||ANIMA_GUIDED.hero?.image||fallbackHero;
+    const maker=flow&&cabinet?getAnimaPreview(state):null;
+    const expo=flow&&cabinet&&finish?getExpoPreview(state):null;
+    // A verified exact manufacturer photograph takes priority over an expo
+    // marketing render. Neither a reference photo nor an expo render implies
+    // that all selected elements are visible or that an order was verified.
+    const preview=maker?.match==='exact'?maker:expo||maker;
     const image=preview?.image||hero;
-    const visualCaption=preview?.image?preview.caption:(ANIMA_GUIDED.hero?.label||'Photographie du catalogue ANIMA. Visuel d’inspiration.');
-    const illustration=flow?animaCompositionPreview({cabinet,finish,basin,mirror}):'';
-    const hasExact=preview?.match==='exact';
-    const showIllustration=Boolean(illustration&&(visualMode==='drawing'||!hasExact&&visualMode!=='photo'));
-    const hdLink=!showIllustration&&Number(image?.width)>=1200&&assetSource(image)?'<a class="ng-photo-link" target="_blank" rel="noopener" href="'+esc(assetSource(image))+'">Voir la photo HD ↗</a>':'';
-    const photoTag=hasExact?'Composition exacte':preview?.image?'Référence catalogue':'Inspiration ANIMA';
-    const visualSwitch=illustration?'<div class="ng-preview-switch" role="group" aria-label="Mode d’aperçu"><button type="button" data-visual-mode="drawing" aria-pressed="'+showIllustration+'">Ma composition</button><button type="button" data-visual-mode="photo" aria-pressed="'+!showIllustration+'">Photo catalogue</button></div>':'';
+    const expoVisual=preview?.match==='expo'||!preview&&Boolean(EXPO_HERO);
+    const visualCaption=preview?.image?preview.caption:expoVisual?'Exemple du Pack Expo ANIMA · visuel de présentation.':(ANIMA_GUIDED.hero?.label||'Photographie du catalogue ANIMA. Visuel d’inspiration.');
+    const photoTag=preview?.match==='exact'?'Composition exacte':expoVisual?'Visuel du Pack Expo':preview?.image?'Photo de référence':'Photo de la collection';
+    const hdLink=Number(image?.width)>=1200&&assetSource(image)?'<a class="ng-photo-link" target="_blank" rel="noopener" href="'+esc(assetSource(image))+'">'+(expoVisual?'Voir le visuel HD ↗':'Voir la photo HD ↗')+'</a>':'';
 
     const ready=[Boolean(cabinet),Boolean(finish),Boolean(basin),state.mirrorId!==null,true][step];
     const maxStep=!cabinet?0:!finish?1:!basin?2:state.mirrorId===null?3:4;
@@ -119,11 +120,11 @@ export function mountNeobathGuided(host,{openAdvanced,scope=''}={}){
     }
     const focusPrevious=document.activeElement?.dataset;
     const dna=state.collection==='dna';
-    root.innerHTML='<header class="ng-header"><a href="index.html" aria-label="Accueil Le Roy Factory" class="ng-wordmark">NEOBATH <span>ATELIER PRIVÉ</span></a><a href="configurateurs.html" class="ng-text">Retour aux configurateurs</a></header><div class="ng-shell"><section class="ng-controls">'+controls+'</section><figure class="ng-preview" aria-label="Aperçu de la collection">'+visualSwitch+(dna?'<div class="ng-dna-visual"><span>COLLECTION</span><strong>DNA</strong></div>':showIllustration?'<div class="ng-illustration">'+illustration+'</div>':photo(image,'loading="eager"'))+'<figcaption>'+(dna?'NEOBATH · Catalogue DNA':'<span class="ng-preview-tag">'+(showIllustration?'Illustration de la composition':photoTag)+'</span><span>'+esc(showIllustration?'Aperçu indicatif des dimensions, de la finition et des éléments choisis. Ce n’est pas une photo.':visualCaption||'')+'</span>'+hdLink)+'</figcaption></figure></div>';
+    root.innerHTML='<header class="ng-header"><a href="index.html" aria-label="Accueil Le Roy Factory" class="ng-wordmark">NEOBATH <span>ATELIER PRIVÉ</span></a><a href="configurateurs.html" class="ng-text">Retour aux configurateurs</a></header><div class="ng-shell"><section class="ng-controls">'+controls+'</section><figure class="ng-preview" aria-label="Photographie catalogue">'+(dna?'<div class="ng-dna-visual"><span>COLLECTION</span><strong>DNA</strong></div>':photo(image,'loading="eager"'))+'<figcaption>'+(dna?'NEOBATH · Catalogue DNA':'<span class="ng-preview-tag">'+photoTag+'</span><span>'+esc(visualCaption||'')+'</span>'+hdLink)+'</figcaption></figure></div>';
     root.dataset.collection=state.collection;
-    if(focus){$(root,'h1')?.focus({preventScroll:true});root.scrollIntoView({block:'start'});}
+    if(focus){const heading=$(root,'h1');heading?.focus({preventScroll:true});(flow&&step>0?heading:root)?.scrollIntoView({block:'start'});}
     else if(focusPrevious){
-      const choice=[...root.querySelectorAll('button')].find(button=>focusPrevious.choice&&button.dataset.choice===focusPrevious.choice&&button.dataset.id===focusPrevious.id||focusPrevious.family&&button.dataset.family===focusPrevious.family||focusPrevious.mirrorShape&&button.dataset.mirrorShape===focusPrevious.mirrorShape||focusPrevious.visualMode&&button.dataset.visualMode===focusPrevious.visualMode);
+      const choice=[...root.querySelectorAll('button')].find(button=>focusPrevious.choice&&button.dataset.choice===focusPrevious.choice&&button.dataset.id===focusPrevious.id||focusPrevious.family&&button.dataset.family===focusPrevious.family||focusPrevious.mirrorShape&&button.dataset.mirrorShape===focusPrevious.mirrorShape);
       choice?.focus({preventScroll:true});
     }
   }
@@ -140,8 +141,7 @@ export function mountNeobathGuided(host,{openAdvanced,scope=''}={}){
     else if(button.hasAttribute('data-collections')){state={...state,collection:''};focus=true;}
     else if(family){selectedFamily=family;}
     else if(button.dataset.mirrorShape){mirrorShape=button.dataset.mirrorShape;}
-    else if(choice){state=selectOption(state,choice,id);visualMode='';}
-    else if(button.dataset.visualMode){visualMode=button.dataset.visualMode;}
+    else if(choice){state=selectOption(state,choice,id);}
     else if(step!==undefined){state=normalizeDraft({...state,step:Number(step)});focus=true;}
     else return;
     saveDraft(scope,state);

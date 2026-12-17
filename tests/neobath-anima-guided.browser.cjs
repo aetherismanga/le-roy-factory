@@ -44,6 +44,10 @@ const agent={uid:'guided-test',email:'jerome@leroyfactory.fr'};
     await page.evaluate(()=>document.fonts.ready);
    }
    assert.equal(actions.filter(a=>a.action==='application').length,0);
+   await page.getByText('Visuel du Pack Expo',{exact:true}).waitFor({state:'attached'});
+   assert.match(await page.locator('.ng-preview img').getAttribute('src'),/expo-visuals\/pura-80-rovere-alba-tk80/);
+   await page.waitForFunction(()=>document.querySelector('.ng-preview img')?.naturalWidth>=1200);
+
    assert.equal(await page.locator('#anima-private-host iframe').count(),0);
    await page.locator('[data-collection=dna]').click();
    await page.getByRole('heading',{name:'Collection DNA'}).waitFor({state:'attached'});
@@ -56,12 +60,10 @@ const agent={uid:'guided-test',email:'jerome@leroyfactory.fr'};
    await page.getByRole('button',{name:/Continuer/}).click();
    assert.equal(await page.locator('[data-choice=finish]').count(),6);
    await page.locator('[data-id=rovere-alba]').click();
-   await page.locator('.ng-illustration svg').waitFor();
-   await page.getByRole('button',{name:'Photo catalogue'}).click();
+   await page.getByText('Photo de référence',{exact:true}).waitFor({state:'attached'});
    await page.locator('.ng-preview img').waitFor();
-   assert.equal(await page.locator('.ng-illustration').count(),0);
-   await page.getByRole('button',{name:'Ma composition'}).click();
-   assert.equal(await page.locator('.ng-illustration svg').count(),1);
+   assert.equal(await page.locator('.ng-preview svg, .ng-preview [data-visual-mode]').count(),0);
+   assert.match(await page.locator('.ng-preview img').getAttribute('src'),/composition-13-native/);
    await page.getByRole('button',{name:/Continuer/}).click();
    assert.equal(await page.locator('[data-id=tk120-integrated-top]').count(),0);
    await page.locator('[data-id=tk60-integrated-top]').click();
@@ -73,9 +75,34 @@ const agent={uid:'guided-test',email:'jerome@leroyfactory.fr'};
    await page.getByRole('heading',{name:'Votre composition.'}).waitFor({state:'attached'});
    await page.getByText('Composition exacte',{exact:true}).waitFor({state:'attached'});
    assert.match(await page.locator('.ng-preview img').getAttribute('src'),/composition-13-native/);
+   assert.equal(await page.locator('.ng-preview svg, .ng-preview [data-visual-mode]').count(),0);
+   if(name!=='PC'){
+    await page.waitForFunction(()=>document.querySelector('.ng-preview img')?.complete);
+    const geometry=await page.locator('.ng-preview img').evaluate(image=>{
+     const imageBox=image.getBoundingClientRect(), container=image.parentElement.getBoundingClientRect();
+     return {loaded:image.naturalWidth>0,gutter:Math.abs(container.width-imageBox.width),displayRatio:imageBox.width/imageBox.height,sourceRatio:image.naturalWidth/image.naturalHeight};
+    });
+    assert(geometry.loaded);
+    assert(geometry.gutter<=2);
+    assert(Math.abs(geometry.displayRatio-geometry.sourceRatio)<.02);
+   }
    assert.equal(await page.locator('.ng-summary > div').count(),4);
    assert.equal(await page.locator('#anima-private-host iframe').count(),0);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+
+   // Changing the composition changes visual truthfulness: Pura 80/Rovere Alba
+   // uses the Expo asset, but a different basin never passes as that render.
+   await page.getByRole('button',{name:'Modifier Caisson'}).click();
+   await page.locator('[data-id="pura-vanity-2-drawers-80-52"]').click();
+   await page.getByRole('button',{name:/Continuer/}).click();
+   await page.locator('[data-id=rovere-alba]').click();
+   assert.match(await page.locator('.ng-preview figcaption').textContent(),/Visuel du Pack Expo.*sans miroir/);
+   assert.match(await page.locator('.ng-preview img').getAttribute('src'),/expo-visuals\/pura-80-rovere-alba-tk80/);
+   await page.getByRole('button',{name:/Continuer/}).click();
+   await page.locator('[data-choice=basin]:not([data-id=tk80-integrated-top])').first().click();
+   assert.match(await page.locator('.ng-preview figcaption').textContent(),/Photo de référence/);
+   await page.locator('[data-id=tk80-integrated-top]').click();
+   assert.match(await page.locator('.ng-preview img').getAttribute('src'),/expo-visuals\/pura-80-rovere-alba-tk80/);
    assert.deepEqual(errors,[]);
    if(process.env.NEOBATH_SCREEN_DIR) await page.screenshot({path:process.env.NEOBATH_SCREEN_DIR+'/'+name.replace(/[^\w]+/g,'-')+'.png',fullPage:true});
    await context.close();

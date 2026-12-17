@@ -66,7 +66,7 @@ const refresh = createAnimaSession({
     if (guided) {
       // The guided draft has no prices or project documents; no 3D application
       // payload is requested just to verify the initial workspace entry.
-      const {mountNeobathGuided} = await import('./neobath-anima-guided.mjs?v=20261217-guided1');
+      const {mountNeobathGuided} = await import('./neobath-anima-guided.mjs?v=20261218-photo1');
       return {...data, mountNeobathGuided, guidedScope: isAnimaAgent(user) ? user.uid : ''};
     }
     if (data.engine !== 'studio-one' || data.view !== entry || typeof data.html !== 'string' || typeof data.css !== 'string' || typeof data.module !== 'string' || !data.catalogue || !data.visuals) throw Error('La nouvelle version de l’atelier est en cours de publication. Réessayez dans un instant.');
