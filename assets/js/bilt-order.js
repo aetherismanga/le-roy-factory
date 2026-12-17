@@ -315,8 +315,14 @@
       button.hidden=!historyCursor;
     } catch(e) {
       if(generation!==historyVersion)return;
-      message.textContent='Historique administrateur indisponible. Réessayez.';
-      if(!more)$('history-content').replaceChildren();
+      const scoped=context?.adminOrder && context.history?.length;
+      message.textContent=scoped
+        ? 'Historique global indisponible. Voici les commandes du client sélectionné, sans filtre.'
+        : 'Historique administrateur indisponible. Réessayez.';
+      if(!more){
+        if(scoped)renderRows(context.history,false);
+        else $('history-content').replaceChildren();
+      }
       button.hidden=false;
       button.textContent='Réessayer';
       button.dataset.retry='true';
