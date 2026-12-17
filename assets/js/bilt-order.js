@@ -279,10 +279,51 @@
     if (status === 'sent') return 'sent'; if (status === 'pending_approval' || status === 'processing') return 'pending'; if (status === 'send_error') return 'error'; return '';
   }
   function renderHistory() {
-    const rows = context.history || [];
-    if (!rows.length) { $('history-content').innerHTML = '<div class="empty">Aucune commande BILT pour ce LRF.</div>'; return; }
-    $('history-content').innerHTML = `<div style="overflow:auto"><table class="historytable"><thead><tr><th>Date</th><th>Commande</th><th>Statut</th><th>Remise LRF</th><th>Total NET HT</th><th>Envoi</th></tr></thead><tbody>${rows.map(r => `<tr><td>${dateTimeFr(r.createdAt)}</td><td><strong>${esc(r.id)}</strong><br><small>${r.itemCount} réf.</small>${(r.deliveryAddressLabel||r.deliveryAddress)?'<br><small>'+esc(r.deliveryAddressLabel||addressText(r.deliveryAddress))+'</small>':''}${r.note?'<br><small>'+esc(r.note)+'</small>':''}</td><td><span class="status ${statusClass(r.status)}">${esc(r.statusLabel || r.status)}</span></td><td>${r.discountPercent ? `<strong style="color:#167344">${r.discountPercent}%</strong>` : '—'}</td><td><strong>${money(r.totalFinal || r.totalNet)}</strong>${r.discountPercent ? `<br><small>Base ${money(r.totalNet)}</small>` : ''}</td><td>${r.sentAt ? dateTimeFr(r.sentAt) : (r.autoReleased ? 'Auto 72h' : '—')}</td></tr>`).join('')}</tbody></table></div>`;
+    const isAdmin=Boolean(context?.adminOrder||context?.adminControls);
+    $('bp-history-admin').hidden=!isAdmin;
+    if(!isAdmin) { clearAdminHistory(); renderRows(context?.history||[],false); return; }
+    loadAdminHistory();
   }
+
+  function renderRows(rows,isAdmin) {
+    if (!rows.length) { $('history-content').innerHTML = `<div class="empty">${isAdmin?'Aucune commande à afficher ici.':'Aucune commande BILT pour ce LRF.'}</div>`; return; }
+    $('history-content').innerHTML = `<div style="overflow:auto"><table class="historytable"><thead><tr><th>Date</th><th>Commande</th>${isAdmin?'<th>Client</th><th>Saisie par</th>':''}<th>Statut</th><th>Remise LRF</th><th>Total NET HT</th><th>Envoi</th></tr></thead><tbody>${rows.map(r => `<tr><td>${dateTimeFr(r.createdAt)}</td><td><strong>${esc(r.id)}</strong><br><small>${r.itemCount} réf.</small>${(r.deliveryAddressLabel||r.deliveryAddress)?'<br><small>'+esc(r.deliveryAddressLabel||addressText(r.deliveryAddress))+'</small>':''}${r.note?'<br><small>'+esc(r.note)+'</small>':''}</td>${isAdmin?`<td>${esc(r.company||'—')}<br><small>${esc(r.codeClient||'')}</small></td><td>${esc(ORIGIN_LABEL[r.origin]||ORIGIN_LABEL.unknown)}</td>`:''}<td><span class="status ${statusClass(r.status)}">${esc(r.statusLabel || r.status)}</span></td><td>${r.discountPercent ? `<strong style="color:#167344">${r.discountPercent}%</strong>` : '—'}</td><td><strong>${money(r.totalFinal ?? r.totalNet)}</strong>${r.discountPercent ? `<br><small>Base ${money(r.totalNet)}</small>` : ''}</td><td>${r.sentAt ? dateTimeFr(r.sentAt) : (r.autoReleased ? 'Auto 72h' : '—')}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  const ORIGIN_LABEL={jerome:'Jérôme',corinne:'Corinne',client:'Client',unknown:'Non renseigné'};
+  let historyVersion=0, historyCursor=null, adminHistoryRows=[];
+  function clearAdminHistory(){
+    ++historyVersion; historyCursor=null; adminHistoryRows=[];
+    $('bp-history-admin').hidden=true;$('bp-history-more').hidden=true;$('history-content').replaceChildren();
+    $('bp-history-origin').value='all';
+  }
+  async function loadAdminHistory(more=false){
+    if(!(context?.adminOrder||context?.adminControls))return;
+    if(more&&!historyCursor)return;
+    const generation=++historyVersion,filter=$('bp-history-origin').value, cursor=more?historyCursor:null;
+    const message=$('bp-history-message'),button=$('bp-history-more');
+    button.hidden=true;delete button.dataset.retry;
+    if(!more){adminHistoryRows=[];historyCursor=null;$('history-content').replaceChildren();}
+    message.textContent='Chargement des commandes BILT…';
+    try{
+      const data=await api({action:'admin-history',origin:filter,cursor});
+      if(generation!==historyVersion||!(context?.adminOrder||context?.adminControls))return;
+      adminHistoryRows=[...adminHistoryRows,...(Array.isArray(data.rows)?data.rows:[])];
+      historyCursor=data.nextCursor||null;
+      message.textContent=historyCursor?'D’autres commandes peuvent être disponibles.':'';
+      renderRows(adminHistoryRows,true);
+      button.hidden=!historyCursor;
+    } catch(e) {
+      if(generation!==historyVersion)return;
+      message.textContent='Historique administrateur indisponible. Réessayez.';
+      if(!more)$('history-content').replaceChildren();
+      button.hidden=false;
+      button.textContent='Réessayer';
+      button.dataset.retry='true';
+    }
+    if(!button.dataset.retry)button.textContent='Charger la suite';
+  }
+
 
   function addProduct(ref, chosenQuantity) {
     const p = catalog.products.find(x => x.ref === ref); if (!p) return false;
@@ -520,6 +561,21 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     bind();
+    if(new URLSearchParams(location.search).get('vue')==='commandes')$('bp-history-title').textContent='Commandes clients · BILT';
+    window.addEventListener('lrf-pro-session-changed',event=>{
+      if(!event.detail?.isAdmin && (context?.adminOrder||context?.adminControls)){
+        context=null;adminEnabled=false;$('bp-admin').hidden=true;clearAdminHistory();
+      }else if(event.detail?.isAdmin && !context){
+        void loadContext().catch(()=>{});
+      }
+    });
+    window.addEventListener('storage',()=>{
+      if((context?.adminOrder||context?.adminControls)&& !window.LRF_PRO_SESSION?.read?.()?.isAdmin){
+        context=null;adminEnabled=false;$('bp-admin').hidden=true;clearAdminHistory();
+      }
+    });
+    $('bp-history-origin').addEventListener('change',()=>loadAdminHistory());
+    $('bp-history-more').addEventListener('click',e=>loadAdminHistory(e.currentTarget.dataset.retry!=='true'||Boolean(historyCursor)));
     fetch('assets/data/bilt-product-visuals.json?v=20261216-bilt2').then(r=>r.ok?r.json():null).then(data=>{
       if(!data)return;visuals=data;if(context)renderCatalog();
     }).catch(()=>{});

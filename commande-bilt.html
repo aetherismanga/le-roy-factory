@@ -110,11 +110,25 @@
     </div>
 
     <a class="bp-cart-jump" id="bp-cart-jump" href="#bilt-cart" hidden>Passer commande <strong id="bp-cart-number">0</strong></a>
-    <section id="historique" class="history"><h2>Historique BILT</h2><div id="history-content"><div class="loading" style="min-height:100px"><div><div class="spinner"></div>Chargement…</div></div></div></section>
+    <section id="historique" class="history"><h2 id="bp-history-title">Historique BILT</h2>
+      <div id="bp-history-admin" hidden>
+        <label for="bp-history-origin">Origine de la commande</label>
+        <select id="bp-history-origin">
+          <option value="all">Toutes les commandes</option>
+          <option value="agency">Passées par l’agence</option>
+          <option value="jerome">Passées par Jérôme</option>
+          <option value="corinne">Passées par Corinne</option>
+          <option value="client">Passées par un client</option>
+        </select>
+        <p id="bp-history-message" class="fine" role="status"></p>
+      </div>
+      <div id="history-content"><div class="loading" style="min-height:100px"><div><div class="spinner"></div>Chargement…</div></div></div>
+      <button id="bp-history-more" type="button" class="bt-secondary" hidden>Charger la suite</button>
+    </section>
   </main>
 
   <script src="assets/js/pro-session-bridge.js?v=20260907-bilt1"></script>
   <script src="assets/js/bilt-admin-preview-bridge.js?v=20261216-bilt-adviser1"></script>
-  <script src="assets/js/bilt-order.js?v=20261218-bilt-mail1"></script>
+  <script src="assets/js/bilt-order.js?v=20261217-bilt-admin-history1"></script>
 </body>
 </html>

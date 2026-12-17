@@ -4,6 +4,7 @@ const fs=require('node:fs/promises');
 const http=require('node:http');
 const path=require('node:path');
 const {chromium,devices}=require('playwright');
+const executablePath=process.env.CHROMIUM_PATH||undefined;
 const root=path.resolve(process.argv[2]||path.join(__dirname,'..'));
 const content={'.html':'text/html; charset=utf-8','.js':'application/javascript','.mjs':'application/javascript','.css':'text/css','.json':'application/json'};
 const customer={clientId:'fixture-customer',codeClient:'LRF-99999',societe:'Test Mondial',emails:['pro@example.test'],phones:['0123456789'],contacts:[{id:'principal',name:'Contact de test',email:'pro@example.test',telephone:'0123456789'}],adresse:'1 place du Test, 34000 Montpellier, France',deliveryAddress:{street:'1 place du Test',postalCode:'34000',city:'Montpellier',country:'France'}};
@@ -24,11 +25,11 @@ const server=http.createServer(async(req,res)=>{
 (async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   const port=server.address().port;
-  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  const browser=await chromium.launch({headless:true,executablePath,args:['--no-sandbox','--disable-dev-shm-usage']});
   try {
     for(const mode of ['customer','admin']) {
       const page=await browser.newPage({...devices['Galaxy S9+'],serviceWorkers:'block'});
-      let chosen=false,sent=false; const submitted=[],pageErrors=[];
+      let chosen=false,sent=false; const submitted=[],pageErrors=[],historyRequests=[];
       page.on('pageerror',e=>pageErrors.push(e.message));
       page.on('dialog',d=>void d.accept());
       await page.route('**/*',async r=>{
@@ -36,7 +37,12 @@ const server=http.createServer(async(req,res)=>{
         if(url.hostname==='127.0.0.1')return r.continue();
         if(url.pathname==='/biltOrder'&&r.request().method()==='POST'){
           const p=r.request().postDataJSON();let body;
-          if(p.action==='admin-lookup')body={success:true,clients:[{company:customer.societe,city:'Montpellier',code:customer.codeClient}]};
+          if(p.action==='admin-history'){
+            historyRequests.push(p.origin);
+            const row=(id,origin)=>({id,origin,company:'Client test',status:'sent'});
+            const rows=[row('fixture-jerome','jerome'),row('fixture-corinne','corinne'),row('fixture-client','client'),...(sent?[row(sentId,'jerome')]:[])];
+            body={success:true,rows:rows.filter(r=>p.origin==='all'||(p.origin==='agency'&&['jerome','corinne'].includes(r.origin))||p.origin===r.origin),nextCursor:null};
+          }else if(p.action==='admin-lookup')body={success:true,clients:[{company:customer.societe,city:'Montpellier',code:customer.codeClient}]};
           else if(p.action==='admin-client'){chosen=true;body=mk(true,false,sent);}
           else if(p.action==='submit'||p.action==='admin-submit'){submitted.push(p);sent=true;body={success:true,sent:true,orderId:sentId,totalFinal:334.36,discountPercent:10};}
           else body=mk(mode==='admin',mode==='admin'&&!chosen,sent);
@@ -45,9 +51,26 @@ const server=http.createServer(async(req,res)=>{
         if(url.pathname==='/biltOrder'&&r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'}});
         return r.abort();
       });
-      await page.goto('http://127.0.0.1:'+port+'/commande-bilt.html');
+      await page.goto('http://127.0.0.1:'+port+'/commande-bilt.html'+(mode==='admin'?'?vue=commandes#historique':''));
       await page.locator('[data-ref="BSA023"]').waitFor({timeout:8000});
       await page.waitForLoadState('networkidle');
+      if(mode==='admin'){
+        await page.getByText('fixture-client',{exact:true}).waitFor();
+        assert.equal(await page.locator('#bp-history-title').innerText(),'Commandes clients · BILT');
+        assert.equal(await page.locator('#bp-history-origin').inputValue(),'all');
+        await page.locator('#bp-history-origin').selectOption('agency');
+        await page.getByText('fixture-jerome',{exact:true}).waitFor();
+        assert.equal(await page.getByText('fixture-corinne',{exact:true}).count(),1);
+        assert.equal(await page.getByText('fixture-client',{exact:true}).count(),0);
+        await page.locator('#bp-history-origin').selectOption('corinne');
+        await page.getByText('fixture-corinne',{exact:true}).waitFor();
+        assert.equal(await page.getByText('fixture-jerome',{exact:true}).count(),0);
+        await page.locator('#bp-history-origin').selectOption('all');
+        await page.getByText('fixture-client',{exact:true}).waitFor();
+      }else{
+        assert.equal(await page.locator('#bp-history-origin').isVisible(),false);
+        assert.deepEqual(historyRequests,[]);
+      }
       const qty=page.locator('[data-qty="BSA023"]');
       await qty.evaluate(e=>{e.value='4';e.dispatchEvent(new Event('input',{bubbles:true}));});
       assert.equal(await page.locator('[data-qty="BSA023"]').inputValue(),'4');

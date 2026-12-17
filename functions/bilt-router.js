@@ -3,6 +3,7 @@
 const { onRequest } = require('firebase-functions/v2/https');
 const admin = require('firebase-admin');
 const {verifiedAgentClaims} = require('./agent-policy.cjs');
+const {listAdminHistory} = require('./bilt-admin-history.cjs');
 const original = require('./bilt-order');
 const { publicCatalog, productByRef } = require('./bilt-catalog');
 const { catalogFor } = require('./bilt-pricing');
@@ -111,6 +112,7 @@ async function handleAdminPreview(req, res) {
   const action = clean(payload.action, 40).toLowerCase();
   let pricing;
   try {
+    if(action==='admin-history')return res.json({success:true,...await listAdminHistory(admin.firestore(),payload)});
     if(action==='admin-lookup')return res.json({success:true,clients:await lookupTargets(admin.firestore(),payload.query)});
     if(action==='admin-client'||action==='admin-submit'){
       const client=await findTarget(admin.firestore(),payload.codeClient);
@@ -156,7 +158,7 @@ exports.biltOrder = onRequest({
   memory: '256MiB',
   secrets: ['SMTP_PASSWORD_JEROME']
 }, async (req, res) => {
-  res.set('X-LRF-Bilt-Version', '20261217-bilt-checkout1');
+  res.set('X-LRF-Bilt-Version', '20261217-bilt-admin-history1');
   if (req?.body?.adminToken) return handleAdminPreview(req, res);
   return original.handleBiltOrder(req, res);
 });
