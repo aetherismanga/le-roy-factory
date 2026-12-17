@@ -23,6 +23,7 @@ function harness({agent=false,partners=['SAXSO'],disabled=false,corrupt=false}={
     './pro-client-access.cjs':require('../pro-client-access.cjs'),
     './pro-session':{clientFromSessionToken:async()=>null},
     './elios-tariff-release.cjs':require('../elios-tariff-release.cjs'),
+    './propamsa-glue-release.cjs':require('../propamsa-glue-release.cjs'),
     'firebase-functions/v2/https':{onRequest:(_opts,handler)=>handler},
     'firebase-admin':{firestore:()=>db,storage:()=>({bucket:()=>bucket})},
     'google-auth-library':{GoogleAuth:class {async getClient(){return {request:async options=>{driveRequests.push(options);return {data:corrupt?Buffer.from('%PDF-tampered'.repeat(1500)):bytes}}}}}},

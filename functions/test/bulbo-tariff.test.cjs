@@ -18,6 +18,7 @@ function harness({agent=true,clientPartners=null,corrupt=false}={}) {
     './pro-client-access.cjs':require('../pro-client-access.cjs'),
     './pro-session':{clientFromSessionToken:async()=>null},
     './elios-tariff-release.cjs':require('../elios-tariff-release.cjs'),
+    './propamsa-glue-release.cjs':require('../propamsa-glue-release.cjs'),
     'firebase-functions/v2/https':{onRequest:(_opts,handler)=>handler},
     'firebase-admin':{firestore:()=>db,storage:()=>({bucket:()=>bucket})},
     'google-auth-library':{GoogleAuth:class {async getClient(){return {request:async options=>{driveCalls++;assert.match(options.url,/1O97PcQ5eCCOi8-PW-NwuERzzeIHUPTVh/);return {data:corrupt?Buffer.from('%PDF-modified'.repeat(1500)):bytes}}}}}},
