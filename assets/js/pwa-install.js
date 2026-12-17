@@ -118,7 +118,8 @@
 
     const rows=[...card.querySelectorAll('.catalogue-row')];
     const row=rows.find(item=>/catalogue robinetterie/i.test(item.querySelector('strong')?.textContent||''))||rows[0];
-    if(!row)return;
+    // The catalogue shelf already retains the current PDF link and its cover.
+    if(!row || row.querySelector('a.catalogue-shelf-link'))return;
 
     const title=row.querySelector('strong');
     const desc=row.querySelector('span');

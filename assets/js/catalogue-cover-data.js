@@ -1,5 +1,6 @@
-/* Verified first pages of the public catalogue PDFs. */
+/* Public catalogue first pages and documented manufacturer reference images. */
 window.lrfCatalogueCovers = {
+  "https://drive.google.com/file/d/1Xlq2DvIb6uJaUDSlhvCvWGyTglTsmU9q/view?usp=sharing": "assets/img/catalogue-covers/reference-life-evolution-sage.webp",
   "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Catalogue_General_2026_INTERACTIF.pdf?alt=media&token=6a69ecb0-39cc-4cd3-93cf-803e461c6431": "assets/img/catalogue-covers/elios-catalogue-general-2026-interactif-pdf-3429d03.webp",
   "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Coverings_2026_INTERACTIF.pdf?alt=media&token=dd0040bc-9bea-463f-ba9e-5d9d1d6f34dc": "assets/img/catalogue-covers/elios-coverings-2026-interactif-pdf-59a207f.webp",
   "https://firebasestorage.googleapis.com/v0/b/le-roy-factory.firebasestorage.app/o/public-site-assets%2Fle-roy-factory%2F85d5f6bd3f78%2Fassets%2Fpdf%2FELIOS_Outdoor_2026_INTERACTIF.pdf?alt=media&token=e065e376-88d0-412a-8b00-e9188496f9f5": "assets/img/catalogue-covers/elios-outdoor-2026-interactif-pdf-625117e.webp",
@@ -43,5 +44,41 @@ window.lrfCatalogueCovers = {
   "fenice-pdf.html?catalogue=general&section=marble&page=1&title=Catalogue%20G%C3%A9n%C3%A9ral%202026%2F2027": "assets/img/catalogue-covers/marble-pdf-b417f6e.webp",
   "fenice-pdf.html?catalogue=cersaie&page=1&title=Nouveaut%C3%A9s%20Cersaie%202026": "assets/img/catalogue-covers/la-fenice-cersaie-2026-interactif-pdf-88d0e73.webp",
   "catalogue-exterieur-r11-pdf.html": "assets/img/catalogue-covers/selection-lrf-exterieur-r11-pdf-aa61760.webp",
-  "catalogue-exterieur-r11.html": "assets/img/catalogue-covers/selection-lrf-exterieur-r11-pdf-dc29122.webp"
+  "catalogue-exterieur-r11.html": "assets/img/catalogue-covers/selection-lrf-exterieur-r11-pdf-dc29122.webp",
+  "https://lafenicegc.com/fr/catalogues/": "assets/img/catalogue-covers/marble-pdf-b417f6e.webp",
+  "https://myvirtualpool.reviglass.es/": "assets/img/catalogue-covers/web-reviglass-pool-pdf-ec38953.webp",
+  "reitano-catalogue-interactif.html": "assets/img/catalogue-covers/reitano-robinetterie-2026-pdf-e102ef8.webp",
+  "propamsa-catalogue-interactif.html": "assets/img/catalogue-covers/web-catalogo-ceramica-fr-pdf-36e4f5b.webp",
+  "https://heyzine.com/flip-book/890ffb683e.html": "assets/img/catalogue-covers/bulbo-heyzine2-cover.webp",
+  "https://heyzine.com/flip-book/50766f6757.html": "assets/img/catalogue-covers/bulbo-heyzine1-cover.webp",
+  "koibath-catalogue-interactif.html": "assets/img/catalogue-covers/koibath-meubles-2025-cover.webp",
+  "univers.html?partner=petracers&category=robinetterie": "assets/img/catalogue-covers/ref-petracer-melangeur-hermitage.webp",
+  "univers.html?partner=petracers&category=sanitaire": "assets/img/catalogue-covers/ref-petracer-specula.webp",
+  "carrelage-la-fenice.html": "assets/img/catalogue-covers/ref-fenice-natural-resine.webp",
+  "saxso-catalogue-interactif.html": "assets/img/catalogue-covers/ref-saxso-sakkara-grey.webp",
+  "https://www.biopietra.com": "assets/img/catalogue-covers/ref-biopietra-acropoli.webp",
+  "univers.html?partner=petracers": "assets/img/catalogue-covers/ref-petracer-grand-elegance.webp",
+  "univers.html?partner=petracers&category=meubles": "assets/img/catalogue-covers/ref-petracer-cuore.webp",
+  "https://neobathdesign.fr/catalogues/": "assets/img/catalogue-covers/ref-neobath-anima-04.webp",
+  "opal-catalogue-interactif.html": "assets/img/catalogue-covers/ref-opal-aixa.webp",
+  "randal-catalogue-interactif.html": "assets/img/catalogue-covers/ref-randal-v04.webp",
+  "https://randal.group/colecciones/": "assets/img/catalogue-covers/ref-randal-v04.webp",
+  "https://conf.randalsa.com/studio/register.php": "assets/img/catalogue-covers/ref-randal-v04.webp"
 };
+window.lrfCatalogueCoverCaptions = Object.freeze({
+  "https://drive.google.com/file/d/1Xlq2DvIb6uJaUDSlhvCvWGyTglTsmU9q/view?usp=sharing": "Evolution Sage · LIFE Cerámica",
+  "https://lafenicegc.com/fr/catalogues/": "Catalogue Général La Fenice",
+  "https://myvirtualpool.reviglass.es/": "Reviglass Pool",
+  "propamsa-catalogue-interactif.html": "Pose du carrelage · Molins",
+  "univers.html?partner=petracers&category=robinetterie": "Mélangeur Hermitage · Petracer’s",
+  "univers.html?partner=petracers&category=sanitaire": "Lavabo Specula · Petracer’s",
+  "carrelage-la-fenice.html": "Natural Resine · La Fenice",
+  "saxso-catalogue-interactif.html": "Sakkara Grey · SAXSO",
+  "https://www.biopietra.com": "Acropoli · Biopietra",
+  "univers.html?partner=petracers": "Grand Elegance · Petracer’s",
+  "univers.html?partner=petracers&category=meubles": "Cuore di Roccia · Petracer’s",
+  "https://neobathdesign.fr/catalogues/": "Anima, composition 04 · Neobath",
+  "opal-catalogue-interactif.html": "Aixa · OPAL Home",
+  "https://randal.group/colecciones/": "Catalogue V04 · Randal",
+  "https://conf.randalsa.com/studio/register.php": "Mobilier Randal · V04"
+});

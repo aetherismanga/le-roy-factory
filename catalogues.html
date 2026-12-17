@@ -132,7 +132,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
   <link id="lrf-hotfix-v5-css" rel="stylesheet" href="assets/css/lrf-hotfix-v5.css?v=20261027-public-perf1">
   <link id="lrf-logo-scale-v9-css" rel="stylesheet" href="assets/css/lrf-logo-scale-v9.css?v=20261107-logo-rond1">
   <link id="lrf-mobile-public-v8-css" rel="stylesheet" href="assets/css/mobile-public-v8.css?v=20260901-2&media=20261018" media="(max-width: 900px)">
-  <link rel="stylesheet" href="assets/css/catalogue-shelves.css?v=20261217-1">
+  <link rel="stylesheet" href="assets/css/catalogue-shelves.css?v=20261217-2">
 </head>
 <body data-catalogues-version="20261113-r11" class="lrf-premium-v2 lrf-page-catalogues lrf-light-page">
   <header>
@@ -157,6 +157,28 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
     <div class="container">
       <h1 class="catalogues-title">Catalogues Partenaires</h1>
       <p class="catalogues-intro">Consultez et téléchargez l'ensemble des catalogues officiels et documentations de nos fabricants.</p>
+      <div class="catalogue-filters" role="search" aria-label="Filtrer les fournisseurs" hidden>
+        <div class="catalogue-filter-field">
+          <label for="catalogueCategory">Catégorie</label>
+          <select id="catalogueCategory" aria-controls="grid-catalogues">
+            <option value="">Tous les fournisseurs</option>
+            <option value="catalogues-carrelage">Carrelage</option>
+            <option value="catalogues-exception">Carrelage d’exception</option>
+            <option value="catalogues-meubles">Meubles / Miroirs</option>
+            <option value="catalogues-sanitaire">Sanitaire / Robinetterie</option>
+            <option value="catalogues-outillage">Outillage / Colles</option>
+          </select>
+        </div>
+        <div class="catalogue-filter-field">
+          <label for="catalogueSearch">Marque</label>
+          <input id="catalogueSearch" type="search" aria-controls="grid-catalogues" placeholder="Ex. SAXSO, La Fenice…" autocomplete="off">
+        </div>
+      </div>
+      <p class="catalogue-result-count" id="catalogueResultCount" role="status" hidden></p>
+      <div class="catalogue-empty" id="catalogueEmpty" hidden>
+        <p>Aucun fournisseur ne correspond à ces filtres.</p>
+        <button type="button" id="catalogueReset">Voir tous les fournisseurs</button>
+      </div>
       <nav class="catalogue-index" aria-label="Catégories de fournisseurs">
         <a href="#catalogues-carrelage">Carrelage</a>
         <a href="#catalogues-exception">Carrelage d’exception</a>
@@ -224,9 +246,9 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
 
   <!-- Parsed catalogue cards are usable before JavaScript; the renderer is a fallback only. -->
   <script id="lrf-catalogues-renderer-loader" defer src="assets/js/catalogues-renderer.js?v=20261215-propamsa1"></script>
-  <script defer src="assets/js/catalogue-cover-data.js?v=20261217-1"></script>
-  <script defer src="assets/js/catalogue-shelves.js?v=20261217-1"></script>
-  <script defer src="assets/js/app.js?v=20261216-mobile-drawer1"></script>
+  <script defer src="assets/js/catalogue-cover-data.js?v=20261217-2"></script>
+  <script defer src="assets/js/catalogue-shelves.js?v=20261217-2"></script>
+  <script defer src="assets/js/app.js?v=20261217-catalogue2"></script>
 </body>
 </html>
 
