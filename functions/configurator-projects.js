@@ -7,6 +7,7 @@ const {clientFromSessionToken} = require('./pro-session');
 const {getAgentFromRequest} = require('./auth');
 const {VERSION, RANDAL_VARIANTS, text, failure, checkedOrderComment, checkedInput, assertEditable, assertRevision, keyFor, publicRecord} = require('./configurator-projects-core');
 const {orderDocument} = require('./configurator-projects-document.cjs');
+const {recordOrder} = require('./client-order-history-core.cjs');
 const db = admin.firestore(), COLLECTION = 'configurator_projects', TO = 'jerome@leroyfactory.fr';
 const ORIGINS = new Set(['https://leroyfactory.fr', 'https://www.leroyfactory.fr', 'https://studio-one-beta-test-v2.vercel.app', 'https://randal-catalogue-general-3d.vercel.app']);
 const {adviserIdentity, hasRandal, findTarget, lookupTargets, scopeFor, accountForTarget, verifyWriteScope, auditSave} = require('./randal-adviser.cjs');
@@ -130,6 +131,9 @@ async function sendLocalToAdministrator(record, a, {order = false, summary, comm
   }
   const receipt = {...pending, status: 'sent', documentAttached, messageId, sentAt: new Date().toISOString()};
   await ref.set(receipt);
+  if(order&&a.owner.startsWith('client:'))await recordOrder(db,a.owner.slice(7),'randal',projectRef(a,record.variant,record.id).id,{
+    reference:receipt.number,date:receipt.sentAt,status:'sent_agency',items:[{name:record.title||'Composition RANDAL',quantity:1,unit:'projet'}]
+  });
   return deliverableReceipt(receipt);
 }
 exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, memory: '256MiB', secrets: ['SMTP_PASSWORD_JEROME']}, async (req, res) => {

@@ -1,0 +1,34 @@
+.catalogues-page .catalogue-index{display:flex;flex-wrap:wrap;gap:.55rem;margin:0 0 2.2rem;padding:0}
+.catalogues-page .catalogue-index a{display:flex;align-items:center;min-height:44px;padding:.5rem 1rem;border-radius:99px;background:#fff;border:1px solid #d5dacd;color:#264339;text-decoration:none;font-size:.88rem;font-weight:750}
+.catalogues-page .catalogue-index a:hover,.catalogues-page .catalogue-index a:focus-visible{background:#264339;color:#fff}
+.catalogues-page #grid-catalogues{display:block}
+.catalogues-page .catalogue-category{scroll-margin-top:135px;margin:0 0 2.6rem}
+.catalogues-page .catalogue-category h2{color:#263d33;font-size:clamp(1.45rem,3vw,2.1rem);padding:0 0 .55rem;margin:0 0 1rem;border-bottom:1px solid #dbdbd1}
+.catalogue-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:clamp(.8rem,2vw,1.3rem);align-items:start}
+.catalogues-page .catalogue-card{--brand:#335548;border:1px solid #dddcd2;min-height:0;box-shadow:0 6px 20px #202d2310;isolation:isolate}
+.catalogue-card-brand{position:absolute;inset:0 0 auto;height:5px;background:var(--brand);z-index:1}
+.catalogues-page .catalogue-card:has(.catalogue-picker[open]:not(.catalogue-picker-single)){grid-column:1/-1}
+.catalogues-page .catalogue-card-copy h3{color:var(--brand)}
+.catalogues-page .catalogue-picker summary{border-color:color-mix(in srgb,var(--brand) 40%,#fff);background:color-mix(in srgb,var(--brand) 7%,#fff)}
+.catalogues-page .catalogue-picker summary:focus-visible,.catalogues-page .catalogue-shelf-link:focus-visible,.catalogue-shelf-arrows button:focus-visible{outline:2px solid #115e59;outline-offset:3px}
+.catalogue-shelf-tools{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.65rem .15rem 0;color:#586359;font-size:.82rem}
+.catalogue-shelf-arrows{display:flex;gap:.35rem}
+.catalogue-shelf-arrows[hidden]{display:none}
+.catalogue-shelf-arrows button{width:44px;height:44px;border:1px solid #d6dbd5;background:#fff;color:#254639;border-radius:50%;font-size:1.13rem;cursor:pointer}
+.catalogue-shelf-arrows button:disabled{opacity:.42;cursor:default}
+.catalogues-page .catalogue-shelf{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(132px,22vw,174px);gap:.8rem;max-height:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scroll-padding:.6rem;overscroll-behavior-inline:contain;touch-action:pan-x pan-y;scrollbar-width:thin;box-shadow:none;background:transparent;border:0;padding:.65rem .3rem .8rem}
+.catalogues-page .catalogue-shelf-item{display:flex;flex-direction:column;min-width:0;background:#f8f8f4;border:1px solid #e1e2d9;border-radius:12px;padding:0;scroll-snap-align:start}
+.catalogues-page .catalogue-shelf-link{display:flex;flex-direction:column;align-items:stretch;justify-content:start;flex:1;gap:.45rem;min-height:100%;padding:.55rem;white-space:normal;border:0;border-radius:12px;text-align:left;background:transparent;color:#253436;box-sizing:border-box}
+.catalogues-page .catalogue-shelf-link:hover{background:#eff3ea;color:#263d33}
+.catalogues-page .catalogue-shelf-media{display:grid;place-items:center;position:relative;margin:0;aspect-ratio:3/4;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--brand) 8%,#fff)}
+.catalogues-page .catalogue-shelf-media .catalogue-shelf-ghost{font-weight:850;font-size:1.1rem;color:var(--brand)}
+.catalogues-page .catalogue-shelf-media img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0;opacity:0}
+.catalogues-page .catalogue-shelf-media.has-cover img{opacity:1}
+.catalogues-page .catalogue-shelf-media.has-cover .catalogue-shelf-ghost{visibility:hidden}
+.catalogues-page .catalogue-shelf-item :is(strong,span,small){overflow-wrap:anywhere}
+.catalogues-page .catalogue-shelf-action{margin-top:auto;color:var(--brand);font-weight:850;padding-top:.45rem}
+@media(max-width:700px){.catalogues-page .catalogue-category{scroll-margin-top:105px}.catalogue-category-grid{grid-template-columns:minmax(0,1fr)}.catalogues-page .catalogue-shelf{grid-auto-columns:clamp(124px,38vw,155px)}}
+
+.catalogues-page .catalogue-picker-single[open] .catalogue-shelf{grid-auto-columns:minmax(0,1fr)}
+.catalogues-page .catalogue-picker-single[open] .catalogue-shelf-media{height:clamp(125px,25vw,188px);aspect-ratio:auto}
+.catalogues-page .catalogue-picker-single .catalogue-shelf-tools{display:none}

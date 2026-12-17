@@ -225,7 +225,7 @@ function openForAdmin(profile){
   groupBathroomPartners(grid);
   let summary=document.getElementById("pro-client-summary");if(!summary){summary=document.createElement("div");summary.id="pro-client-summary";content.insertBefore(summary,grid)}
   summary.className="pro-client-summary admin";
-  summary.innerHTML=`<div><div class="pro-client-name">★ ${esc(profile.name)} — Administrateur</div><div class="pro-client-meta">${esc(profile.email)} · Accès complet à tous les tarifs LE ROY FACTORY · Aucun code requis</div></div><button type="button" class="pro-logout" id="pro-admin-dashboard">Espace Agent</button>`;
+  summary.innerHTML=`<div><div class="pro-client-name">★ ${esc(profile.name)} — Administrateur</div><div class="pro-client-meta">${esc(profile.email)} · Accès complet à tous les tarifs LE ROY FACTORY · Aucun code requis</div></div><div style="display:flex;flex-wrap:wrap;gap:.55rem"><a class="pro-logout" style="text-decoration:none" href="mes-commandes.html">Historique des commandes</a><a class="pro-logout" style="text-decoration:none" href="catalogues.html">Catalogues fournisseurs</a><button type="button" class="pro-logout" id="pro-admin-dashboard">Espace Agent</button></div>`;
   summary.querySelector("#pro-admin-dashboard").onclick=()=>{location.href="dashboard.html"};
 }
 
@@ -241,7 +241,7 @@ function openForClient(client,sessionToken="",remembered=false){
   let summary=document.getElementById("pro-client-summary");if(!summary){summary=document.createElement("div");summary.id="pro-client-summary";content.insertBefore(summary,grid)}
   summary.className="pro-client-summary";
   const deviceBadge=sessionToken?`<span class="pro-device-ok">✓ ${remembered?"Appareil mémorisé":"Session sécurisée"}</span>`:"";
-  summary.innerHTML=`<div><div class="pro-client-name">${esc(client.societe||"Client professionnel")}</div><div class="pro-client-meta">${esc(client.codeClient||"")} · Département ${esc(clientDep(client))} · ${esc(activity)} · ${partners.length} partenaire(s) avec accès tarif<br>${deviceBadge}</div></div><button type="button" class="pro-logout" id="pro-logout">Se déconnecter</button>`;
+  summary.innerHTML=`<div><div class="pro-client-name">${esc(client.societe||"Client professionnel")}</div><div class="pro-client-meta">${esc(client.codeClient||"")} · Département ${esc(clientDep(client))} · ${esc(activity)} · ${partners.length} partenaire(s) avec accès tarif<br>${deviceBadge}</div></div><div style="display:flex;flex-wrap:wrap;gap:.55rem"><a class="pro-logout" style="text-decoration:none" href="mes-commandes.html">Historique des commandes</a><a class="pro-logout" style="text-decoration:none" href="catalogues.html">Catalogues fournisseurs</a><button type="button" class="pro-logout" id="pro-logout">Se déconnecter</button></div>`;
   summary.querySelector("#pro-logout").onclick=async()=>{currentClient=null;await revokeCurrentDevice();summary.remove();replaceLogin()};
 }
 

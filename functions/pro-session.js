@@ -77,7 +77,7 @@ async function clientFromSessionToken(rawToken, { renew = true } = {}) {
     return null;
   }
 
-  const client = eligibleProClient({id: clientSnap.id, ...clientSnap.data()}, session.departement);
+  const client = eligibleProClient({...clientSnap.data(), id: clientSnap.id}, session.departement);
   if (!client) {
     await ref.delete().catch(() => {});
     return null;

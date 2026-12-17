@@ -28,6 +28,7 @@ const planPoseAccess = require('./plan-pose-access');
 const neobathAnimaAccess = require('./neobath-anima-access');
 const unrealHostRegistry = require('./unreal-host-registry');
 Object.assign(exports, unrealHostRegistry);
+exports.clientOrderHistory = require('./client-order-history').clientOrderHistory;
 exports.crmRotateClientCode = crmRotateClientCode;
 
 Object.assign(exports, base, viewLotsRequest, tariffAccess, proSession, lrfAnalytics, eliosStock, eliosOrder, eliosSamples, eliosExpoBudget, eliosPoseOrder, eliosCatalog, biltOrder, biltAutoTask, biltSchedule, crmFiles, siteControl, aquahomeCatalog, opalCatalog, reitanoCatalog, randalProjects, configuratorPurchasePrices, feniceRequest, biopietraRequest, cerastoneRequest, planPoseAccess, neobathAnimaAccess);

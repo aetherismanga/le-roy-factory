@@ -166,4 +166,9 @@ function auditSave(db, tx, account, variant, record, previousRevision) {
   });
 }
 
-module.exports = {adviserIdentity, hasRandal, findTarget, lookupTargets, scopeFor, accountForTarget, verifyWriteScope, auditSave};
+async function findHistoryTarget(db, raw) {
+  const code = checkedQuery(raw).toUpperCase();
+  if (!CODE.test(code)) throw failure('Sélectionnez un client LRF.', 400);
+  return findCode(db, code);
+}
+module.exports = {findHistoryTarget,adviserIdentity, hasRandal, findTarget, lookupTargets, scopeFor, accountForTarget, verifyWriteScope, auditSave};

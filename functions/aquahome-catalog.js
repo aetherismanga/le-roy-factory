@@ -1,4 +1,6 @@
 const { onRequest } = require('firebase-functions/v2/https');
+const {getFirestore}=require('firebase-admin/firestore');
+const {recordOrder}=require('./client-order-history-core.cjs');
 const nodemailer = require('nodemailer');
 const { clientFromSessionToken } = require('./pro-session');
 const { getAgentFromRequest } = require('./auth');
@@ -43,7 +45,11 @@ exports.aquahomeCatalog=onRequest({region:'us-central1',timeoutSeconds:60,memory
     const subtotal=Math.round(items.reduce((s,i)=>s+i.totalHT,0)*100)/100,vat=Math.round(subtotal*.2*100)/100,total=Math.round((subtotal+vat)*100)/100,note=clean(req.body?.note,800);
     const rows=items.map(i=>`<tr><td style="border:1px solid #ddd;padding:7px">${esc(i.name)}<br><small>${esc(i.finish)}</small></td><td style="border:1px solid #ddd;padding:7px">${esc(i.reference)}</td><td style="border:1px solid #ddd;padding:7px;text-align:center">${i.quantity}</td><td style="border:1px solid #ddd;padding:7px;text-align:right">${esc(fr(i.unitHT))}</td><td style="border:1px solid #ddd;padding:7px;text-align:right"><strong>${esc(fr(i.totalHT))}</strong></td></tr>`).join('');
     const c=identity.customer,html=`<div style="font-family:Arial,sans-serif;color:#202225;line-height:1.5"><h2>Commande AQUAHOME</h2><p><strong>${esc(c.societe)}</strong> — ${esc(c.codeClient)}<br>${esc(c.contact)}${c.email?`<br>${esc(c.email)}`:''}${c.telephone?`<br>${esc(c.telephone)}`:''}</p><table style="width:100%;border-collapse:collapse"><thead><tr><th>Produit</th><th>Référence</th><th>Qté</th><th>PU HT</th><th>Total HT</th></tr></thead><tbody>${rows}</tbody></table><p style="text-align:right"><strong>Sous-total HT : ${esc(fr(subtotal))}<br>TVA 20 % : ${esc(fr(vat))}<br>Total TTC : ${esc(fr(total))}</strong></p>${note?`<p><strong>Observations :</strong><br>${esc(note)}</p>`:''}<p>Commande à contrôler et transmettre selon le circuit AQUAHOME défini par LE ROY FACTORY.</p></div>`;
-    await transporter().sendMail({from:'"Jérôme & Coryne - Le Roy Factory" <jerome@leroyfactory.fr>',to:RECIPIENTS,replyTo:c.email&&email(c.email)?c.email:'jerome@leroyfactory.fr',subject:`Commande AQUAHOME — ${c.societe} — ${items.length} référence${items.length>1?'s':''}`,html});
-    return res.json({success:true,subtotal,vat,total});
+    const receipt=await transporter().sendMail({from:'"Jérôme & Coryne - Le Roy Factory" <jerome@leroyfactory.fr>',to:RECIPIENTS,replyTo:c.email&&email(c.email)?c.email:'jerome@leroyfactory.fr',subject:`Commande AQUAHOME — ${c.societe} — ${items.length} référence${items.length>1?'s':''}`,html});
+    const historyRecorded=receipt?.messageId?await recordOrder(getFirestore(),identity.client.id,'aquahome',receipt.messageId,{
+      reference:receipt.messageId.replace(/[<>]/g,'').split('@')[0],status:'sent_agency',totalHT:subtotal,
+      items:items.map(item=>({reference:item.reference,name:item.name,quantity:item.quantity,unit:'pièce'}))
+    }):false;
+    return res.json({success:true,subtotal,vat,total,historyRecorded});
   }catch(error){console.error('AQUAHOME CATALOG',error);return res.status(500).json({success:false,error:'Le service AQUAHOME est momentanément indisponible.'})}
 });

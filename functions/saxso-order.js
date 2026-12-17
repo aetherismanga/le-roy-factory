@@ -10,6 +10,7 @@ const {failure,ORIGINS}=require('./fenice-request-core');
 const {prepareOrder,crmCustomer,crmSellerProfiles,customerDetails,checkedId,hash,destinations}=require('./saxso-order-core.cjs');
 const {createOrderPdf}=require('./saxso-order-pdf.cjs');
 const {adjustedAmount,purchasePriceMultiplier}=require('./pro-client-pricing.cjs');
+const {recordOrder}=require('./client-order-history-core.cjs');
 const db=admin.firestore();
 const registry=require('./data/saxso-order-version.json');
 let bookPromise;
@@ -38,7 +39,7 @@ async function identity(req,body){
   if(!client) throw failure('Identifiez-vous avec votre compte PRO.',401);
   if(!Array.isArray(client.partenaires) || !client.partenaires.some(p=>['saxso','saxo','saxco'].includes(String(p).trim().toLowerCase()))) throw failure('Le tarif SAXSO est réservé aux comptes autorisés.',403);
   const key=hash('client:'+client.id);
-  return {key,customer:crmCustomer(client),profiles:crmSellerProfiles(client,key),purchasePriceMultiplier:purchasePriceMultiplier(client)};
+  return {key,clientId:client.id,customer:crmCustomer(client),profiles:crmSellerProfiles(client,key),purchasePriceMultiplier:purchasePriceMultiplier(client)};
 }
 function profileCollection(key){return db.collection('saxso_order_accounts').doc(key).collection('sellers');}
 async function deliver(order,account,pdf) {
@@ -117,7 +118,11 @@ exports.saxsoOrder=onRequest({region:'us-central1',timeoutSeconds:100,memory:'25
     // and its expected-total check use the personalised commercial amounts.
     const supplierOrder=prepareOrder({...body,expectedTotalCents:undefined},book,sending);
     await deliver(supplierOrder,account.key,await createOrderPdf(supplierOrder,{draft:false}));
-    return res.json({success:true,orderId:order.orderId});
+    const historyRecorded=account.clientId?await recordOrder(db,account.clientId,'saxso',order.orderId,{
+      reference:order.orderId,status:'sent_supplier',totalHT:order.cents/100,
+      items:order.lines.map(line=>({reference:line.reference||line.ref,name:line.name||line.label,quantity:line.palettes,unit:'palette'}))
+    }):false;
+    return res.json({success:true,orderId:order.orderId,historyRecorded});
   }catch(error){
     if(!error.status) console.error('saxsoOrder failure',String(error.code||error.name||'internal'));
     return res.status(error.status||503).json({success:false,error:error.status?error.message:'Le service SAXSO est momentanément indisponible. Réessayez avec la même référence.'});
