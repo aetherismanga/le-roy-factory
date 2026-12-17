@@ -36,7 +36,7 @@ try {
       card = document.createElement('article');
       card.className = 'config-card';
       card.dataset.privateAnima = 'true';
-      card.innerHTML = '<div class="config-logo" style="color:#352c24;font-family:Georgia,serif;font-size:29px;letter-spacing:3px">NEOBATH <span style="font-size:15px;margin-left:10px">ANIMA / DNA</span></div><h2>Neobath · Atelier privé</h2><p>Choisissez ANIMA ou DNA. Composez un meuble ANIMA pas à pas avant d’ouvrir l’atelier 3D. Version de travail réservée à Jérôme et Coryne.</p><a class="config-open" href="neobath-anima-configurateur.html">Ouvrir mon atelier privé</a>';
+      card.innerHTML = '<div class="config-logo" style="color:#352c24;font-family:Georgia,serif;font-size:29px;letter-spacing:3px">NEOBATH <span style="font-size:15px;margin-left:10px">ANIMA</span></div><h2>Neobath · Atelier privé</h2><p>Essayez ANIMA dans le moteur Studio One, avec les références Neobath. Espace de test privé réservé à Jérôme et Coryne.</p><a class="config-open" href="neobath-anima-configurateur.html?studioView=atelier&amp;pilot=1">Ouvrir le studio ANIMA</a><p><a href="neobath-anima-configurateur.html?studioView=home">Retrouver mes projets existants</a></p>';
       grid.prepend(card);
     } catch (_) { /* No successful authorization means no visible card. */ }
     finally {if (current === generation) authorizingUid = '';}

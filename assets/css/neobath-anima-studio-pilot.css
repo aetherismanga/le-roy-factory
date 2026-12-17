@@ -1,0 +1,32 @@
+/* Only the authorized pilot frame gets this class. Native scene and canvas are unchanged. */
+body[data-neobath-studio-pilot="1"]{--paper:#f5f0e9;--cream:#fffaf4;--ink:#2c2520;--green:#694430;--accent:#694430;--line:#d8cab9}
+body[data-neobath-studio-pilot="1"] #atelier{grid-template-columns:0 minmax(0,1fr) clamp(280px,28vw,360px)}
+body[data-neobath-studio-pilot="1"] #atelier .workspace-nav,
+body[data-neobath-studio-pilot="1"] #atelier #settings>:not(.neopilot),
+body[data-neobath-studio-pilot="1"] #atelier #object-editor,
+body[data-neobath-studio-pilot="1"] #atelier #add-menu,
+body[data-neobath-studio-pilot="1"] #atelier #add-open,
+body[data-neobath-studio-pilot="1"] button:is([id*="save-project"],[id*="open-project"],[id*="new-project"],[id*="download"],[id*="quote"],[id*="order"]),
+body[data-neobath-studio-pilot="1"] a[href*="studioView=home"]{display:none!important}
+body[data-neobath-studio-pilot="1"] #atelier #settings{display:block!important;grid-column:3!important;grid-row:1;min-width:0;background:#f8f2eb;color:#2c2520;padding:16px;box-shadow:-10px 0 32px #2717121a;border-inline-start:1px solid #dfd1c1}
+body[data-neobath-studio-pilot="1"] .scene-title{color:#2c2520;background:#fff9f0e0;border-radius:8px;padding:8px 11px}
+body[data-neobath-studio-pilot="1"] .scene-title .eyebrow{color:#694430}
+.neopilot{min-width:0;border:1px solid #ddcbbb;border-radius:10px;background:#fffcf7;font:14px/1.45 system-ui,sans-serif;color:#2c2520}
+.neopilot summary{padding:10px 11px;min-height:44px;cursor:pointer;font-weight:750;color:#694430;list-style-position:inside}
+.neopilot-content{display:grid;min-width:0;gap:12px;padding:0 10px 11px}
+.neopilot fieldset{margin:0;padding:5px 7px 8px;min-width:0;border:1px solid #d6c6b6;border-radius:7px;display:flex;flex-wrap:wrap;gap:4px}
+.neopilot legend{color:#623e29;font-weight:730;font-size:.81rem;padding:0 3px}
+.neopilot button,.neopilot select,.neopilot input{min-height:38px;min-width:0;max-width:100%;margin:0;padding:6px;color:#2c2520;background:#fffaf5;border:1px solid #d6c6b6;border-radius:6px;font:inherit;font-size:.79rem}
+.neopilot button{cursor:pointer;font-weight:730;line-height:1.28}.neopilot button[aria-pressed=true],.neopilot button[data-pilot-apply-position]{background:#68442f;border-color:#68442f;color:#fff9f2}
+.neopilot :is(button,input,select,summary):focus-visible{outline:2px solid #68442f;outline-offset:2px}
+.neopilot select,.neopilot button[data-pilot-apply-position]{width:100%}.neopilot-axes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;margin-block:4px}
+.neopilot-axes label{font-weight:650;font-size:.65rem;overflow-wrap:anywhere;line-height:1.15}.neopilot-axes input{width:100%}
+.neopilot-info,.neopilot-status{font-size:.77rem;line-height:1.38;color:#594b41;margin:0}.neopilot-status{padding:6px 7px;background:#f6eee5;border-radius:5px}
+#neobath-pilot-error{position:fixed;top:80px;left:8px;right:8px;z-index:18;background:#fff0eb;color:#7a2f21;border:1px solid #c0856d;padding:8px;border-radius:8px}
+@media(min-width:761px){body[data-neobath-studio-pilot="1"] #atelier #viewer{grid-column:2!important}}
+@media(max-width:760px){body[data-neobath-studio-pilot="1"] #atelier{padding-bottom:0!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important}
+body[data-neobath-studio-pilot="1"] #atelier #viewer{grid-area:1/1!important;min-width:0!important}body[data-neobath-studio-pilot="1"] #atelier #settings{position:relative!important;inset:auto!important;grid-area:2/1!important;max-height:min(36dvh,100%)!important;width:auto!important;min-height:0!important;height:auto!important;overflow-y:auto!important;padding:4px 8px max(5px,env(safe-area-inset-bottom))!important;border-radius:12px 12px 0 0!important;border-top:1px solid #decdbb!important;overscroll-behavior:contain}
+body[data-neobath-studio-pilot="1"] #atelier #settings:not(:has(.neopilot[open])){max-height:54px!important;overflow:hidden!important}body[data-neobath-studio-pilot="1"] #atelier #settings summary{position:sticky;top:0;background:#fffcf7;z-index:2}
+.neopilot summary{min-height:42px;padding:9px 10px}.neopilot button,.neopilot select,.neopilot input{min-height:44px}.neopilot-content{gap:8px}
+}
+body[data-neobath-studio-pilot="1"] :is(#project-menu,#back-to-quote,.history-actions,.item-context-menu){display:none!important}

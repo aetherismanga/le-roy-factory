@@ -1,3 +1,5 @@
+import {installPilotRovereMedia} from './neobath-anima-pilot-material.mjs?v=20261218-studio1';
+
 export function safeAnimaJSON(value) {
   return JSON.stringify(value ?? null).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
@@ -32,6 +34,31 @@ export function animaFrameDocument(data, moduleURL, parentOrigin = 'https://lero
   const studio = data.engine === 'studio-one';
   const view = data.view === 'atelier' ? 'atelier' : 'home';
   const base = studio ? 'https://studio-one-beta-test-v2.vercel.app/' : 'https://leroyfactory.fr/';
+  const pilot = data.pilot === true && studio && view === 'atelier';
+  const pilotModuleURL = new URL('/assets/js/neobath-anima-studio-pilot.mjs?v=20261218-studio1', parentOrigin).href;
+  const pilotMemory = pilot ? `
+    (() => {
+      // Only this authorized iframe gets an ephemeral Storage implementation.
+      // No legacy draft or browser credential is read to seed the pilot.
+      const storage = () => {
+        const values = new Map();
+        return Object.freeze({
+          get length() { return values.size; },
+          key(index) { return [...values.keys()][Number(index)] ?? null; },
+          getItem(key) { return values.get(String(key)) ?? null; },
+          setItem(key, value) { values.set(String(key), String(value)); },
+          removeItem(key) { values.delete(String(key)); },
+          clear() { values.clear(); },
+        });
+      };
+      Object.defineProperty(window, 'localStorage', {value: storage()});
+      Object.defineProperty(window, 'sessionStorage', {value: storage()});
+      window.__ANIMA_PILOT_STORAGE_READY__ = true;
+      window.__ANIMA_PILOT_ROVERE_READY__ = (${installPilotRovereMedia.toString()})(${safeAnimaJSON(parentOrigin)});
+    })();` : '';
+  const modules = pilot
+    ? '<script type="module" data-native-src="' + moduleURL + '">if(window.__ANIMA_PILOT_STORAGE_READY__){import(' + safeAnimaJSON(pilotModuleURL) + ').catch(console.error);import(' + safeAnimaJSON(moduleURL) + ').catch(console.error);}else{document.body.textContent="Le navigateur ne permet pas de lancer l’espace de test isolé.";}<\/script>'
+    : '<script type="module" src="' + moduleURL + '"><\/script>';
   const bridge = `
     (() => {
       const origin = ${safeAnimaJSON(parentOrigin)}, pending = new Map();
@@ -66,6 +93,7 @@ export function animaFrameDocument(data, moduleURL, parentOrigin = 'https://lero
       window.animaHistory = (value, replace = false) => {
         const next = new URL(String(value || ''), window.__ANIMA_ROUTE_URL__);
         next.searchParams.set('studioView', window.__ANIMA_VIEW__);
+        if (${pilot}) next.searchParams.set('pilot', '1'); else next.searchParams.delete('pilot');
         window.__ANIMA_ROUTE_URL__ = next.href;
         parent.postMessage({type:'anima-history',url:next.href,replace:replace === true}, origin);
       };
@@ -79,5 +107,5 @@ export function animaFrameDocument(data, moduleURL, parentOrigin = 'https://lero
         window.animaNavigate(target.pathname.endsWith('atelier.html') || target.searchParams.get('studioView') === 'atelier' ? 'atelier' : 'home', target.search, target.hash);
       });
     })();`;
-  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><base href="' + base + '"><style>' + css + '</style></head><body' + (studio && view === 'home' ? ' data-view="home"' : '') + '>' + data.html + '<script>window.NEOBATH_ANIMA_CATALOGUE=' + safeAnimaJSON(displayCatalogue) + ';window.NEOBATH_ANIMA_VISUALS=' + safeAnimaJSON(data.visuals || {}) + ';window.NEOBATH_ANIMA_AGENT=' + safeAnimaJSON(data.identity) + ';window.__ANIMA_ROUTE_URL__=' + safeAnimaJSON(routeURL) + ';window.__ANIMA_VIEW__=' + safeAnimaJSON(view) + ';' + bridge + '<\/script>' + (studio ? '' : '<script src="https://leroyfactory.fr/assets/vendor/studio-one/three.min.js"><\/script>') + '<script type="module" src="' + moduleURL + '"><\/script></body></html>';
+  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><base href="' + base + '"><style>' + css + '</style></head><body' + (studio && view === 'home' ? ' data-view="home"' : '') + '>' + data.html + '<script>window.NEOBATH_ANIMA_CATALOGUE=' + safeAnimaJSON(displayCatalogue) + ';window.NEOBATH_ANIMA_VISUALS=' + safeAnimaJSON(data.visuals || {}) + ';window.NEOBATH_ANIMA_AGENT=' + safeAnimaJSON(data.identity) + ';window.__ANIMA_ROUTE_URL__=' + safeAnimaJSON(routeURL) + ';window.__ANIMA_VIEW__=' + safeAnimaJSON(view) + ';' + pilotMemory + bridge + '<\/script>' + (studio ? '' : '<script src="https://leroyfactory.fr/assets/vendor/studio-one/three.min.js"><\/script>') + modules + '</body></html>';
 }
