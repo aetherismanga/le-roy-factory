@@ -1,4 +1,4 @@
-import {installPilotRovereMedia} from './neobath-anima-pilot-material.mjs?v=20261218-studio1';
+import {installAnimaRovereMedia} from './neobath-anima-rovere-material.mjs?v=20261218-project1';
 
 export function safeAnimaJSON(value) {
   return JSON.stringify(value ?? null).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -34,31 +34,19 @@ export function animaFrameDocument(data, moduleURL, parentOrigin = 'https://lero
   const studio = data.engine === 'studio-one';
   const view = data.view === 'atelier' ? 'atelier' : 'home';
   const base = studio ? 'https://studio-one-beta-test-v2.vercel.app/' : 'https://leroyfactory.fr/';
-  const pilot = data.pilot === true && studio && view === 'atelier';
-  const pilotModuleURL = new URL('/assets/js/neobath-anima-studio-pilot.mjs?v=20261218-studio1', parentOrigin).href;
-  const pilotMemory = pilot ? `
-    (() => {
-      // Only this authorized iframe gets an ephemeral Storage implementation.
-      // No legacy draft or browser credential is read to seed the pilot.
-      const storage = () => {
-        const values = new Map();
-        return Object.freeze({
-          get length() { return values.size; },
-          key(index) { return [...values.keys()][Number(index)] ?? null; },
-          getItem(key) { return values.get(String(key)) ?? null; },
-          setItem(key, value) { values.set(String(key), String(value)); },
-          removeItem(key) { values.delete(String(key)); },
-          clear() { values.clear(); },
-        });
-      };
-      Object.defineProperty(window, 'localStorage', {value: storage()});
-      Object.defineProperty(window, 'sessionStorage', {value: storage()});
-      window.__ANIMA_PILOT_STORAGE_READY__ = true;
-      window.__ANIMA_PILOT_ROVERE_READY__ = (${installPilotRovereMedia.toString()})(${safeAnimaJSON(parentOrigin)});
-    })();` : '';
-  const modules = pilot
-    ? '<script type="module" data-native-src="' + moduleURL + '">if(window.__ANIMA_PILOT_STORAGE_READY__){import(' + safeAnimaJSON(pilotModuleURL) + ').catch(console.error);import(' + safeAnimaJSON(moduleURL) + ').catch(console.error);}else{document.body.textContent="Le navigateur ne permet pas de lancer l’espace de test isolé.";}<\/script>'
+  const projectOnly = studio && view === 'home';
+  const projectStyle = projectOnly ? '<link rel="stylesheet" href="' + new URL('/assets/css/neobath-anima-project.css?v=20261218-project1', parentOrigin).href + '">' : '';
+  const materials = projectOnly ? 'if(typeof HTMLImageElement!=="undefined")(' + installAnimaRovereMedia.toString() + ')(' + safeAnimaJSON(parentOrigin) + ');' : '';
+  const expo = new URL('/assets/img/neobath-anima-2026/expo-visuals/pura-80-rovere-alba-tk80.webp', parentOrigin).href;
+  const html = projectOnly ? data.html
+    .replace('id="landing-image" alt="Salle de bains du catalogue NEOBATH ANIMA"', 'id="landing-image" src="' + expo + '" alt="ANIMA Pura 80 en Rovere Alba, pack expo"')
+    .replace('LA SALLE DE BAINS À VOTRE MESURE', 'COLLECTION NEOBATH · ANIMA')
+    .replace('Votre atelier 3D.', 'Votre composition.')
+    .replace('Composez vos meubles, choisissez les matières<br>et personnalisez vos plans dans l’atelier.', 'Choisissez votre meuble, sa finition, sa vasque et son miroir, étape par étape.') : data.html;
+  const modules = projectOnly
+    ? '<script type="module">import(' + safeAnimaJSON(moduleURL) + ').then(()=>{document.querySelector("#anima-starting")?.remove();}).catch(error=>{console.error(error);document.querySelector("#anima-starting").textContent="Le parcours ANIMA n’a pas pu démarrer. Rechargez la page pour réessayer.";});<\/script>'
     : '<script type="module" src="' + moduleURL + '"><\/script>';
+  const startup = projectOnly ? '<div id="anima-starting" role="status">Ouverture de votre espace ANIMA…</div>' : '';
   const bridge = `
     (() => {
       const origin = ${safeAnimaJSON(parentOrigin)}, pending = new Map();
@@ -93,7 +81,7 @@ export function animaFrameDocument(data, moduleURL, parentOrigin = 'https://lero
       window.animaHistory = (value, replace = false) => {
         const next = new URL(String(value || ''), window.__ANIMA_ROUTE_URL__);
         next.searchParams.set('studioView', window.__ANIMA_VIEW__);
-        if (${pilot}) next.searchParams.set('pilot', '1'); else next.searchParams.delete('pilot');
+        next.searchParams.delete('pilot');
         window.__ANIMA_ROUTE_URL__ = next.href;
         parent.postMessage({type:'anima-history',url:next.href,replace:replace === true}, origin);
       };
@@ -107,5 +95,5 @@ export function animaFrameDocument(data, moduleURL, parentOrigin = 'https://lero
         window.animaNavigate(target.pathname.endsWith('atelier.html') || target.searchParams.get('studioView') === 'atelier' ? 'atelier' : 'home', target.search, target.hash);
       });
     })();`;
-  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><base href="' + base + '"><style>' + css + '</style></head><body' + (studio && view === 'home' ? ' data-view="home"' : '') + '>' + data.html + '<script>window.NEOBATH_ANIMA_CATALOGUE=' + safeAnimaJSON(displayCatalogue) + ';window.NEOBATH_ANIMA_VISUALS=' + safeAnimaJSON(data.visuals || {}) + ';window.NEOBATH_ANIMA_AGENT=' + safeAnimaJSON(data.identity) + ';window.__ANIMA_ROUTE_URL__=' + safeAnimaJSON(routeURL) + ';window.__ANIMA_VIEW__=' + safeAnimaJSON(view) + ';' + pilotMemory + bridge + '<\/script>' + (studio ? '' : '<script src="https://leroyfactory.fr/assets/vendor/studio-one/three.min.js"><\/script>') + modules + '</body></html>';
+  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><base href="' + base + '"><style>' + css + '</style>' + projectStyle + '</head><body' + (studio && view === 'home' ? ' data-view="home"' : '') + '>' + html + startup + '<script>window.NEOBATH_ANIMA_CATALOGUE=' + safeAnimaJSON(displayCatalogue) + ';window.NEOBATH_ANIMA_VISUALS=' + safeAnimaJSON(data.visuals || {}) + ';window.NEOBATH_ANIMA_AGENT=' + safeAnimaJSON(data.identity) + ';window.__ANIMA_ROUTE_URL__=' + safeAnimaJSON(routeURL) + ';window.__ANIMA_VIEW__=' + safeAnimaJSON(view) + ';' + materials + bridge + '<\/script>' + (studio ? '' : '<script src="https://leroyfactory.fr/assets/vendor/studio-one/three.min.js"><\/script>') + modules + '</body></html>';
 }

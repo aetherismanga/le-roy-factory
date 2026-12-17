@@ -5,34 +5,40 @@ import {runInNewContext} from 'node:vm';
 import {parse} from 'acorn';
 import {transformHomeSource} from '../functions/neobath-anima/studio-adapter/home-transform.mjs';
 import {transformCommonStudioSource} from '../functions/neobath-anima/studio-adapter/studio-source-transform.mjs';
-import {initialDraft,draftProject} from '../functions/neobath-anima/studio-adapter/commerce/guided.js';
-import {cabinetProduct,cabinetFormat} from '../functions/neobath-anima/studio-adapter/configuration.js';
-import {validateProject} from '../functions/neobath-anima/studio-adapter/projects.js';
+import {restoreAnimaProjectEntry} from '../assets/js/neobath-anima-project-entry.mjs';
 
 function handler(id){
- const source=transformCommonStudioSource(transformHomeSource(readFileSync(new URL('../studio-one/src/commerce/home.js',import.meta.url),'utf8')),'commerce/home.js');
+ const raw=readFileSync(new URL('../studio-one/src/commerce/home.js',import.meta.url),'utf8');
+ const source=transformCommonStudioSource(transformHomeSource(raw),'commerce/home.js');
  const expression=parse(source,{ecmaVersion:'latest',sourceType:'module'}).body.find(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'&&node.expression.left.object?.callee?.name==='$'&&node.expression.left.object.arguments[0]?.value===id)?.expression;
  assert.ok(expression,'Original Studio One control '+id+' is present');
  return source.slice(expression.right.start,expression.right.end);
 }
 function fixture(){
  const values=new Map([['draft','old draft'],['current','old current'],['saved','saved projects'],['active','previous identity']]);
- const navigations=[],storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)};
- const context={initialDraft,draftProject,localStorage:storage,projectNavigation:{request:callback=>callback()},t:x=>x,demoRoute:x=>x,__animaGo:path=>navigations.push(path),switchView(){throw Error('The preliminary wizard must not be opened.');},DRAFT_KEY:'draft',TRANSFER_KEY:'transfer',CURRENT_KEY:'current',QUOTE_KEY:'quote',QUOTE_CONTEXT:'quote-context',FLOW_KEY:'flow',ACTIVE_ID:'active'};
- return {values,navigations,context};
+ const views=[],opened=[],storage={getItem:key=>values.get(key)||null,setItem:(key,value)=>values.set(key,String(value)),removeItem:key=>values.delete(key)};
+ const ctx={initialDraft:()=>({format:'pura-two'}),localStorage:storage,projectNavigation:{request:callback=>callback()},t:x=>x,demoRoute:x=>x,__animaGo(){throw Error('No room navigation');},switchView:(...v)=>views.push(v),resumeStudioEntry:()=>null,openSaved:(...p)=>opened.push(p),read:(k,def)=>values.get(k)??def,DRAFT_KEY:'draft',TRANSFER_KEY:'transfer',CURRENT_KEY:'current',QUOTE_KEY:'quote',QUOTE_CONTEXT:'quote-context',FLOW_KEY:'flow',ACTIVE_ID:'active'};
+ return {values,views,opened,ctx};
 }
-test('Nouveau projet opens the real atelier directly with one valid Anima cabinet and keeps saved projects',()=>{
- const {context,values,navigations}=fixture();
- runInNewContext('('+handler('#new-project')+')()',context);
- assert.deepEqual(navigations,['atelier.html?guided=1']);
+test('Nouveau projet starts the actual Studio One model step without touching saved projects',()=>{
+ const {ctx,values,views}=fixture();
+ runInNewContext('('+handler('#new-project')+')()',ctx);
+ assert.deepEqual(views,[['wizard',0]]);
  assert.equal(values.get('saved'),'saved projects');assert.equal(values.has('active'),false);
- assert.equal(JSON.parse(values.get('flow')).view,'atelier');
- const project=validateProject(JSON.parse(values.get('transfer'))),cabinet=project.items.filter(item=>item.type==='cabinet');
- assert.equal(cabinet.length,1);assert.equal(cabinet[0].settings.format,'pura-base-two');assert.equal(cabinet[0].settings.topDrawer,'full');assert.equal(cabinetProduct(cabinet[0].settings.format,80).ref,'APUR-BA8052');assert.equal(cabinetFormat(cabinet[0].settings.format).trueDrawers,2);assert.equal(cabinet[0].settings.width,80);assert.equal(cabinet[0].settings.top,'bare');
+ assert.equal(values.has('transfer'),false);
 });
-test('Resume and edit choices return existing compositions to the atelier without reopening the wizard',()=>{
- const {context}=fixture(),project=draftProject(initialDraft()),opened=[];
- Object.assign(context,{resumeStudioEntry:()=>null,read:key=>key==='current'?project:null,launch:p=>opened.push(p),persistQuote(){},project,error(message){throw Error(message);}});
- runInNewContext('('+handler('#resume-project')+')()',context);assert.equal(opened[0],project);
- runInNewContext('('+handler('#edit-choices')+')()',context);assert.equal(opened[1],project);
+test('Resume and edit use the native wizard, while prior room projects open on their recap',()=>{
+ const {ctx,views,opened,values}=fixture();
+ values.set('flow',{view:'wizard',step:2});
+ runInNewContext('('+handler('#resume-project')+')()',ctx);
+ runInNewContext('('+handler('#edit-choices')+')()',ctx);
+ assert.deepEqual(views,[['wizard',2],['wizard',4]]);
+ values.set('flow',{view:'atelier'});
+ runInNewContext('('+handler('#resume-project')+')()',ctx);
+ assert.deepEqual(opened,[['old current','previous identity']]);
+});
+test('Compatibility refuses an unrecognized old bundle, but accepts the updated native source',()=>{
+ assert.throws(()=>restoreAnimaProjectEntry('arbitrary source'),/incompatible/);
+ const source='window.ANIMA_PROJECT_COMPOSITION_ONLY=true;';
+ assert.equal(restoreAnimaProjectEntry(source),source);
 });

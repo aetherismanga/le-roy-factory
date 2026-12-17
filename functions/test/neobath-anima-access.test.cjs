@@ -246,7 +246,7 @@ async function loaderHarness({rejectProjects=false}={}) {
     'anima-private-shell':{hidden:false},'anima-private-host':{children:[],replaceChildren(...children){this.children=children;}},
     'anima-access-status':{textContent:''},'anima-access-retry':{addEventListener:()=>{}}
   };
-  const context={URL,Blob,AbortSignal,TextEncoder,createAnimaSession,isAnimaAgent,animaFrameDocument,animaRoute,
+  const context={URL,Blob,AbortSignal,TextEncoder,restoreAnimaProjectEntry:(module)=>module,createAnimaSession,isAnimaAgent,animaFrameDocument,animaRoute,
     document:{title:'',getElementById:id=>elements[id],createElement:()=>({attrs:{},setAttribute(name,value){this.attrs[name]=value;},contentWindow:{messages:[],postMessage(data,origin){this.messages.push({data,origin});}}})},
     location:{get href(){return href;},get origin(){return new URL(href).origin;}},
     history:{pushState:(_state,_title,url)=>{href=url;},replaceState:(_state,_title,url)=>{href=url;}},
@@ -265,24 +265,21 @@ async function loaderHarness({rejectProjects=false}={}) {
   return {state,requests,elements,listeners,get frame(){return elements['anima-private-host'].children[0];},get href(){return href;},get signouts(){return signouts;}};
 }
 
-test('only the active verified iframe can navigate between the two private Studio One views or request projects', async()=>{
-  const h=await loaderHarness(),first=h.frame;
+test('the verified project frame never requests a room and remains the only source allowed to request projects', async()=>{
+  const h=await loaderHarness(),frame=h.frame;
   const message=h.listeners.message[0];const origin='https://leroyfactory.fr';
-  await message({source:{},origin,data:{type:'anima-navigate',view:'atelier'}});
-  assert.equal(h.requests.length,1);
-  await message({source:first.contentWindow,origin:'https://attacker.invalid',data:{type:'anima-navigate',view:'atelier'}});
-  assert.equal(h.requests.length,1);
-  await message({source:first.contentWindow,origin,data:{type:'anima-navigate',view:'atelier',search:'?view=configure&step=2',hash:'#project=example'}});
-  const second=h.frame;assert.notEqual(second,first);assert.equal(h.requests[1].view,'atelier');
-  assert.equal(new URL(h.href).searchParams.get('studioView'),'atelier');assert.equal(new URL(h.href).hash,'#project=example');
-  await message({source:first.contentWindow,origin,data:{type:'anima-api',requestId:'stale',action:'projects-list',payload:{profile:'studio-one'}}});
-  assert.equal(h.requests.length,2);
-  await message({source:second.contentWindow,origin,data:{type:'anima-api',requestId:'valid',action:'projects-list',payload:{profile:'studio-one'}}});
-  assert.equal(h.requests[2].profile,'studio-one');assert.equal(second.contentWindow.messages.at(-1).data.requestId,'valid');
-  await message({source:second.contentWindow,origin,data:{type:'anima-history',url:'https://evil.invalid/other?view=quote',replace:true}});
-  assert.equal(h.requests.length,3);assert.equal(h.frame,second);assert.equal(new URL(h.href).origin,origin);assert.equal(new URL(h.href).searchParams.get('view'),'quote');
-  await message({source:first.contentWindow,origin,data:{type:'anima-logout'}});assert.equal(h.signouts,0);
-  await message({source:second.contentWindow,origin,data:{type:'anima-logout'}});assert.equal(h.signouts,1);assert.equal(h.frame,undefined);
+  const event={type:'anima-api',requestId:'valid',action:'projects-list',payload:{profile:'studio-one'}};
+  await message({source:{},origin,data:event});
+  await message({source:frame.contentWindow,origin:'https://attacker.invalid',data:event});
+  await message({source:frame.contentWindow,origin,data:{type:'anima-navigate',view:'atelier'}});
+  assert.equal(h.requests.length,1);assert.equal(h.frame,frame);
+  assert.equal(h.requests[0].view,'home');
+  await message({source:frame.contentWindow,origin,data:event});
+  assert.equal(h.requests[1].profile,'studio-one');assert.equal(frame.contentWindow.messages.at(-1).data.requestId,'valid');
+  await message({source:frame.contentWindow,origin,data:{type:'anima-history',url:'https://evil.invalid/other?view=quote&studioView=atelier',replace:true}});
+  assert.equal(h.requests.length,2);assert.equal(h.frame,frame);assert.equal(new URL(h.href).origin,origin);assert.equal(new URL(h.href).searchParams.get('view'),'quote');assert.equal(new URL(h.href).searchParams.get('studioView'),'home');
+  await message({source:{},origin,data:{type:'anima-logout'}});assert.equal(h.signouts,0);
+  await message({source:frame.contentWindow,origin,data:{type:'anima-logout'}});assert.equal(h.signouts,1);assert.equal(h.frame,undefined);
 });
 
 test('a revoked project request tears down the private renderer immediately',async()=>{

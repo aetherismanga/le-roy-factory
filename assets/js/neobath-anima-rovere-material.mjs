@@ -1,16 +1,10 @@
-/**
- * Isolated native Studio One pilot media adapter. The live protected build
- * names a legacy RANDAL Serenade artwork for this ANIMA SKU. Swap only those
- * exact image requests for the genuine NEOBATH Rovere Alba source. Keep the
- * studio's native material, grain rotation, lighting and texture cache.
- * Nothing is changed on the host page or in any saved project's regular view.
- */
-export function installPilotRovereMedia(origin) {
+// Substitute only the legacy Alba image paths with the actual Neobath material.
+export function installAnimaRovereMedia(origin) {
   const descriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
   const nativeFetch = window.fetch.bind(window);
   const root = new URL(origin);
-  const texture = new URL('/assets/img/neobath-anima-2026/finishes-hd/material-rovere-alba-vertical-panel.webp?v=anima-pilot-alba1',root).href;
-  const swatch = new URL('/assets/img/neobath-anima-2026/finishes-hd/facade-rovere-alba.webp?v=anima-pilot-alba1',root).href;
+  const texture = new URL('/assets/img/neobath-anima-2026/finishes-hd/material-rovere-alba-vertical-panel.webp?v=anima-alba1',root).href;
+  const swatch = new URL('/assets/img/neobath-anima-2026/finishes-hd/facade-rovere-alba.webp?v=anima-alba1',root).href;
   function mapped(value) {
     if (typeof value !== 'string' && !(value instanceof URL)) return null;
     try {

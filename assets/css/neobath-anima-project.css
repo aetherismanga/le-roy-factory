@@ -1,0 +1,30 @@
+/* Private ANIMA: same Studio One project screens, in a neutral gallery palette. */
+:root{--ink:#322923;--gold:#886742;--paper:#fffdf9;--line:#ded5c9}
+body #direct-atelier,body #open-3d,body .quote-photoreal{display:none!important}
+body[data-view="home"] .landing{
+  display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,5vw,70px);
+  align-content:center;justify-content:center;overflow:auto;background:#faf7f2;color:#29241f
+}
+body[data-view="home"] .landing::before{display:none}
+body[data-view="home"] .landing>img{
+  position:static;inset:auto;order:2;width:100%;height:auto;max-height:65dvh;object-fit:contain;object-position:center;
+  aspect-ratio:1;border:1px solid #e8e0d5;border-radius:20px;background:#fff
+}
+body[data-view="home"] .landing-content{order:1}
+body[data-view="home"] .landing h1>span{white-space:normal}
+body[data-view="home"] .landing :is(.eyebrow,.landing-description,.landing-signature){color:#695847}
+body[data-view="home"] .home-actions button{background:#fffaf2;color:#342a23;border:1px solid #cdbfae}
+body[data-view="home"] .home-actions #new-project, body[data-view="wizard"] #next{
+  background:#473427;color:#fffaf4;border-color:#473427
+}
+body[data-view="home"] .app-header{color:#322923;border-color:#ded5c9}
+body[data-view="wizard"] :is(.wizard-head,.wizard-footer){color:#3a2d24}
+body[data-view="wizard"] .model-card[aria-pressed="true"]{border-color:#9f7953}
+body[data-view="wizard"] .model-card .selected-mark,body[data-view="wizard"] #progress-dots .active{background:#785638;color:#fff}
+@media(max-width:700px){
+  body[data-view="home"] .landing{grid-template-columns:minmax(0,1fr);align-content:start;padding:16px 16px 24px;gap:14px}
+  body[data-view="home"] .landing>img{order:0;height:clamp(130px,29dvh,310px);max-width:440px;margin:auto}
+  body[data-view="home"] .landing-content{margin:0 auto}
+}
+#anima-starting{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+background:#faf7f2;color:#29241f;padding:24px;text-align:center}

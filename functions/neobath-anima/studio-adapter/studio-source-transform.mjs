@@ -41,7 +41,10 @@ export function transformCommonStudioSource(input,relativePath){
   source=source.replace("';background-image:url(assets/'+f.texture+');background-size:cover'","';background-image:url('+__animaAsset(f.texture)+');background-size:cover'");source=assetPrelude+source;
  }
  if(relativePath==='commerce/live-preview.js'){
-  source=source.replace("'assets/'+(definition.textureVariants?.[profile]||definition.texture)","__animaAsset(definition.textureVariants?.[profile]||definition.texture)")
+  source=source.replace("scene.background=new T.Color('#eae6dc')","scene.background=new T.Color('#ffffff')")
+   .replace('floor.receiveShadow=true;scene.add(floor);','floor.receiveShadow=true;floor.visible=false;scene.add(floor);')
+   .replace('wall.receiveShadow=true;scene.add(wall);','wall.receiveShadow=true;wall.visible=false;scene.add(wall);')
+   .replace("'assets/'+(definition.textureVariants?.[profile]||definition.texture)","__animaAsset(definition.textureVariants?.[profile]||definition.texture)")
    .replace(')).then(t=>{',')).then(async t=>{')
    .replace('const front=t.clone();','const front=definition.frontTexture?await new T.TextureLoader().loadAsync(__animaAsset(definition.frontTexture)):t.clone();front.colorSpace=T.SRGBColorSpace;front.wrapS=front.wrapT=T.RepeatWrapping;')
    .replaceAll("[item.asset.frontWood,item.type==='cabinet']","[item.asset.frontWood,['cabinet','column'].includes(item.type)]");source=assetPrelude+source;

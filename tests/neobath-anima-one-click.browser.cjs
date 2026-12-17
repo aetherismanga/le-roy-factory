@@ -8,7 +8,7 @@ const origin = 'https://neobath-fixture.invalid';
 const root = resolve(__dirname, '..');
 const mime = { '.js':'text/javascript', '.mjs':'text/javascript', '.html':'text/html', '.css':'text/css', '.json':'application/json' };
 const agent = {uid:'synthetic-agent',email:'jerome@leroyfactory.fr'};
-const release = resolve(root, 'functions/neobath-anima/studio-dist');
+const release = resolve(process.env.ANIMA_STUDIO_DIST || resolve(root, 'functions/neobath-anima/studio-dist'));
 const studioModule = view => gunzipSync(readFileSync(resolve(release, view === 'atelier' ? 'app.js.gz' : 'accueil.js.gz'))).toString('utf8');
 const readAsset = path => readFileSync(resolve(release,path),'utf8');
 
@@ -41,6 +41,9 @@ async function prepare(page,{mode='agent'}={}){
    const data={success:true,engine:'studio-one',view,html:readAsset(page+'.html'),css:readAsset(page+'.css'),module:studioModule(view),catalogue:JSON.parse(readAsset('catalogue.json')),visuals:JSON.parse(readAsset('visuals.json')),identity:agent};
    return r.fulfill({json:data,headers:cors});
   }
+  if(u.hostname==='leroyfactory.fr'&&pathname.startsWith('/assets/')){
+   try{return await r.fulfill({body:await readFile(resolve(root,'.'+pathname)),headers:cors});}catch{return r.fulfill({status:404,headers:cors});}
+  }
   return r.abort();
  });
  return calls;
@@ -52,47 +55,71 @@ async function prepare(page,{mode='agent'}={}){
    const context=await browser.newContext({...options,serviceWorkers:'block'}),page=await context.newPage();
    page.setDefaultTimeout(9000);
    const calls=await prepare(page);
-   await page.addInitScript(()=>{ if(window===window.top){ localStorage.setItem('test-legacy-neobath-draft','keep'); sessionStorage.setItem('test-legacy-neobath-session','keep'); }});
+   page.on('pageerror', e=>console.error(e));
    await page.goto(origin+'/configurateurs.html',{waitUntil:'domcontentloaded'});
    await page.getByRole('link',{name:'Ouvrir le studio ANIMA'}).click();
-   const frame=page.locator('#anima-private-host iframe');
-   await frame.waitFor();
-   assert.equal(await page.locator('#anima-private-shell').isVisible(),false);
-   assert.deepEqual(calls.map(x=>[x.action,x.view]),[['authorize',undefined],['application','atelier']]);
-   const studio = await frame.evaluate(async node => {
-     const child=node.contentWindow;
-     const doc=child.document;
-     if(!doc.querySelector('script[type=module]'))await new Promise(r=>node.addEventListener('load',r,{once:true}));
-     const script=child.document.querySelector('script[type=module]');
-     const bundle=await (await child.fetch(script.dataset.nativeSrc || script.src)).text();
-     const legacyUntouched=child.localStorage.getItem('test-legacy-neobath-draft')===null && child.sessionStorage.getItem('test-legacy-neobath-session')===null;
-     child.localStorage.setItem('test-legacy-neobath-draft','pilot');
-     child.sessionStorage.clear();
-     let denied='';
-     try{await child.animaAPI('projects-save',{});}catch(error){denied=error.message;}
-     return {view:child.__ANIMA_VIEW__, route:child.__ANIMA_ROUTE_URL__, native:bundle.length, secret:child.document.documentElement.outerHTML.includes('fixture-id-token'), denied, legacyUntouched, isolated:child.__ANIMA_PILOT_STORAGE_READY__};
-   });
-   assert.equal(studio.view,'atelier');
-   assert.equal(new URL(studio.route).searchParams.get('pilot'),'1');
-   assert.equal(studio.native,studioModule('atelier').length);
-   assert.equal(studio.secret,false);
-   assert.equal(studio.isolated,true);
-   assert.equal(studio.legacyUntouched,true);
-   assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('test-legacy-neobath-draft'),sessionStorage.getItem('test-legacy-neobath-session')]),['keep','keep']);
-   assert.match(studio.denied,/pilote/);
-   assert.equal(calls.length,2,'Pilot mutations never reach the API');
-   await page.goto(origin+'/neobath-anima-configurateur.html',{waitUntil:'domcontentloaded'});
-   await frame.waitFor();
-   assert.equal(calls.at(-1).view,'atelier');
-   assert.equal(await frame.getAttribute('data-pilot'),'1');
-   if(name==='PC'){
-    await page.goto(origin+'/neobath-anima-configurateur.html?studioView=home',{waitUntil:'domcontentloaded'});
-    await frame.waitFor();
-    assert.equal(calls.at(-1).view,'home');
-    assert.equal(await frame.getAttribute('data-pilot'),null,'Existing projects remain separate from the pilot.');
-   }
+   const studio=page.frameLocator('#anima-private-host iframe');
+   const button=(name)=>studio.getByRole('button',{name,exact:true});
+   const next=studio.locator('#next');
+   const step=async text=>{
+     await studio.locator('body[data-view="wizard"]').waitFor();
+     assert.equal(await studio.locator('#step-title').textContent(),text);
+   };
+   await button('Nouveau projet').waitFor();
+   assert.equal(await studio.locator('#landing-image').getAttribute('alt'),'ANIMA Pura 80 en Rovere Alba, pack expo');
+   assert.equal(await studio.locator('#wizard-panel').isVisible(),false);
+   assert.equal(await studio.locator('#direct-atelier').isVisible(),false);
+   await page.waitForFunction(()=>typeof document.querySelector('#anima-private-host iframe')?.contentDocument?.querySelector('#new-project')?.onclick==='function');
+   await button('Nouveau projet').click();
+
+
+   await step('Le modèle');
+   const pura=await studio.locator('[data-model]').count();
+   assert.ok(pura>=8);
+   await studio.locator('[data-anima-facade="RIBELLE"]').click();
+   const ribelle=await studio.locator('[data-model]').count();
+   assert.ok(ribelle>=8);
+   await studio.locator('[data-model]').first().click();
+   await next.click();
+   await step('Dimensions & finition');
+   await studio.locator('[data-width="80"]').click();
+   await studio.locator('[data-swatch="finish"][data-value="rovere-alba"]').click();
+   await next.click();
+   await step('Le plan & la vasque');
+   const basins=await studio.locator('[data-choice]').count();
+   
+   assert.ok(basins>=5);
+   await studio.locator('[data-choice=tk80-integrated-top]').click();
+   await next.click();
+   await step('La colonne');
+   assert.ok(await studio.locator('[data-choice]').count()>=3);
+   await next.click();
+   await step('Le miroir');
+   const mirrors=await studio.locator('[data-choice]').count();
+   assert.ok(mirrors>=8);
+   await studio.locator('[data-choice]:not([data-choice="none"])').first().click();
+   await next.click();
+   await studio.locator('body[data-view="quote"]').waitFor();
+   assert.equal(await studio.locator('#quote-heading').textContent(),'Votre composition.');
+   assert.equal(await studio.locator('#open-3d').isVisible(),false);
+   assert.equal(await studio.locator('#quote-photoreal').isVisible(),false);
+   assert.ok((await studio.locator('#quote-lines').textContent()).includes('80'));
+   assert.equal(await studio.locator('#edit-choices').getAttribute('hidden'),null);
+   await studio.locator('#edit-choices').dispatchEvent('click');
+   await step('Le miroir');
+   await studio.locator('#return-home').dispatchEvent('click');
+   await button('Reprendre mon projet en cours').click();
+   await step('Le miroir');
+   assert.ok(calls.filter(x=>x.action==='application').every(x=>x.view==='home'));
+   assert.equal(calls.filter(x=>x.action==='application').length,1);
+   assert.equal(calls.some(x=>/projects-(?:save|order|email|delete)/.test(x.action)),false);
+   await page.goto(origin+'/neobath-anima-configurateur.html?studioView=atelier&pilot=1',{waitUntil:'domcontentloaded'});
+   await button('Nouveau projet').waitFor();
+   assert.ok(!page.url().includes('pilot=1'));
+   assert.equal(calls.filter(x=>x.action==='application').at(-1).view,'home');
+   console.log(name, 'Pura:',pura,'Ribelle:',ribelle,'plans/vasques:',basins,'miroirs:',mirrors);
    await context.close();
-   console.log(name+': one click, actual protected atelier assets and isolated pilot.');
+   
  }
  for(const mode of ['denied','public']){
    const context=await browser.newContext({serviceWorkers:'block'}),page=await context.newPage();

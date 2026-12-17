@@ -1,5 +1,6 @@
-import {createAnimaSession, isAnimaAgent} from './neobath-anima-session.mjs?v=20261218-studio-pilot1';
-import {animaFrameDocument, animaRoute} from './neobath-anima-document.mjs?v=20261218-studio-pilot1';
+import {restoreAnimaProjectEntry} from './neobath-anima-project-entry.mjs?v=20261218-project1';
+import {createAnimaSession, isAnimaAgent} from './neobath-anima-session.mjs?v=20261218-project1';
+import {animaFrameDocument, animaRoute} from './neobath-anima-document.mjs?v=20261218-project1';
 
 const API = 'https://us-central1-le-roy-factory.cloudfunctions.net/neobathAnimaApplication';
 const shell = document.getElementById('anima-private-shell');
@@ -27,41 +28,23 @@ let signOutAgent = null;
 const isAnimaUser=user=>isAnimaAgent(user)||!!user?.clientSessionToken;
 function clientUser(){try{const token=sessionStorage.getItem('lrfProSessionToken')||localStorage.getItem('lrfProRememberToken');return token?{uid:'lrf-client-'+token,clientSessionToken:token,getIdToken:async()=>''}:null;}catch{return null;}}
 const PROJECT_ACTIONS = new Set(['unreal-session','quote','projects-list', 'projects-save', 'projects-delete', 'projects-email', 'projects-order']);
-function selectedRoute() {
-  const params = new URL(location.href).searchParams;
-  const entry = params.get('studioView');
-  const view = entry === 'home' ? 'home' : 'atelier';
-  return {view, pilot: view === 'atelier' && (params.get('pilot') === '1' || entry !== 'atelier')};
+// Old direct pilot links open the project welcome screen, never a room.
+const initialURL = new URL(location.href);
+if (initialURL.searchParams.has('pilot') || initialURL.searchParams.get('studioView') === 'atelier') {
+  for (const key of ['pilot','studioView','view','step','guided','photoreal']) initialURL.searchParams.delete(key);
+  initialURL.hash = '';
+  history.replaceState(history.state, '', initialURL);
 }
-const selectedView = () => selectedRoute().view;
+const selectedView = () => 'home';
 function setLoginReturn() {
-  const {view, pilot} = selectedRoute();
-  const target = 'neobath-anima-configurateur.html?studioView=' + view + (pilot ? '&pilot=1' : '');
+  const target = 'neobath-anima-configurateur.html';
   for (const link of document.querySelectorAll?.('[data-anima-login]') || []) {
     const path = link.dataset.animaLogin === 'agent' ? 'agent.html' : 'tarifs-pro.html';
     link.setAttribute('href', path + '?return=' + encodeURIComponent(target));
   }
 }
 setLoginReturn();
-const sessionView = () => selectedRoute().pilot ? 'pilot' : selectedView();
-function frameRoute(view, pilot) {
-  const url = new URL(animaRoute(location.href, {view}));
-  if (pilot) url.searchParams.set('pilot', '1');
-  return url.href;
-}
-async function navigateView({view, search = '', hash = ''}) {
-  if (routing || !currentUser || !['atelier','home'].includes(view)) return;
-  const url = new URL(animaRoute(location.href, {view, search, hash}));
-  if (currentFrame?.dataset?.pilot === '1') {
-    // The pilot is an isolated workspace. Legacy projects open through the
-    // separate authorized legacy home link, not from an unverified bridge URL.
-    if (view !== 'atelier') return;
-    url.searchParams.set('pilot', '1');
-  }
-  if (url.href === location.href) return;
-  history.pushState({anima: true}, '', url.href);
-  await refresh(currentUser, {force: true, retain: true, view: sessionView()});
-}
+const sessionView = selectedView;
 
 function unmount() {
   // Destroying the frame releases the full Studio One renderer and all private
@@ -79,8 +62,7 @@ const refresh = createAnimaSession({
   status(message) {status.textContent = message;},
   busy: showBusy,
   async request(user, {view: entry, signal}) {
-    const pilot = entry === 'pilot';
-    const view = pilot ? 'atelier' : entry;
+    const view = entry;
     const requestBody = {action: 'application', view};
     const token = await user.getIdToken();
     const response = await fetch(API, {method: 'POST', cache: 'no-store', headers: {
@@ -90,18 +72,17 @@ const refresh = createAnimaSession({
     try {data = await response.json();} catch (_) {throw Error('Atelier momentanément indisponible. Réessayez dans un instant.');}
     if (!response.ok || !data.success) throw Error(data.error || 'Accès refusé. Reconnectez-vous à votre espace agent.');
     if (data.engine !== 'studio-one' || data.view !== view || typeof data.html !== 'string' || typeof data.css !== 'string' || typeof data.module !== 'string' || !data.catalogue || !data.visuals) throw Error('La nouvelle version de l’atelier est en cours de publication. Réessayez dans un instant.');
-    return {...data, pilot};
+    return {...data, module: restoreAnimaProjectEntry(data.module)};
   },
   mount(data) {
     if (moduleURL) URL.revokeObjectURL(moduleURL);
     moduleURL = '';
     moduleURL = URL.createObjectURL(new Blob([data.module], {type: 'text/javascript'}));
     const frame = document.createElement('iframe');
-    frame.title = data.view === 'atelier' ? 'Neobath Anima — atelier 3D' : 'Neobath Anima — configuration Studio One';
+    frame.title = 'Neobath ANIMA — créer un projet';
     frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-top-navigation-by-user-activation');
     frame.setAttribute('allow', 'fullscreen');
-    if (data.pilot) frame.dataset.pilot = '1';
-    frame.srcdoc = animaFrameDocument(data, moduleURL, location.origin, frameRoute(data.view, data.pilot));
+    frame.srcdoc = animaFrameDocument(data, moduleURL, location.origin, location.href);
     host.replaceChildren(frame);
     currentFrame = frame;
     shell.hidden = true;
@@ -120,14 +101,10 @@ addEventListener('message', async event => {
   if (data?.type === 'anima-history') {
     try {
       const url = new URL(animaRoute(location.href, {view: selectedView(), search: data.url}));
-      if (frame.dataset?.pilot === '1') url.searchParams.set('pilot', '1');
+      url.searchParams.delete('pilot');
       if (url.href !== location.href) history[data.replace === true ? 'replaceState' : 'pushState']({anima: true}, '', url.href);
       frame.contentWindow.postMessage({type: 'anima-route', url: url.href}, location.origin);
     } catch (_) { /* The current private view remains mounted. */ }
-    return;
-  }
-  if (data?.type === 'anima-navigate') {
-    try {await navigateView(data);} catch (error) {status.textContent = error.message;}
     return;
   }
   if (data?.type === 'anima-logout') {
@@ -139,10 +116,6 @@ addEventListener('message', async event => {
   if (data?.type !== 'anima-api') return;
   const {requestId, action, payload} = data;
   if (typeof requestId !== 'string' || requestId.length > 100 || !PROJECT_ACTIONS.has(action)) return;
-  if (frame.dataset?.pilot === '1' && action !== 'unreal-session') {
-    frame.contentWindow.postMessage({type: 'anima-api-result', requestId, ok: false, status: 403, error: 'Le pilote ne communique pas avec vos projets, tarifs ou commandes.'}, location.origin);
-    return;
-  }
   let result;
   try {
     const body = {...(payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {}), action,...(user.clientSessionToken?{sessionToken:user.clientSessionToken}:{})};
