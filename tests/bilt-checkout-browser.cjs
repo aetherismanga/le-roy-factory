@@ -71,6 +71,18 @@ const server=http.createServer(async(req,res)=>{
       await page.locator('#note').waitFor({state:'visible',timeout:8000});
       await page.locator('#note').evaluate(e=>{e.value='Créneau test 9 h. Ne pas sonner.';e.dispatchEvent(new Event('input',{bubbles:true}));});
       assert.equal(submitted.length,0);
+      await page.locator('#bp-cc').evaluate(e=>{e.value='copies@example.test';});
+      await page.locator('#note').evaluate(e=>{e.value='界'.repeat(800);});
+      await page.locator('#bp-mail-draft').click();
+      const draft=await page.getByRole('textbox',{name:'Brouillon à copier'}).inputValue();
+      assert.match(draft,/À : bilt@example.test/);
+      assert.match(draft,/Cc : jerome@leroyfactory.fr, copies@example.test/);
+      assert.match(draft,/35 rue du Chantier test/);
+      assert.equal(submitted.length,0);
+      assert.equal(await page.getByText(sentId,{exact:true}).count(),0);
+      await page.locator('#bp-cc').evaluate(e=>{e.value='';});
+      await page.locator('#note').evaluate(e=>{e.value='Créneau test 9 h. Ne pas sonner.';});
+      await page.locator('#bp-agency-option summary').click();
       await page.locator('#submit-order').click();
       await page.getByText(sentId,{exact:true}).waitFor({timeout:8000});
       assert.equal(submitted.length,1);

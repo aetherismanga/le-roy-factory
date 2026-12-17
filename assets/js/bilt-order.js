@@ -317,7 +317,7 @@
     return value ? [value.street,value.complement,[value.postalCode,value.city].filter(Boolean).join(' '),value.country].filter(Boolean).join(', ') : '';
   }
   function toggleAddress() {
-    const supported=context?.checkoutVersion===1;
+    const supported=[1,2].includes(context?.checkoutVersion);
     $('bp-override-address').disabled=!supported;
     const active=supported && $('bp-override-address').checked;
     $('bp-address').disabled=!active; $('bp-address').hidden=!active;
@@ -327,6 +327,61 @@
     for(const input of $('bp-address').querySelectorAll('[data-address]')) input.value=context?.customer?.deliveryAddress?.[input.dataset.address]||'';
     toggleAddress();
   }
+
+  function mailAddress(value){
+    const s=String(value||'').trim();
+    return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(s)?s:'';
+  }
+  function verifiedMail(){
+    const m=context?.supplierMailV2||context?.shippingEmail||{};
+    const seen=new Set(), cc=[];
+    for(const entry of (Array.isArray(m.cc)?m.cc:[])){
+      const email=mailAddress(entry);
+      if(email&&!seen.has(email.toLowerCase())){seen.add(email.toLowerCase());cc.push(email);}
+    }
+    if(!seen.has('jerome@leroyfactory.fr'))cc.unshift('jerome@leroyfactory.fr');
+    return {to:mailAddress(m.to),from:m.from||'',cc};
+  }
+  function extraCc(){
+    const raw=$('bp-cc').disabled?'':$('bp-cc').value.trim();
+    const email=mailAddress(raw);
+    if(raw&&!email){$('bp-checkout-feedback').textContent='Saisissez une adresse e-mail de copie valide.';return null;}
+    return email;
+  }
+  function updateMailDetails(){
+    const mail=verifiedMail(), extra=mailAddress($('bp-cc').disabled?'':$('bp-cc').value);
+    const cc=[...new Map([...mail.cc,...(extra?[extra]:[])].map(e=>[e.toLowerCase(),e])).values()].filter(e=>e.toLowerCase()!==mail.to.toLowerCase());
+    $('bp-shipping-email').innerHTML=[['Destinataire BILT',mail.to],['Boîte du client à sélectionner',$('email').value],['En copie',cc.join(', ')]].filter(x=>x[1]).map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
+  }
+  function openMailDraft(){
+    if(submitting || !context || context.adminPreview || context.mailBlocked || !$('bp-checkout').open || !cart.size || !$('order-form').reportValidity())return;
+    const mail=verifiedMail(), extra=extraCc(), selected=mailAddress($('email').value);
+    if(!mail.to || !selected || extra===null) return;
+    const override=$('bp-override-address').checked && [1,2].includes(context.checkoutVersion)
+      ? Object.fromEntries([...$('bp-address').querySelectorAll('[data-address]')].map(i=>[i.dataset.address,i.value.trim()])) : null;
+    if(override && ['street','postalCode','city','country'].some(k=>!override[k])) { $('bp-checkout-feedback').textContent='Complétez l’adresse de livraison.';return; }
+    const items=[...cart.values()].map(({ref,quantity})=>{const product=catalog.products.find(x=>x.ref===ref);return {ref,quantity,product,total:lineTotal(priceFor(product),quantity)}});
+    if(items.some(x=>x.total===null || !x.product))return;
+    const cc=[...new Map(['jerome@leroyfactory.fr',...(extra?[extra]:[])].map(e=>[e.toLowerCase(),e])).values()].filter(e=>e.toLowerCase()!==mail.to.toLowerCase());
+    const customer=context.customer;
+    const lines=['Bonjour,','','Voici ma demande de commande BILT.','Client : '+customer.societe+' ('+customer.codeClient+')','',
+      ...items.map(x=>x.quantity+' × '+x.product.name+' ('+x.ref+') : '+money(x.total)+' HT'),
+      '', 'Total net HT indicatif : '+money(items.reduce((sum,x)=>sum+x.total,0)),
+      'Livraison : '+(override?addressText(override):customer.deliveryAddressLabel||addressText(customer.deliveryAddress)||customer.adresse||'à préciser'),
+      ...($('note').value.trim()?['Commentaire : '+$('note').value.trim()]:[]),'','Merci de confirmer les conditions et la réception.'];
+    const subject='Demande de commande BILT · '+customer.codeClient;
+    const url='mailto:'+encodeURIComponent(mail.to)+'?cc='+encodeURIComponent(cc.join(','))+'&subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\r\n'));
+    if(url.length>6000){
+      const draft=['À : '+mail.to,'Cc : '+cc.join(', '),'Objet : '+subject,'',...lines].join('\n');
+      const area=document.createElement('textarea');area.value=draft;area.readOnly=true;area.setAttribute('aria-label','Brouillon à copier');area.rows=10;
+      $('bp-draft-copy').replaceChildren(area);area.focus();area.select();
+      $('bp-checkout-feedback').textContent='Le brouillon est trop long pour ouvrir votre messagerie automatiquement. Copiez le texte ci-dessous et choisissez votre compte client dans le champ De.';
+      return;
+    }
+    $('bp-checkout-feedback').textContent='Vérifiez que le champ De utilise '+selected+'. Aucun e-mail n’a été envoyé depuis le site.';
+    location.href=url;
+  }
+
   function openReview(e) {
     e?.preventDefault();
     if(!context || !cart.size || submitting)return;
@@ -339,11 +394,16 @@
     const items=[...cart.values()].map(({ref,quantity})=>{const product=catalog.products.find(x=>x.ref===ref);return {ref,quantity,product,total:lineTotal(priceFor(product),quantity)}});
     $('bp-review-items').innerHTML=items.map(x=>'<li>'+esc(x.quantity)+' × '+esc(x.product.name)+' ('+esc(x.ref)+') · '+money(x.total)+' HT</li>').join('');
     $('bp-review-total').textContent='Total NET HT : '+money(items.reduce((sum,x)=>sum+x.total,0));
-    const mail=context.shippingEmail||{};
-    $('bp-shipping-email').innerHTML=[['Destinataire BILT',mail.to],['Expéditeur agence',mail.from],['Répondre à',mail.replyTo]].filter(x=>x[1]).map(([label,value])=>'<dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd>').join('');
+    $('bp-draft-copy').replaceChildren();
+    $('bp-cc-wrap').hidden=!verifiedMail().to;
+    $('bp-cc').disabled=!verifiedMail().to;
+    if($('bp-agency-option'))$('bp-agency-option').open=false;
+    updateMailDetails();
+    const canDraft=!!verifiedMail().to && !!$('email').value;
+    $('bp-mail-draft').hidden=!canDraft; $('bp-mail-draft-help').hidden=!canDraft;
     $('bp-default-address').textContent='Adresse du compte : '+(context.customer.deliveryAddressLabel||addressText(context.customer.deliveryAddress)||context.customer.adresse||'non renseignée');
     toggleAddress();
-    $('bp-checkout-feedback').textContent=(context.firstOrder?'Première commande : validation LRF avant envoi.':'Vérifiez les coordonnées avant de confirmer l’envoi à BILT.')+(context.checkoutVersion===1?'':' La modification de l’adresse sera disponible après la mise à jour du service.');
+    $('bp-checkout-feedback').textContent='Vérifiez les coordonnées, puis ouvrez le mail dans la boîte du client.'+([1,2].includes(context.checkoutVersion)?'':' La modification de l’adresse sera disponible après la mise à jour du service.');
     if(!$('bp-checkout').open)$('bp-checkout').showModal();
   }
 
@@ -351,13 +411,15 @@
     e?.preventDefault();
     if (submitting || adminBusy || !cart.size || context.adminPreview || context.mailBlocked || context.pendingFirstOrder || [...cart.values()].some(line=>priceFor(catalog.products.find(p=>p.ref===line.ref)).final===null)) return;
     if (!$('bp-checkout').open || !$('order-form').reportValidity()) return;
-    const deliveryAddress=context.checkoutVersion===1 && $('bp-override-address').checked?Object.fromEntries([...$('bp-address').querySelectorAll('[data-address]')].map(i=>[i.dataset.address,i.value.trim()])):null;
+    const deliveryAddress=[1,2].includes(context.checkoutVersion) && $('bp-override-address').checked?Object.fromEntries([...$('bp-address').querySelectorAll('[data-address]')].map(i=>[i.dataset.address,i.value.trim()])):null;
     if(deliveryAddress && ['street','postalCode','city','country'].some(k=>!deliveryAddress[k])) { $('bp-checkout-feedback').textContent='Complétez l’adresse de livraison.'; return; }
-    const payload={deliveryAddress,action:'submit',items:[...cart.values()],contactId:$('contact').value,email:$('email').value,telephone:$('phone').value,note:$('note').value};
+    const additionalCc=extraCc(); if(additionalCc===null)return;
+    if(additionalCc && context.supportsAdditionalCc!==true){$('bp-checkout-feedback').textContent='Pour ajouter cette copie, ouvrez le mail dans votre messagerie.';return;}
+    const payload={...(additionalCc?{additionalCc}:{}),deliveryAddress,action:'submit',items:[...cart.values()],contactId:$('contact').value,email:$('email').value,telephone:$('phone').value,note:$('note').value};
     const expectedTotalCents=payload.items.reduce((sum,line)=>sum+Math.round(lineTotal(priceFor(catalog.products.find(p=>p.ref===line.ref)),line.quantity)*100),0);
-    if(context.checkoutVersion===1)Object.assign(payload,{checkoutVersion:1,expectedClientId:context.customer.clientId,expectedTotalCents,expectedFirstOrder:context.firstOrder===true});
+    if([1,2].includes(context.checkoutVersion))Object.assign(payload,{checkoutVersion:context.supportsAdditionalCc===true?2:1,...(context.supportsAdditionalCc===true?{mailMode:'agency-smtp'}:{}),expectedClientId:context.customer.clientId,expectedTotalCents,expectedFirstOrder:context.firstOrder===true});
+    if(!window.confirm('Ce mail partira de '+(verifiedMail().from||'la boîte de l’agence')+', pas de la boîte du client. Confirmer pour '+context.customer.societe+' ('+context.customer.codeClient+') : '+money(expectedTotalCents/100)+' HT ? '+(context.firstOrder?'Première commande : validation LRF avant envoi.':'La commande sera envoyée à BILT depuis la messagerie de l’agence.')))return;
     if (context.adminOrder) {
-      if(!window.confirm('Confirmer la commande pour '+context.customer.societe+' ('+context.customer.codeClient+') : '+money(expectedTotalCents/100)+' HT ? '+(context.firstOrder?'Première commande : validation LRF avant envoi.':'La commande sera envoyée à BILT.')))return;
       Object.assign(payload,{action:'admin-submit',codeClient:context.customer.codeClient,expectedClientId:context.customer.clientId,expectedTotalCents,expectedFirstOrder:context.firstOrder===true,confirmOrder:true});
     }
     const key=JSON.stringify(payload);
@@ -368,7 +430,7 @@
     try {
       const result = await api(payload);
       if (result.orderSummary?.id) { context.history=[result.orderSummary,...(context.history||[]).filter(x=>x.id!==result.orderSummary.id)]; renderHistory(); }
-      cart.clear(); retryOrder=null; $('bp-checkout').close(); $('note').value=''; resetAddress(); renderCart(); renderCatalog(); renderTalox();
+      cart.clear(); retryOrder=null; $('bp-checkout').close(); $('note').value=''; $('bp-cc').value=''; resetAddress(); renderCart(); renderCatalog(); renderTalox();
       if (result.pendingApproval) {
         const scheduled = context.adminOrder || await ensureAutoRelease(result.orderId, true);
         if (scheduled) notice(`<strong>Commande enregistrée.</strong> Comme il s’agit de votre première commande BILT, elle est en validation LE ROY FACTORY. Sans réponse, elle partira automatiquement sous 3 jours au tarif applicable à ce compte.`, 'warn');
@@ -397,6 +459,9 @@
     $('cart-lines').addEventListener('click', e => { const b=e.target.closest('[data-remove]'); if (!b) return; cart.delete(b.dataset.remove); renderCatalog(); renderCart(); renderTalox(); });
     $('order-form').addEventListener('submit',submitOrder);
     $('submit-order').addEventListener('click',submitOrder);
+    $('bp-mail-draft').addEventListener('click',openMailDraft);
+    $('order-form').addEventListener('change',updateMailDetails);
+    $('bp-cc').addEventListener('input',updateMailDetails);
     $('review-order').addEventListener('click',openReview);
     $('bp-cart-jump').addEventListener('click',openReview);
     $('bp-close-review').addEventListener('click',()=>{if(!submitting)$('bp-checkout').close();});
@@ -407,7 +472,7 @@
   async function loadContext(request={action:'context'}, reset=false, recent=null) {
     const data = await api(request);
     if(request.action==='admin-client' && !data.adminOrder) throw new Error('Ce compte BILT ne peut pas être sélectionné.');
-    if(reset){ retryOrder=null; $('note').value=''; $('bp-cart-status').textContent=''; }
+    if(reset){ retryOrder=null; $('note').value=''; $('bp-cc').value=''; $('bp-cart-status').textContent=''; }
     const changed=context?.customer?.clientId!==data.customer?.clientId;
     if(recent?.id && !(data.history||[]).some(x=>x.id===recent.id)) data.history=[recent,...(data.history||[])];
     context=data; if(reset||changed)resetAddress(); catalog=data.catalog || {groups:[],products:[]};

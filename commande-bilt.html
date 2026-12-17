@@ -91,12 +91,16 @@
           <dialog id="bp-checkout" aria-labelledby="bp-checkout-title"><h2 id="bp-checkout-title">Vérifier la commande BILT</h2><p id="bp-review-client"></p><ul id="bp-review-items"></ul><p id="bp-review-total"></p><dl id="bp-shipping-email"></dl><p id="bp-checkout-feedback" role="status" aria-live="polite"></p>
           <form id="order-form" class="form" hidden>
             <label for="contact">Contact</label><select id="contact"></select>
-            <label for="email">E-mail client</label><select id="email"></select>
+            <label for="email">E-mail client pour les réponses</label><select id="email"></select>
             <label for="phone">Téléphone</label><select id="phone"><option value="">Aucun</option></select>
-            <label><input id="bp-override-address" type="checkbox"> Utiliser une autre adresse pour cette commande</label><p id="bp-default-address"></p>
+            <p id="bp-default-address"></p><label><input id="bp-override-address" type="checkbox"> Modifier l’adresse de livraison de cette commande</label><small>La fiche client ne sera pas modifiée.</small>
             <fieldset id="bp-address" hidden disabled><legend>Adresse de livraison</legend><label>Rue<input data-address="street" required maxlength="180"></label><label>Complément<input data-address="complement" maxlength="120"></label><label>Code postal<input data-address="postalCode" required maxlength="20"></label><label>Ville<input data-address="city" required maxlength="100"></label><label>Pays<input data-address="country" required maxlength="80"></label></fieldset>
+            <div id="bp-cc-wrap" hidden><label for="bp-cc">Autre destinataire en copie (facultatif)</label><input id="bp-cc" type="email" inputmode="email" autocomplete="off" maxlength="180"></div>
             <label for="note">Note pour BILT</label><textarea id="note" maxlength="800" placeholder="Référence chantier, précision de livraison…"></textarea>
-            <button id="submit-order" class="submit" type="button">ENVOYER LA COMMANDE BILT</button>
+            <button id="bp-mail-draft" class="submit" type="button" hidden>Ouvrir le mail dans ma messagerie</button>
+            <details id="bp-agency-option"><summary>Autre option : envoi depuis Le Roy Factory</summary><button id="submit-order" class="bt-secondary" type="button">Confirmer par l’agence</button></details>
+            <div id="bp-draft-copy"></div>
+            <small id="bp-mail-draft-help" hidden>Choisissez la boîte du client dans le champ « De » de votre messagerie, puis envoyez. Le site ne peut pas vérifier l’envoi depuis cette boîte : le mail ne sera pas marqué envoyé dans l’historique.</small>
             <p class="fine">La première commande d’un compte est soumise à validation commerciale LE ROY FACTORY. Sans réponse sous 3 jours, elle est envoyée automatiquement au tarif applicable à votre compte. Les commandes suivantes partent directement.</p>
           </form>
           <button id="bp-close-review" class="bt-secondary" type="button">Retour au panier</button></dialog>
@@ -111,6 +115,6 @@
 
   <script src="assets/js/pro-session-bridge.js?v=20260907-bilt1"></script>
   <script src="assets/js/bilt-admin-preview-bridge.js?v=20261216-bilt-adviser1"></script>
-  <script src="assets/js/bilt-order.js?v=20261217-bilt-checkout1"></script>
+  <script src="assets/js/bilt-order.js?v=20261218-bilt-mail1"></script>
 </body>
 </html>
