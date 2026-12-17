@@ -1,4 +1,4 @@
-const CACHE='lrf-pwa-v20-private-client-prices-20261217';
+const CACHE='lrf-pwa-v21-public-menu-20261217';
 const LIVE_TARIFF_PAGES = new Set([
   '/view-lots-septembre-2026.html','/view-lots-demande.html','/elios-rentree-r11-2026.html',
   '/promo-cersaie.html','/promo-fenice-participation.html','/commande-bilt.html','/tarifs-pro.html'
