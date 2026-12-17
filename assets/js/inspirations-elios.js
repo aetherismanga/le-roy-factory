@@ -102,7 +102,7 @@
       const session = pricingApi()?.getSession?.();
       return `<div class="price-access-callout allowed"><strong>✓ Accès tarif ELIOS actif</strong>${session?.societe ? `<span>${esc(session.societe)}</span>` : ''}<span>Tarifs nets du 20 octobre 2026</span></div>`;
     }
-    return `<div class="price-access-callout"><strong>🔒 Tarifs réservés aux comptes autorisés</strong><span>Connectez-vous avec votre identifiant client LRF pour afficher les tarifs ELIOS.</span><a href="tarifs-pro.html">Se connecter à l’accès PRO</a></div>`;
+    return `<div class="price-access-callout"><strong>🔒 Tarifs réservés aux comptes autorisés</strong><span>Connectez-vous avec votre identifiant client LRF pour afficher les tarifs ELIOS.</span><a href="tarifs-pro.html#elios">Se connecter à l’accès PRO</a></div>`;
   }
 
   function openProduct(p) {

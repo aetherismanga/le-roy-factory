@@ -66,12 +66,12 @@
     const add = document.getElementById('add-to-cart');
     const pro = document.getElementById('pro-login');
     const cart = document.querySelector('.up-cart-bar');
-    if (add) add.hidden = true;
-    if (pro) pro.hidden = true;
-    if (cart) cart.hidden = true;
+    if (add && !add.hidden) add.hidden = true;
+    if (pro && !pro.hidden) pro.hidden = true;
+    if (cart && !cart.hidden) cart.hidden = true;
     installDealerButton();
     const message = document.getElementById('dialog-message');
-    if (message && /connectez-vous|accès pro/i.test(message.textContent || '')) message.hidden = true;
+    if (message && !message.hidden && /connectez-vous|accès pro/i.test(message.textContent || '')) message.hidden = true;
   }
 
   function init() {

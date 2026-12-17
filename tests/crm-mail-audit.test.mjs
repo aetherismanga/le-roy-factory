@@ -13,7 +13,7 @@ const routes=[
 ];
 const attachment={filename:'catalogue.pdf',size:12,content:'UEZERg==',encoding:'base64',contentType:'application/pdf'};
 const inline={filename:'image.png',size:8,content:'SU1BR0U=',encoding:'base64',contentType:'image/png',cid:'photo@lrf',inline:true};
-function element(value=''){return {value,style:{},disabled:false,textContent:'',innerHTML:'',innerText:'',dataset:{},addEventListener:noop,querySelectorAll:()=>[]};}
+function element(value=''){return {value,style:{},disabled:false,textContent:'',innerHTML:'',innerText:'',dataset:{},addEventListener:noop,replaceChildren(...children){this.textContent=children.map(child=>child.textContent).join(' ')},querySelectorAll:()=>[]};}
 function harness(route,{user={getIdToken:async()=> 'verified-token'},response}={}){
   const elements=new Map(),calls=[],history=[],alerts=[],tokens=[];
   const getElement=id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id)};
@@ -21,7 +21,7 @@ function harness(route,{user={getIdToken:async()=> 'verified-token'},response}={
   getElement('email-body-editor').innerHTML='<p>Bonjour</p><img src="cid:photo@lrf">';getElement('email-body-editor').innerText='Bonjour';
   getElement('scheduled-mail-datetime').value='2999-11-05T09:00';getElement('account-send-email').value='alpha@example.test';getElement('account-send-subject').value='Ouverture de compte';getElement('account-send-message').value='Bonjour\nVotre formulaire.';
   const checkbox=(id,email)=>({dataset:{key:id+'|'+email},closest:()=>({querySelectorAll:()=>[null,null,null,null,null,{textContent:email}]})});
-  const document={readyState:'loading',addEventListener:noop,getElementById:getElement,querySelector:()=>null,querySelectorAll:selector=>{
+  const document={createElement:()=>element(),readyState:'loading',addEventListener:noop,getElementById:getElement,querySelector:()=>null,querySelectorAll:selector=>{
     if(selector==='#recipients-tbody .contact-checkbox:checked')return [checkbox('A','alpha@example.test'),checkbox('A','ALPHA@example.test'),checkbox('B','beta@example.test')];
     if(selector==='#file-preview-info .file-chip strong')return [{textContent:'catalogue.pdf'}];
     if(selector.includes('img[src^="cid:"]'))return [{getAttribute:()=> 'cid:photo@lrf'}];
@@ -60,12 +60,12 @@ for(const route of routes){
   });
   test(`${route.file}: absent user or token never sends a request`,async()=>{
     for(const user of [null,{getIdToken:async()=> ''},{getIdToken:async()=>{throw new Error('Expired credential')}}]){
-      const h=harness(route,{user});await h.invoke();assert.equal(h.calls.length,0);assert.equal(h.history.length,0);assert.ok(h.alerts.some(message=>/session|connect|expir|credential/i.test(message)),'display an actionable authentication error');assert.equal(h.elements.get(route.button).disabled,false);
+      const h=harness(route,{user});await h.invoke();assert.equal(h.calls.length,0);assert.equal(h.history.length,0);assert.ok([...h.alerts,h.elements.get('account-send-status')?.textContent].some(message=>/session|connect|expir|credential/i.test(message)),'display an actionable authentication error');assert.equal(h.elements.get(route.button).disabled,false);
     }
   });
   test(`${route.file}: a 401 is explicit, with no retry or success history`,async()=>{
     const h=harness(route,{response:async()=>({ok:false,status:401,json:async()=>({success:false,error:'Unauthorized'})})});await h.invoke();
-    assert.equal(h.calls.length,1);assert.equal(h.tokens.length,1);assert.equal(h.history.length,0);assert.ok(h.alerts.some(message=>/session|connect/i.test(message)),'401 should ask for reconnection');assert.equal(h.elements.get(route.button).disabled,false);
+    assert.equal(h.calls.length,1);assert.equal(h.tokens.length,1);assert.equal(h.history.length,0);assert.ok([...h.alerts,h.elements.get('account-send-status')?.textContent].some(message=>/session|connect/i.test(message)),'401 should ask for reconnection');assert.equal(h.elements.get(route.button).disabled,false);
   });
   test(`${route.file}: a double click produces only one request`,async()=>{
     const token=deferred(),delivery=deferred();
@@ -109,4 +109,28 @@ test('account form uses the open client ID and refuses ambiguous shared emails',
   assert.equal(h.run('currentClient().id'),'B');
   assert.equal(h.run("findClientByEmail('shared@example.test')"),null);
   assert.equal(h.run("findClientByEmail('unique@example.test')"),null);
+});
+
+test('account invitation closes only after SMTP acknowledgment, even if OVH sent copy is not confirmed',async()=>{
+  const delivery=deferred(),h=harness(routes[2],{response:()=>delivery.promise});
+  const overlay=h.context.document.getElementById('account-send-overlay');
+  overlay.style.display='flex';
+  const send=h.invoke();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(overlay.style.display,'flex');
+  assert.match(h.elements.get('account-send-status').textContent,/en cours/);
+  delivery.resolve({ok:true,status:200,json:async()=>({success:true,sentCopy:{status:'failed'}})});
+  await send;
+  assert.equal(overlay.style.display,'none');
+  assert.match(h.elements.get('account-send-confirmation').textContent,/Demande envoyée.*ne renvoyez pas/);
+});
+test('account invitation keeps the draft open and warns before resending when receipt is unknown',async()=>{
+  const h=harness(routes[2],{response:()=>{throw new TypeError('Failed to fetch')}});
+  const overlay=h.context.document.getElementById('account-send-overlay');
+  overlay.style.display='flex';
+  await h.invoke();
+  assert.equal(overlay.style.display,'flex');
+  assert.match(h.elements.get('account-send-status').textContent,/Vérifiez l’historique/);
+  assert.match(h.elements.get('account-send-message').value,/Votre formulaire/);
+  assert.equal(h.calls.length,1);
 });

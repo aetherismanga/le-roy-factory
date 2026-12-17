@@ -126,6 +126,16 @@ async function render(){
  }catch(error){if(canvas){canvas.width=0;canvas.height=0;}if(turn===renderTurn&&error?.name!=='RenderingCancelledException'){setStatus('Cette page ne peut pas être affichée. Réessayez ou ouvrez le PDF.',true);}}
  finally{pageProxy?.cleanup?.();if(turn===renderTurn){renderTask=null;mainBusy=false;frame.setAttribute('aria-busy','false');pumpThumbnails();}}
 }
+async function findRequestedComposition(){
+ const id=new URLSearchParams(location.search).get('composition')?.trim();
+ if(DNA||!id||!/^\d{2}[a-z]?$/i.test(id)||requestedPage!==60)return;
+ const number=id.replace(/^0/,'');
+ // Search only the price table. A matching photo page is not a tariff.
+ const marker=new RegExp('(?:composition(?:s)?|composizion[ei]|anima)\\s*(?:n[°º.]?\\s*|[-–·]\\s*)?0?'+number+'(?![a-z0-9])','i');
+ for(let n=60;n<=Math.min(64,total);n++){
+  try{if(marker.test(normalize(await pageText(n)))){requestedPage=n;return;}}catch{}
+ }
+}
 async function loadPdf(){
  if(loading||pdf)return;loading=true;setStatus('Ouverture du catalogue '+collection+'…');$('retry-load')?.setAttribute('hidden','');
  try{const blob=await fetchSecurePdf();if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=URL.createObjectURL(blob);
@@ -133,7 +143,7 @@ async function loadPdf(){
   if(!window.pdfjsLib)throw Error('L’aperçu n’a pas pu démarrer. Vous pouvez ouvrir le PDF avec le lien ci-dessus.');
   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
   const documentPDF=await pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false,disableAutoFetch:true}).promise;
-  if(disposed){await documentPDF.destroy();return;}pdf=documentPDF;total=pdf.numPages;page=clampPage(requestedPage,total);buildIndex();await render();
+  if(disposed){await documentPDF.destroy();return;}pdf=documentPDF;total=pdf.numPages;await findRequestedComposition();if(disposed)return;page=clampPage(requestedPage,total);buildIndex();await render();
  }catch(error){setStatus(error?.name==='TimeoutError'?'Le chargement prend trop de temps. Vérifiez votre connexion puis réessayez.':error.message||'Ouverture impossible.',true);$('retry-load')?.removeAttribute('hidden');}
  finally{loading=false;updateUI();}
 }

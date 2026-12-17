@@ -300,7 +300,10 @@
     installConfigurateursNav();
 
     document.querySelectorAll('a[href="tarifs-pro.html"],a[href^="tarifs-pro.html?"]').forEach(link => {
-      link.setAttribute('href', 'tarifs-pro.html?v=20260901-pro2');
+      // Preserve supplier and return parameters on contextual tariff links.
+      const target = new URL(link.getAttribute('href'), location.href);
+      target.searchParams.set('v', '20260901-pro2');
+      link.setAttribute('href', 'tarifs-pro.html' + target.search + target.hash);
       link.style.pointerEvents = 'auto';
       link.style.position = 'relative';
       link.style.zIndex = '20';

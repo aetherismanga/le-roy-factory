@@ -118,7 +118,7 @@ if (currentPage === "clients.html") {
   import("./clients-operations.js?v=20261120-suivi1").catch(err => console.error("Erreur chargement outils opérationnels Clients :", err));
   import("./client-codes.js?v=20261105-map2").catch(err => console.error("Erreur chargement codes clients LRF :", err));
   import("./clients-export.js?v=20261105-audit1").catch(err => console.error("Erreur chargement impression/export clients :", err));
-  import("./account-form-send.js?v=20261106-crm-unified2").catch(err => console.error("Erreur chargement envoi formulaire ouverture/mise à jour :", err));
+  import("./account-form-send.js?v=20261217-account-send-feedback").catch(err => console.error("Erreur chargement envoi formulaire ouverture/mise à jour :", err));
 }
 if (currentPage === "dashboard.html") {
   import("./dashboard-clock-tools.js?v=20260904-weather2")
