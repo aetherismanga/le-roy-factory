@@ -13,13 +13,14 @@
     ['sanitaire',['petracers','uptrend']],['outillages',['bilt','propamsa']]
   ];
   const aliases={r11:'selection-lrf-exterieur-r11',exterieur:'selection-lrf-exterieur-r11',elios:'elios-ceramica',view:'view-ceramica',petracer:'petracers',pecchioli:'pecchioli-firenze',randal:'randal-pro',opalhome:'opal',saxo:'saxso'};
-  const partner=categories.flatMap(([,partners])=>partners).find(slug=>normalise(slug)===requested)||aliases[requested]||'';
+  const legacyPool=(query.get('category')||query.get('cat'))==='piscine'||query.get('pool')==='1';
+  const partner=categories.flatMap(([,partners])=>partners).find(slug=>normalise(slug)===requested)||aliases[requested]||(!requested&&legacyPool?'elios-ceramica':'');
   const requestedCategory=query.get('category')||query.get('cat')||'';
   const categoryId=requestedCategory==='piscine'?'carrelage':requestedCategory;
   const category=categories.find(([id,partners])=>id===categoryId&&(!partner||partners.includes(partner)))
     ||(partner?categories.find(([,partners])=>partners.includes(partner)):null)
-    ||categories.find(([id])=>id===categoryId)||categories[0];
-  const route=[category[0],partner&&category[1].includes(partner)?partner:category[1][0]||''];
+    ||categories.find(([id])=>id===categoryId);
+  const route=[category?.[0]||'',category?.[1].includes(partner)?partner:''];
   document.documentElement.dataset.lrfSelectionCategory=route[0];
   document.documentElement.dataset.lrfSelectionPartner=route[1];
   if(route[1]==='opal'){

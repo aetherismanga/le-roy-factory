@@ -35,7 +35,7 @@ function selection(search = '', {bulbo = false} = {}) {
   let currentUrl = new URL('https://leroyfactory.fr/univers.html'+search);
   const location = {get href(){return currentUrl.href;},get search(){return currentUrl.search;}};
   const history = {state:null,pushState(state,unused,url){this.state=state;currentUrl=new URL(url,currentUrl);},replaceState(state,unused,url){this.state=state;currentUrl=new URL(url,currentUrl);}};
-  const document = {documentElement:{dataset:{}},querySelector:node,getElementById:id=>node('#'+id),body:{style:{}},addEventListener(){}};
+  const document = {documentElement:{dataset:{}},querySelector:node,getElementById:id=>node('#'+id),body:{style:{},classList:{contains:()=>false}},addEventListener(){}};
   window.dispatchEvent = event => events.get(event.type)?.forEach(handler=>handler(event));
   class CustomEvent {constructor(type,options={}){this.type=type;this.detail=options.detail;}}
   const context={
@@ -64,19 +64,21 @@ function selection(search = '', {bulbo = false} = {}) {
 test('outillage stays Bilt after late stone, tariff and session updates', () => {
   const h=selection();
   h.choose('parement');
-  assert.equal(h.node('#workspace-title').textContent,'SAXSO');
+  assert.equal(h.node('#partner-workspace').hidden,true);
+  h.partner('SAXSO');assert.equal(h.node('#workspace-title').textContent,'SAXSO');
   h.partner('Biopietra');
   assert.equal(h.node('#workspace-title').textContent,'Biopietra');
-  h.choose('outillages');
+  h.choose('outillages');h.partner('Bilt');
   for(const event of ['lrf-biopietra-data-ready','lrf-biopietra-data-error','lrf-agent-tariffs-ready','lrf-pro-session-changed','pageshow']){
     h.event(event);
     assert.equal(h.node('#workspace-title').textContent,'Bilt',event);
     assert.equal(h.node('#partner-workspace').dataset.category,'outillages',event);
-    assert.equal(h.node('#partner-panel-title').textContent,'Outillages / divers',event);
+    assert.equal(h.node('#partner-panel-title').textContent,'Choisir un fabricant',event);
+    assert.equal(h.node('#partner-panel-universe').textContent,'Outillage / colle',event);
     assert.match(h.node('#partner-products').innerHTML,/bilt-selection-space/,event);
     assert.doesNotMatch(h.node('#partner-products').innerHTML,/<article>Biopietra/);
   }
-  h.choose('parement');h.choose('outillages');
+  h.choose('parement');h.choose('outillages');h.partner('Bilt');
   assert.match(h.node('#partner-products').innerHTML,/bilt-selection-space/,'returning to Bilt renders its actual content');
 });
 
@@ -100,14 +102,14 @@ test('sanitary manufacturers stay distinct and the Elios pool section keeps its 
   assert.equal(h.node('#workspace-title').textContent,'UPTREND');
   h.partner("Petracer's");h.event('lrf-agent-tariffs-ready');
   assert.equal(h.node('#workspace-title').textContent,"Petracer's");
-  h.choose('carrelage');h.node('#elios-pool-collections').click();h.event('lrf-pro-session-changed');
+  h.choose('carrelage');h.partner('Elios Ceramica');h.node('#elios-pool-collections').click();h.event('lrf-pro-session-changed');
   assert.equal(h.node('#partner-workspace').dataset.category,'carrelage');
   assert.equal(h.node('#elios-pool-nav').hidden,false);
   assert.match(h.node('#partner-products').innerHTML,/pool-abyss/);
   assert.doesNotMatch(h.node('#partner-products').innerHTML,/data-id="elios-stone"/);
   assert.doesNotMatch(h.node('#insp-categories').innerHTML,/data-cat="piscine"/);
   h.node('#elios-all-collections').click();assert.match(h.node('#partner-products').innerHTML,/elios-stone/);
-  h.choose('outillages');h.event('lrf-agent-tariffs-ready');
+  h.choose('outillages');h.partner('Bilt');h.event('lrf-agent-tariffs-ready');
   assert.equal(h.node('#workspace-title').textContent,'Bilt');
   assert.equal(h.node('#elios-pool-nav').hidden,true);
 });
@@ -156,6 +158,7 @@ test('existing BULBO links keep exception while furniture surface deep links are
 
 test('the exterior selection is a native catalogue link between Elios and La Fenice without supplier access', () => {
   const h=selection();
+  h.choose('carrelage');
   const html=h.node('#partner-grid').innerHTML;
   const elios=html.indexOf('data-partner="Elios Ceramica"');
   const catalogue=html.indexOf('data-r11-catalogue-link');
@@ -171,4 +174,24 @@ test('the exterior selection is a native catalogue link between Elios and La Fen
   h.choose('meubles');assert.doesNotMatch(h.node('#partner-grid').innerHTML,/data-r11-catalogue-link/);
   h.choose('carrelage');assert.match(h.node('#partner-grid').innerHTML,/data-r11-catalogue-link/);
   h.partner('La Fenice');assert.equal(h.node('#workspace-title').textContent,'La Fenice');
+});
+
+test('bare entry, universe selection and switching reveal only the next stage',()=>{
+  const h=selection();
+  assert.equal(h.node('#partner-panel').hidden,true);
+  assert.equal(h.node('#partner-workspace').hidden,true);
+  assert.doesNotMatch(h.node('#insp-categories').innerHTML,/aria-pressed="true"/);
+  h.event('lrf-pro-session-changed');
+  assert.equal(h.node('#partner-workspace').hidden,true);
+  h.choose('carrelage');
+  assert.equal(h.node('#partner-panel').hidden,false);
+  assert.equal(h.node('#partner-workspace').hidden,true);
+  assert.match(h.node('#partner-grid').innerHTML,/data-partner="Elios Ceramica"/);
+  h.partner('Elios Ceramica');
+  assert.equal(h.node('#partner-workspace').hidden,false);
+  assert.match(h.node('#partner-products').innerHTML,/elios-stone/);
+  h.choose('mosaique');
+  assert.equal(h.node('#partner-workspace').hidden,true);
+  assert.equal(h.node('#partner-products').innerHTML,'');
+  assert.match(h.node('#partner-grid').innerHTML,/data-partner="Reviglass"/);
 });

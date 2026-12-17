@@ -27,7 +27,7 @@ function harness(initial='https://leroyfactory.fr/univers.html?partner=Opal',{in
   const location={get href(){return current.href;},get search(){return current.search;},get pathname(){return current.pathname;},get hash(){return current.hash;}};
   const entries=[{url:current.href,state:null}];let index=0;
   const history={get state(){return entries[index].state;},pushState(state,unused,url){current=new URL(url,current);entries.splice(++index);entries.push({url:current.href,state});},replaceState(state,unused,url){current=new URL(url,current);entries[index]={url:current.href,state};}};
-  const document={documentElement:{dataset:{}},body:{style:{}},getElementById:get,querySelector:selector=>selector.startsWith('#')?get(selector.slice(1)):null};
+  const document={documentElement:{dataset:{}},body:{style:{},classList:{contains:()=>false}},getElementById:get,querySelector:selector=>selector.startsWith('#')?get(selector.slice(1)):null};
   const window={LRF_PRO_SESSION:{read:()=>({})},ELIOS_CATALOGUE:[{slug:'roma',name:'Roma',category:'Carrelage',formats:['60x60'],colors:['White']}],LRF_ELIOS_SELECTION_MODEL:{groupPools:items=>items,isPool:()=>false},addEventListener(name,fn){if(!windows.has(name))windows.set(name,[]);windows.get(name).push(fn);},dispatchEvent(event){if(event.type==='lrf-selection-ready')ready.push(event.detail);for(const fn of windows.get(event.type)||[])fn(event);}};
   const loadOpal=()=>{imports++;return new Promise(()=>{});};
   class CustomEvent{constructor(type,options={}){this.type=type;this.detail=options.detail;}}
@@ -60,12 +60,12 @@ test('session restore, verified tariff events, pageshow and duplicate choices ne
 
 test('explicit choices update the URL; Back/Forward restore the correct manufacturer directly',()=>{
   const h=harness('https://leroyfactory.fr/univers.html?partner=Opal&collection=aixa&utm_source=client');
-  h.click('insp-categories',{cat:'carrelage'});assert.equal(h.url().searchParams.get('partner'),'elios-ceramica');assert.equal(h.url().searchParams.get('collection'),null);
+  h.click('insp-categories',{cat:'carrelage'});assert.equal(h.url().searchParams.get('partner'),null);assert.equal(h.url().searchParams.get('collection'),null);
   h.click('partner-grid',{partner:'View Ceramica'});assert.equal(h.url().searchParams.get('partner'),'view-ceramica');assert.equal(h.read().partner,'View Ceramica');
-  h.back();assert.equal(h.read().partner,'Elios Ceramica');
+  h.back();assert.equal(h.read().partner,'');assert.equal(h.get('partner-workspace').hidden,true);
   const start=h.writes.length;h.back();assert.equal(h.read().partner,'Opal');assert.equal(h.url().searchParams.get('collection'),'aixa');
   assert.deepEqual(h.writes.slice(start).filter(x=>x.id==='workspace-title').map(x=>x.text),['Opal']);
-  h.forward();assert.equal(h.read().partner,'Elios Ceramica');assert.equal(h.url().searchParams.get('utm_source'),'client');
+  h.forward();assert.equal(h.read().partner,'');assert.equal(h.url().searchParams.get('utm_source'),'client');
 });
 
 test('valid URL filters survive initial rendering, access refreshes and history snapshots',()=>{
@@ -81,8 +81,25 @@ test('route normalization rejects unknown manufacturers/categories without mixin
     ['?category=meubles&partner=Opal','robinetterie','Opal'],
     ['?category=meubles&partner=petracers','meubles',"Petracer's"],
     ['?category=piscine','carrelage','Elios Ceramica'],
-    ['?category=unknown&partner=unknown','carrelage','Elios Ceramica'],
-    ['?category=meubles','meubles','Randal Pro'],
+    ['?category=unknown&partner=unknown','',''],
+    ['?category=meubles','meubles',''],
     ['?partner=Aquahome','robinetterie','Aquahome']
   ]){const h=harness('https://leroyfactory.fr/univers.html'+query);assert.equal(h.read().category,category);assert.equal(h.read().partner,partner);}
+});
+
+test('first paint matches the native route without activating a default manufacturer',()=>{
+  const firstPaint=readFileSync(new URL('../assets/js/selection-first-paint.js',import.meta.url),'utf8');
+  for(const [search,cat,partner] of [
+    ['', '', ''], ['?utm_source=client', '', ''],
+    ['?category=carrelage','carrelage',''],
+    ['?category=unknown&partner=unknown','',''],
+    ['?category=piscine','carrelage','elios-ceramica'],
+    ['?partner=opal-home','robinetterie','opal']
+  ]){
+    const preloads=[],document={documentElement:{dataset:{}},head:{appendChild:link=>preloads.push(link)},createElement:()=>({})};
+    vm.runInNewContext(firstPaint,{location:{search},document,URLSearchParams});
+    assert.equal(document.documentElement.dataset.lrfSelectionCategory,cat);
+    assert.equal(document.documentElement.dataset.lrfSelectionPartner,partner);
+    assert.equal(preloads.length,partner==='opal'?4:0);
+  }
 });

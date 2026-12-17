@@ -7,24 +7,24 @@ body.lrf-showroom main {
   width:min(1440px,calc(100% - clamp(28px,6vw,108px)));max-width:none;min-width:0;margin-inline:auto;box-sizing:border-box;
 }
 .lrf-showroom .showroom-entrance{
-  display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.58fr);align-items:center;
-  gap:clamp(16px,4vw,70px);padding:clamp(16px,4vw,56px) 0 clamp(14px,3vw,40px);border-bottom:1px solid var(--sr-line);
+  position:relative;display:grid;align-items:center;
+  min-height:clamp(168px,25vw,365px);
+  padding:clamp(17px,4vw,55px);
+  background:#41392d url('../img/selections-showroom/travertin-noce.webp') center 53% / cover no-repeat;
+  isolation:isolate;
+}
+.lrf-showroom .showroom-entrance::before{
+  content:"";position:absolute;inset:0;z-index:-1;background:#211a15b8;pointer-events:none;
 }
 .lrf-showroom .showroom-kicker{
-  display:flex;align-items:center;gap:.75rem;margin:0 0 .58rem;color:var(--sr-clay);font-size:.76rem;letter-spacing:.24em;text-transform:uppercase;font-weight:840;
+  display:flex;align-items:center;gap:.75rem;margin:0 0 .58rem;color:#f2c39f;font-size:.76rem;letter-spacing:.24em;text-transform:uppercase;font-weight:840;
 }
 .lrf-showroom .showroom-kicker::after{content:"";height:1px;width:2.1rem;background:currentColor}
 .lrf-showroom .showroom-copy h1,.lrf-showroom .showroom-univers-heading h2{
   font-family:Georgia,"Times New Roman",serif;color:#26231e;font-weight:500;letter-spacing:-.043em;text-shadow:none;text-transform:none;
 }
-.lrf-showroom .showroom-copy h1{font-size:clamp(2.75rem,5.25vw,6.1rem);line-height:.96;margin:.14em 0 .25em}
-.lrf-showroom .showroom-copy>p:last-child{margin:0;color:#574e43;font-size:clamp(.85rem,1.25vw,1.05rem);max-width:34ch;line-height:1.55}
-.lrf-showroom .showroom-diptych{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;min-width:0}
-.lrf-showroom .showroom-diptych figure{position:relative;margin:0;isolation:isolate;overflow:hidden;background:#d9c7ae}
-.lrf-showroom .showroom-diptych img{display:block;width:100%;height:clamp(184px,23vw,370px);object-fit:cover}
-.lrf-showroom .showroom-diptych figure:first-child img{object-position:55% 52%}
-.lrf-showroom .showroom-diptych figure:last-child img{object-position:56% 61%}
-.lrf-showroom .showroom-diptych figcaption{position:absolute;inset:auto 0 0;padding:.52rem .64rem;background:#231a15d9;color:#fff4e8;font-size:clamp(.63rem,1vw,.78rem);line-height:1.2}
+.lrf-showroom .showroom-copy h1{color:#fff9ef;font-size:clamp(2.75rem,5.25vw,6.1rem);line-height:.96;margin:.14em 0 .25em}
+.lrf-showroom .showroom-copy>p:last-child{margin:0;color:#fff5e9;font-size:clamp(.85rem,1.25vw,1.05rem);max-width:34ch;line-height:1.55}
 .lrf-showroom main .insp-v2-shell{padding-inline:0!important}
 .lrf-showroom .showroom-univers-heading{display:flex;align-items:center;gap:clamp(.6rem,2vw,2rem);margin:clamp(.78rem,2.4vw,1.9rem) 0 .72rem}
 .lrf-showroom .showroom-univers-heading h2{font-size:clamp(1.75rem,3.8vw,3.4rem);line-height:1;margin:0}
@@ -59,9 +59,7 @@ body.lrf-showroom main #insp-categories>.category-card:focus-visible{outline:2px
 .lrf-showroom #insp-categories>[data-cat=sanitaire]{--sr-photo:url('../img/selections-showroom/petracer-bath.webp');--sr-position:49% 70%}
 .lrf-showroom #insp-categories>[data-cat=outillages]{--sr-photo:url('../img/selections-showroom/bilt-talox.webp');--sr-position:50% 54%}
 @media(max-width:850px){
-  .lrf-showroom .showroom-entrance{grid-template-columns:1fr;gap:.86rem}
   .lrf-showroom .showroom-copy h1{font-size:clamp(2.4rem,8.2vw,4.35rem)}
-  .lrf-showroom .showroom-diptych img{height:clamp(102px,31vw,220px)}
   body.lrf-showroom main #insp-categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 @media(max-width:480px){
@@ -69,7 +67,22 @@ body.lrf-showroom main #insp-categories>.category-card:focus-visible{outline:2px
   .lrf-showroom .showroom-copy>p:last-child{max-width:43ch;line-height:1.35}
   body.lrf-showroom main #insp-categories>.category-card{height:clamp(103px,29vw,140px)!important}
   body.lrf-showroom main #insp-categories>.category-card .category-name{font-size:clamp(1rem,5vw,1.26rem)!important}
-  .lrf-showroom .showroom-diptych figcaption{padding:.35rem .3rem}
 }
 /* Reserve the measured shared fixed header, without restyling it. */
 body.lrf-showroom > main{padding-top:var(--showroom-header-offset,132px)!important}
+
+/* A stage only becomes visible once its preceding choice exists. */
+body.lrf-showroom #partner-panel[hidden],
+body.lrf-showroom #partner-workspace[hidden]{display:none!important}
+body.lrf-showroom #partner-panel,body.lrf-showroom #partner-workspace{
+  scroll-margin-top:calc(var(--showroom-header-offset,132px) + 12px);
+}
+body.lrf-showroom #partner-panel{margin-top:clamp(15px,3vw,34px)}
+body.lrf-showroom #partner-panel-title{margin:0}
+body.lrf-showroom #partner-panel-universe{color:#65574b;font-size:.85rem}
+@media(max-width:900px){
+  body.lrf-showroom #partner-panel.awaiting-partner{grid-template-columns:minmax(0,1fr)}
+  body.lrf-showroom #partner-panel.awaiting-partner #partner-grid{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;max-height:none;overflow:visible}
+  body.lrf-showroom #partner-panel.awaiting-partner #mobile-partner-trigger{display:none!important}
+  body.lrf-showroom #partner-panel-universe{display:block}
+}

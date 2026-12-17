@@ -88,19 +88,20 @@
     'Neobath':neoRaw.map((p,i)=>({...p,id:p.id||`neo-${i}`,name:p.name||p.collection||`Composition ${i+1}`,collection:p.collection||p.name||'',description:p.description||'',formats:p.dimensions||p.formats||[],colors:p.colors||[],colorFamilies:p.colors||[],effect:p.productType||'Meuble salle de bain',finishes:p.finishes||[],images:p.images||[],category:p.productType||'Meuble salle de bain'}))
   };
 
-  const DEFAULT_SELECTION={category:'carrelage',partner:'Elios Ceramica',q:'',format:'Tous',color:'Tous',effect:'Tous',finish:'Tous',poolGroup:false};
+  const DEFAULT_SELECTION={category:'',partner:'',q:'',format:'Tous',color:'Tous',effect:'Tous',finish:'Tous',poolGroup:false};
   const partnerAliases={elios:'Elios Ceramica',view:'View Ceramica',petracer:"Petracer's",pecchioli:'Pecchioli Firenze',randal:'Randal Pro',opalhome:'Opal',saxo:'SAXSO'};
   function selectionFromUrl(value=location.href){
     const params=new URL(value,location.href).searchParams;
     const requestedCategory=params.get('category')||params.get('cat')||'';
     const categoryId=requestedCategory==='piscine'?'carrelage':requestedCategory;
+    const legacyPool=requestedCategory==='piscine'||params.get('pool')==='1';
     const requestedPartner=norm(params.get('partner'));
-    const partner=Object.keys(PARTNERS).find(name=>[norm(name),norm(PARTNERS[name].slug)].includes(requestedPartner))||partnerAliases[requestedPartner]||'';
+    const partner=Object.keys(PARTNERS).find(name=>[norm(name),norm(PARTNERS[name].slug)].includes(requestedPartner))||partnerAliases[requestedPartner]||(!requestedPartner&&legacyPool?'Elios Ceramica':'');
     const category=CATEGORIES.find(item=>item.id===categoryId&&(!partner||item.partners.includes(partner)))
       ||(partner?CATEGORIES.find(item=>item.partners.includes(partner)):null)
-      ||CATEGORIES.find(item=>item.id===categoryId)||CATEGORIES[0];
-    const next={...DEFAULT_SELECTION,category:category.id,partner:partner&&category.partners.includes(partner)?partner:category.partners[0]||''};
-    next.poolGroup=next.partner==='Elios Ceramica'&&(requestedCategory==='piscine'||params.get('pool')==='1');
+      ||CATEGORIES.find(item=>item.id===categoryId);
+    const next={...DEFAULT_SELECTION,category:category?.id||'',partner:category?.partners.includes(partner)?partner:''};
+    next.poolGroup=next.partner==='Elios Ceramica'&&legacyPool;
     for(const key of ['q','format','color','effect','finish']){const text=params.get(key);if(text&&text.length<=(key==='q'?180:120))next[key]=text;}
     return next;
   }
@@ -140,10 +141,16 @@
   function renderPartners(){
     const c=CATEGORIES.find(x=>x.id===state.category);
     const list=[...(c?.partners||[])].sort((a,b)=>['meubles','parement'].includes(c?.id)?c.partners.indexOf(a)-c.partners.indexOf(b):String(a).localeCompare(String(b),'fr',{sensitivity:'base'}));
-    $('#partner-panel-title').textContent=c?.label||'Partenaires';
+    partnerPanel.hidden=!c;
+    partnerPanel.classList.remove('awaiting-partner');
+    if(c&&!state.partner)partnerPanel.classList.add('awaiting-partner');
+    $('#partner-panel-title').textContent='Choisir un fabricant';
+    const universe=$('#partner-panel-universe');
+    if(universe)universe.textContent=c?.label||'';
+    if(!c){partnerGrid.innerHTML='';return;}
     partnerGrid.innerHTML=list.length?list.map(name=>{
       const p=PARTNERS[name],allowed=hasAccess(p.slug),isBio=['SAXSO','Biopietra'].includes(name);
-      const card=`<button class="partner-card ${name===state.partner?'active':''}" data-partner="${esc(name)}"><img src="${p.logo}" alt="${esc(name)}"><span><strong>${esc(name)}</strong><small>${esc(p.country)}</small>${isBio?'':name==="Petracer's"?'<span class="access">Catalogue & conseils</span>':`<span class="access ${allowed?'':'locked'}">${allowed?'✓ Tarif PRO autorisé':'🔒 Tarif PRO selon compte'}</span>`}</span></button>`;
+      const card=`<button type="button" aria-pressed="${name===state.partner}" class="partner-card ${name===state.partner?'active':''}" data-partner="${esc(name)}"><img src="${p.logo}" alt="${esc(name)}"><span><strong>${esc(name)}</strong><small>${esc(p.country)}</small>${isBio?'':name==="Petracer's"?'<span class="access">Catalogue & conseils</span>':`<span class="access ${allowed?'':'locked'}">${allowed?'✓ Tarif PRO autorisé':'🔒 Tarif PRO selon compte'}</span>`}</span></button>`;
       // This is a cross-manufacturer catalogue link, never a supplier identity.
       return card+(c.id==='carrelage'&&name==='Elios Ceramica'?exteriorSelectionCard():'');
     }).join(''):`<div class="empty-partner"><strong>Sanitaire</strong><p>Aucun partenaire sanitaire n'est encore intégré.</p></div>`;
@@ -277,7 +284,7 @@
     const groupHeader=state.poolGroup?'<div class="pool-group-header"><button type="button" data-pool-back>← Toutes les collections Elios</button><h3>Pool Surfaces</h3><p>Choisissez une collection pour découvrir ses photos et ses coloris.</p></div>':'';
     productGrid.innerHTML=(state.partner==='Neobath'?`<section class="neobath-selection-catalogues" aria-label="Catalogues Neobath"><strong>NEOBATH · ANIMA & DNA</strong><p>Meubles, plans, vasques et miroirs.</p><nav aria-label="Choisir un catalogue Neobath"><a class="pro-link" href="neobath-catalogues-interactifs.html">Catalogue interactif ANIMA ↗</a><a class="pro-link" href="neobath-dna-interactif.html">Catalogue interactif DNA ↗</a><a class="pro-link" href="neobath-anima-configurateur.html">Configurateur ANIMA 3D ↗</a></nav></section>`:'')+groupHeader+(found.length?found.map(p=>`<article class="product-card-v2" data-id="${esc(p.id)}"><img src="${esc(imageOf(p))}" alt="${esc(state.partner==='Elios Ceramica'?`${p.name} — Elios Ceramica — ${window.LRF_ELIOS_SEARCH_META?.[p.slug]?.effect||p.effect||p.category}`:p.name)}" loading="lazy" onerror="this.onerror=null;this.src='${state.partner==='Neobath'?'assets/img/neobath-preview-unavailable.svg':'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/03.png'}'"><div class="body"><span class="eyebrow">${esc(state.partner)} · ${esc(p.effect||p.category||'Produit')}</span><h3>${esc(p.name)}</h3><p>${esc(p.description||'')}</p><div class="chips">${[...(p.colorFamilies||[]).slice(0,2),...(p.formats||[]).slice(0,2)].map(x=>`<span>${esc(x)}</span>`).join('')}</div>${p.groupSize?`<span class="pool-group-open">Découvrir les ${p.groupSize} collections →</span>`:''}</div></article>`).join(''):`<div class="empty-partner"><strong>Aucun produit avec ces filtres.</strong><p>Modifiez la recherche, le format, la couleur, l'effet ou la finition.</p></div>`);
   }
-  function renderWorkspace(){const previousOpalBadge=state.partner==='Opal'&&productGrid.querySelector('[data-opal-catalogue-content]')?{text:$('#workspace-pro-badge').textContent,className:$('#workspace-pro-badge').className}:null;if(state.partner==="Petracer's")window.LRF_PETRACER_SELECTION?.setCategory?.(state.category);if(state.partner==='Bulbo')window.LRF_BULBO_SELECTION?.setCategory?.(state.category);workspace.dataset.category=state.category;workspace.dataset.partner=state.partner;const p=PARTNERS[state.partner];if(!p){workspace.classList.remove('open');return}workspace.classList.add('open');$('#workspace-logo').src=p.logo;$('#workspace-title').textContent=state.partner;$('#workspace-sub').textContent=state.partner==='Bilt'?'Outillage & systèmes de pose · espace produits dédié':state.poolGroup?'Pool Surfaces · collections piscine':`${p.country} · espace produits dédié`;const allowed=hasAccess(p.slug),isBio=state.partner==='Biopietra';const badge=$('#workspace-pro-badge');badge.style.display='';badge.textContent=allowed?'✓ Tarif PRO accessible':'🔒 Tarif PRO non associé à ce compte';badge.className=`pro-badge${allowed?' allowed':''}`;const link=$('#workspace-pro-link');link.hidden=!allowed;link.style.display=allowed?'inline-flex':'none';link.href=state.partner==='Bilt'&&allowed?'commande-bilt.html':'tarifs-pro.html';link.textContent=state.partner==='Bilt'&&allowed?'Commander BILT':`Voir tarif PRO ${state.partner}`;
+  function renderWorkspace(){const previousOpalBadge=state.partner==='Opal'&&productGrid.querySelector('[data-opal-catalogue-content]')?{text:$('#workspace-pro-badge').textContent,className:$('#workspace-pro-badge').className}:null;if(state.partner==="Petracer's")window.LRF_PETRACER_SELECTION?.setCategory?.(state.category);if(state.partner==='Bulbo')window.LRF_BULBO_SELECTION?.setCategory?.(state.category);workspace.dataset.category=state.category;workspace.dataset.partner=state.partner;const p=PARTNERS[state.partner];workspace.hidden=!p;if(!p){workspace.classList.remove('open');$('#workspace-title').textContent='';productGrid.innerHTML='';return}workspace.classList.add('open');$('#workspace-logo').src=p.logo;$('#workspace-title').textContent=state.partner;$('#workspace-sub').textContent=state.partner==='Bilt'?'Outillage & systèmes de pose · espace produits dédié':state.poolGroup?'Pool Surfaces · collections piscine':`${p.country} · espace produits dédié`;const allowed=hasAccess(p.slug),isBio=state.partner==='Biopietra';const badge=$('#workspace-pro-badge');badge.style.display='';badge.textContent=allowed?'✓ Tarif PRO accessible':'🔒 Tarif PRO non associé à ce compte';badge.className=`pro-badge${allowed?' allowed':''}`;const link=$('#workspace-pro-link');link.hidden=!allowed;link.style.display=allowed?'inline-flex':'none';link.href=state.partner==='Bilt'&&allowed?'commande-bilt.html':'tarifs-pro.html';link.textContent=state.partner==='Bilt'&&allowed?'Commander BILT':`Voir tarif PRO ${state.partner}`;
     if(state.partner==='Opal'){badge.textContent=previousOpalBadge?.text||'Catalogue · prix publics TTC';badge.className=previousOpalBadge?.className||'pro-badge';link.hidden=true;link.style.display='none';}
     if(state.partner==='SAXSO'){badge.textContent='Catalogue · Demande de chiffrage';badge.className='pro-badge';link.hidden=true;link.style.display='none';}
     if (state.partner==='Molins / Propamsa') { badge.textContent='Sélection Propamsa'; badge.className='pro-badge'; link.hidden=false; link.style.display='inline-flex'; link.href='tarifs-pro.html#propamsa'; link.textContent='Accès Pro Propamsa'; }
@@ -297,8 +304,8 @@
   function resetFilters(){state.poolGroup=false;state.q='';state.format=state.color=state.effect=state.finish='Tous';const s=$('#v2-search');if(s)s.value=''}
   function syncSelectionUrl(mode='push',{clearCollection=false}={}){
     const url=new URL(location.href);url.searchParams.delete('cat');
-    url.searchParams.set('category',state.poolGroup?'piscine':state.category);
-    url.searchParams.set('partner',PARTNERS[state.partner]?.slug||state.partner);
+    if(state.category)url.searchParams.set('category',state.poolGroup?'piscine':state.category);else url.searchParams.delete('category');
+    if(state.partner)url.searchParams.set('partner',PARTNERS[state.partner]?.slug||state.partner);else url.searchParams.delete('partner');
     url.searchParams.delete('pool');
     if(clearCollection)url.searchParams.delete('collection');
     for(const key of ['q','format','color','effect','finish']){
@@ -313,8 +320,13 @@
     window.dispatchEvent(new CustomEvent('lrf-selection-ready',{detail:{category:state.category,partner:state.partner,partnerSlug:PARTNERS[state.partner]?.slug||'',poolGroup:state.poolGroup}}));
   }
   function refreshAccess(){renderPartners();renderWorkspace();}
-  function chooseCategory(id){const c=CATEGORIES.find(x=>x.id===id);if(!c||state.category===id)return;state.category=id;state.partner=c.partners[0]||'';resetFilters();updateInitialChrome();renderCategories();renderPartners();renderWorkspace();syncSelectionUrl('push',{clearCollection:true});announceSelection();}
-  function choosePartner(name){if(!CATEGORIES.find(c=>c.id===state.category)?.partners.includes(name))return;if(state.partner===name){partnerPanel.classList.remove('mobile-open');return;}state.partner=name;resetFilters();updateInitialChrome();renderPartners();renderWorkspace();partnerPanel.classList.remove('mobile-open');syncSelectionUrl('push',{clearCollection:true});announceSelection();}
+  function focusStep(section,heading){
+    if(typeof heading?.focus!=='function')return;
+    heading.focus({preventScroll:true});
+    section.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  }
+  function chooseCategory(id){const c=CATEGORIES.find(x=>x.id===id);if(!c)return;if(state.category===id){if(state.partner)partnerPanel.classList.add('mobile-open');focusStep(partnerPanel,$('#partner-panel-title'));return;}state.category=id;state.partner='';partnerPanel.classList.remove('mobile-open');resetFilters();updateInitialChrome();renderCategories();renderPartners();renderWorkspace();syncSelectionUrl('push',{clearCollection:true});announceSelection();focusStep(partnerPanel,$('#partner-panel-title'));}
+  function choosePartner(name){if(!CATEGORIES.find(c=>c.id===state.category)?.partners.includes(name))return;if(state.partner===name){partnerPanel.classList.remove('mobile-open');focusStep(workspace,$('#workspace-title'));return;}state.partner=name;resetFilters();updateInitialChrome();renderPartners();renderWorkspace();partnerPanel.classList.remove('mobile-open');syncSelectionUrl('push',{clearCollection:true});announceSelection();focusStep(workspace,$('#workspace-title'));}
   window.LRF_SELECTION_NAVIGATION=Object.freeze({read:()=>({...state}),refreshAccess});
 
   function openProduct(id){

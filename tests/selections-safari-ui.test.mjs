@@ -57,17 +57,13 @@ for(const [name,type,device] of [
       await page.waitForTimeout(4000);
       const universes=await page.locator('.category-card').count();
       assert(universes>=8);
-      // Old Safari keeps usable heights. Artwork already contains its label;
-      // only the deliberately failed mosaic image needs an HTML title.
-      await page.addStyleTag({content:'.category-card{aspect-ratio:auto!important}'});
+      await expect(page.locator('.showroom-entrance figure')).toHaveCount(0);
+      await expect(page.locator('#partner-panel')).toBeHidden();
+      await expect(page.locator('#partner-workspace')).toBeHidden();
       for(const card of await page.locator('.category-card').all()){
         assert((await card.boundingBox()).height>=72);
         assert((await card.getAttribute('aria-label'))?.trim(), 'Every universe keeps an accessible name');
-        if(await card.getAttribute('data-cat')==='mosaique'){
-          await expect(card.locator('.category-name')).toBeVisible();
-        }else{
-          await expect(card.locator('.category-name')).toBeHidden();
-        }
+        await expect(card.locator('.category-name')).toBeVisible();
       }
       const idle=async()=>{
         await page.waitForTimeout(300);
@@ -80,7 +76,7 @@ for(const [name,type,device] of [
       const initial=await idle();
       assert.equal(pdfRequests,0,'Offscreen pool cards must not load the PDF renderer');
       const choose=async brand=>{
-        if(device.isMobile)await page.locator('#mobile-partner-trigger').click();
+        if(device.isMobile&&await page.locator('#mobile-partner-trigger').isVisible())await page.locator('#mobile-partner-trigger').click();
         await page.locator(`[data-partner="${brand}"]`).click();
       };
       // Repeat the trip to catch stale render signatures when returning to a space.
@@ -93,6 +89,8 @@ for(const [name,type,device] of [
         await expect(page.locator('.reitano-space')).toBeVisible();
         await idle();
         await page.locator('[data-cat="carrelage"]').click();
+        await expect(page.locator('#partner-workspace')).toBeHidden();
+        await choose('Elios Ceramica');
         await expect(page.locator('#workspace-title')).toHaveText('Elios Ceramica');
         await expect(page.locator('#partner-products .product-card-v2').first()).toBeVisible();
         await idle();
