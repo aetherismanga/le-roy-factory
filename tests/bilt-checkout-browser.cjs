@@ -11,7 +11,7 @@ const customer={clientId:'fixture-customer',codeClient:'LRF-99999',societe:'Test
 const shippingEmail={from:'agence@example.test',to:'bilt@example.test',replyTo:['agence@example.test']};
 const discount={source:'segment_negoce',percent:10};
 const catalog={groups:['NOX CLIP'],products:[{ref:'BSA023',group:'NOX CLIP',name:'NOX CLIP 2,0 mm',format:'200 uds',packQty:18,minQty:1,packUnit:'Sacs',net:92.88,finalUnit:83.59,finalPackageUnit:4.64,discountPercent:10,packagePriceIndicative:true}]};
-const sentId='FIXTURE-COMMANDE-6792';
+const sentId='agent-'+ '6792'.repeat(30);
 const mk=(admin,preview,sent)=>({success:true,checkoutVersion:1,shippingEmail,adminOrder:admin&&!preview,adminPreview:preview,adminControls:admin,mailBlocked:preview,firstOrder:false,pendingFirstOrder:null,catalog,discount,customer:preview?{...customer,clientId:'ADMIN',societe:'Mode tarifs',codeClient:'ADMIN-BILT',adresse:''}:customer,history:sent?[{id:sentId,status:'sent',statusLabel:'Envoyée à BILT',createdAt:'2026-12-17T10:00:00Z',sentAt:'2026-12-17T10:00:00Z',itemCount:1,totalFinal:334.36,totalNet:371.52,discountPercent:10,deliveryAddress:customer.deliveryAddress}]:[]});
 const stub='window.LRF_PRO_SESSION={read:()=>({sessionToken:"'+ 'a'.repeat(43) +'",isAdmin:false,codeClient:"LRF-99999"}),restore:async()=>null};';
 const server=http.createServer(async(req,res)=>{
@@ -27,7 +27,7 @@ const server=http.createServer(async(req,res)=>{
   const port=server.address().port;
   const browser=await chromium.launch({headless:true,executablePath,args:['--no-sandbox','--disable-dev-shm-usage']});
   try {
-    for(const mode of ['customer','admin']) {
+    for(const mode of process.env.BILT_TEST_HISTORY_ONLY ? ['admin'] : ['customer','admin']) {
       const page=await browser.newPage({...devices['Galaxy S9+'],serviceWorkers:'block'});
       let chosen=false,sent=false; const submitted=[],pageErrors=[],historyRequests=[];
       page.on('pageerror',e=>pageErrors.push(e.message));
@@ -40,7 +40,7 @@ const server=http.createServer(async(req,res)=>{
           if(p.action==='admin-history'){
             historyRequests.push(p.origin);
             const row=(id,origin)=>({id,origin,company:'Client test',status:'sent'});
-            const rows=[row('fixture-jerome','jerome'),row('fixture-corinne','corinne'),row('fixture-client','client'),...(sent?[row(sentId,'jerome')]:[])];
+            const rows=[row('fixture-jerome','jerome'),row('fixture-corinne','corinne'),row('fixture-client'+'6792'.repeat(30),'client'),...(sent?[row(sentId,'jerome')]:[])];
             body={success:true,rows:rows.filter(r=>p.origin==='all'||(p.origin==='agency'&&['jerome','corinne'].includes(r.origin))||p.origin===r.origin),nextCursor:null};
           }else if(p.action==='admin-lookup')body={success:true,clients:[{company:customer.societe,city:'Montpellier',code:customer.codeClient}]};
           else if(p.action==='admin-client'){chosen=true;body=mk(true,false,sent);}
@@ -55,21 +55,40 @@ const server=http.createServer(async(req,res)=>{
       await page.locator('[data-ref="BSA023"]').waitFor({timeout:8000});
       await page.waitForLoadState('networkidle');
       if(mode==='admin'){
-        await page.getByText('fixture-client',{exact:true}).waitFor();
+        await page.getByText(new RegExp('^fixture-client')).waitFor({state:'attached'});
+        assert.deepEqual((await page.locator('.historytable th').allTextContents()).slice(0,4),['Client','Saisi par','Commande','Date']);
         assert.equal(await page.locator('#bp-history-title').innerText(),'Commandes clients · BILT');
         assert.equal(await page.locator('#bp-history-origin').inputValue(),'all');
         await page.locator('#bp-history-origin').selectOption('agency');
-        await page.getByText('fixture-jerome',{exact:true}).waitFor();
+        await page.getByText('fixture-jerome',{exact:true}).waitFor({state:'attached'});
         assert.equal(await page.getByText('fixture-corinne',{exact:true}).count(),1);
-        assert.equal(await page.getByText('fixture-client',{exact:true}).count(),0);
+        assert.equal(await page.getByText(new RegExp('^fixture-client')).count(),0);
         await page.locator('#bp-history-origin').selectOption('corinne');
-        await page.getByText('fixture-corinne',{exact:true}).waitFor();
+        await page.getByText('fixture-corinne',{exact:true}).waitFor({state:'attached'});
         assert.equal(await page.getByText('fixture-jerome',{exact:true}).count(),0);
         await page.locator('#bp-history-origin').selectOption('all');
-        await page.getByText('fixture-client',{exact:true}).waitFor();
+        await page.getByText(new RegExp('^fixture-client')).waitFor({state:'attached'});
       }else{
         assert.equal(await page.locator('#bp-history-origin').isVisible(),false);
         assert.deepEqual(historyRequests,[]);
+      }
+      if (mode==='admin' && process.env.BILT_TEST_HISTORY_ONLY) {
+        const historyRow=page.locator('.historytable tbody tr').filter({hasText:'fixture-client'});
+        assert.deepEqual((await historyRow.locator('.history-label').allTextContents()).slice(0,4),['Client','Saisi par','Commande','Date']);
+        const longRef=historyRow.locator('.history-id');
+        assert.equal(await longRef.isVisible(),false);
+        const details=historyRow.locator('summary');
+        await details.focus();
+        await details.press('Enter');
+        assert.equal(await longRef.isVisible(),true);
+        assert.equal(await historyRow.evaluate(el=>el.scrollWidth>el.clientWidth),false);
+        assert.equal(await historyRow.evaluate(el=>getComputedStyle(el.querySelector('td')).display),'grid');
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
+        await details.press('Enter');
+        assert.equal(await longRef.isVisible(),false);
+        console.log('admin: historique mobile, filtres, référence longue repliée et ouverture au clavier');
+        await page.close();
+        continue;
       }
       const qty=page.locator('[data-qty="BSA023"]');
       await qty.evaluate(e=>{e.value='4';e.dispatchEvent(new Event('input',{bubbles:true}));});
@@ -107,7 +126,7 @@ const server=http.createServer(async(req,res)=>{
       await page.locator('#note').evaluate(e=>{e.value='Créneau test 9 h. Ne pas sonner.';});
       await page.locator('#bp-agency-option summary').click();
       await page.locator('#submit-order').click();
-      await page.getByText(sentId,{exact:true}).waitFor({timeout:8000});
+      await page.getByText(sentId,{exact:true}).waitFor({state:'attached',timeout:8000});
       assert.equal(submitted.length,1);
       const submittedOrder=submitted[0];
       assert.deepEqual(submittedOrder.items,[{ref:'BSA023',quantity:4}]);

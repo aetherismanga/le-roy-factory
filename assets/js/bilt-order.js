@@ -287,7 +287,18 @@
 
   function renderRows(rows,isAdmin) {
     if (!rows.length) { $('history-content').innerHTML = `<div class="empty">${isAdmin?'Aucune commande à afficher ici.':'Aucune commande BILT pour ce LRF.'}</div>`; return; }
-    $('history-content').innerHTML = `<div style="overflow:auto"><table class="historytable"><thead><tr><th>Date</th><th>Commande</th>${isAdmin?'<th>Client</th><th>Saisie par</th>':''}<th>Statut</th><th>Remise LRF</th><th>Total NET HT</th><th>Envoi</th></tr></thead><tbody>${rows.map(r => `<tr><td>${dateTimeFr(r.createdAt)}</td><td><strong>${esc(r.id)}</strong><br><small>${r.itemCount} réf.</small>${(r.deliveryAddressLabel||r.deliveryAddress)?'<br><small>'+esc(r.deliveryAddressLabel||addressText(r.deliveryAddress))+'</small>':''}${r.note?'<br><small>'+esc(r.note)+'</small>':''}</td>${isAdmin?`<td>${esc(r.company||'—')}<br><small>${esc(r.codeClient||'')}</small></td><td>${esc(ORIGIN_LABEL[r.origin]||ORIGIN_LABEL.unknown)}</td>`:''}<td><span class="status ${statusClass(r.status)}">${esc(r.statusLabel || r.status)}</span></td><td>${r.discountPercent ? `<strong style="color:#167344">${r.discountPercent}%</strong>` : '—'}</td><td><strong>${money(r.totalFinal ?? r.totalNet)}</strong>${r.discountPercent ? `<br><small>Base ${money(r.totalNet)}</small>` : ''}</td><td>${r.sentAt ? dateTimeFr(r.sentAt) : (r.autoReleased ? 'Auto 72h' : '—')}</td></tr>`).join('')}</tbody></table></div>`;
+    const columns = [...(isAdmin?['Client','Saisi par']:[]),'Commande','Date','Statut','Remise LRF','Total NET HT','Envoi'];
+    const cell = (label,content) => `<td role="cell"><span class="history-label" aria-hidden="true">${label}</span><div class="history-value">${content}</div></td>`;
+    $('history-content').innerHTML = `<table class="historytable" role="table"><thead role="rowgroup"><tr role="row">${columns.map(label=>`<th scope="col" role="columnheader">${label}</th>`).join('')}</tr></thead><tbody role="rowgroup">${rows.map(r => {
+      const delivery=r.deliveryAddressLabel||(r.deliveryAddress?addressText(r.deliveryAddress):'');
+      return `<tr role="row">${isAdmin?cell('Client',`<strong>${esc(r.company||'—')}</strong><br><small>${esc(r.codeClient||'')}</small>`)+cell('Saisi par',esc(ORIGIN_LABEL[r.origin]||ORIGIN_LABEL.unknown)):''}
+        ${cell('Commande',`<strong>${r.itemCount} réf.</strong><details class="history-order-details"><summary>Voir la référence et les détails</summary><div class="history-id">${esc(r.id)}</div>${delivery?`<div><small>${esc(delivery)}</small></div>`:''}${r.note?`<div><small>${esc(r.note)}</small></div>`:''}</details>`)}
+        ${cell('Date',dateTimeFr(r.createdAt))}
+        ${cell('Statut',`<span class="status ${statusClass(r.status)}">${esc(r.statusLabel || r.status)}</span>`)}
+        ${cell('Remise LRF',r.discountPercent?`<strong style="color:#167344">${r.discountPercent}%</strong>`:'—')}
+        ${cell('Total NET HT',`<strong>${money(r.totalFinal ?? r.totalNet)}</strong>${r.discountPercent?`<br><small>Base ${money(r.totalNet)}</small>`:''}`)}
+        ${cell('Envoi',r.sentAt?dateTimeFr(r.sentAt):(r.autoReleased?'Auto 72h':'—'))}</tr>`;
+    }).join('')}</tbody></table>`;
   }
 
   const ORIGIN_LABEL={jerome:'Jérôme',corinne:'Corinne',client:'Client',unknown:'Non renseigné'};
