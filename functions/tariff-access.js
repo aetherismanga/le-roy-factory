@@ -7,13 +7,26 @@ const { getAgentFromRequest } = require('./auth');
 const { writeClientActivity } = require('./lrf-analytics-core');
 const {findEligibleProClient} = require('./pro-client-access.cjs');
 const {clientFromSessionToken} = require('./pro-session');
-const {purchasePriceMultiplier,adjustedEliosRates} = require('./pro-client-pricing.cjs');
+const {purchasePriceMultiplier,adjustedEliosRates,adjustedAmount} = require('./pro-client-pricing.cjs');
 const {REVISION, PDF_NAME, readEliosRelease, readEliosPdf} = require('./elios-tariff-release.cjs');
 
 const db = admin.firestore();
 const bucket = admin.storage().bucket();
 const SITE = 'https://leroyfactory.fr/';
 const STONE_ICON_NET_HT = 'ELIOS_STONE_ICON_NET_HT';
+const PROMO_SOURCE=Object.freeze({
+  storagePath:'private-tariffs/promos/view-elios-net-20261217-4a2cf920afaf.json',
+  contentType:'application/json',
+  driveId:'19a4mHE6sljiF4Y2HTFtC8ZYogUmRkCgN',
+  pdfSha256:'4a2cf920afaf2d5836905aa59b6f30c7dec809e7cc6647ab971f4bccf6ae9867'
+});
+async function readPromoPrices(){
+  await ensureDrivePdf(PROMO_SOURCE);
+  const [bytes]=await bucket.file(PROMO_SOURCE.storagePath).download({validation:'crc32c'});
+  if(createHash('sha256').update(bytes).digest('hex')!==PROMO_SOURCE.pdfSha256)throw Error('Tarif promotionnel privé non conforme.');
+  return require('./view-lot-prices.cjs').validatePromoPrices(JSON.parse(bytes.toString('utf8')));
+}
+
 
 const FENICE_PDF = {
   partner:'la-fenice',
@@ -171,11 +184,20 @@ function selectionEliosRates(elios) {
 }
 
 const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_ICON_NET_HT]},async(req,res)=>{
-  res.set('X-LRF-Client-Pricing','20261202-client-pricing1');
+  res.set('X-LRF-Client-Pricing','20261217-client-pricing2');
   if(cors(req,res))return;
   if(req.method!=='POST')return res.status(405).json({success:false,error:'Méthode non autorisée'});
   try {
     const {codeClient,departement,tariffId,sessionToken}=req.body||{};
+    if(tariffId==='elios-r11-promo-prices'){
+      res.set('Cache-Control','private, no-store, max-age=0');
+      res.set('X-Content-Type-Options','nosniff');
+      const agent=await getAgentFromRequest(req);
+      const session=agent?null:await clientFromSessionToken(sessionToken,{renew:false});
+      if(!agent&&!session?.client)return res.status(401).json({success:false,error:'Connexion professionnelle requise.'});
+      if(!agent&&!clientCanAccess(session.client,'elios-ceramica'))return res.status(403).json({success:false,error:'Ce tarif n’est pas autorisé pour ce compte.'});
+      return res.json({success:true,unitHT:adjustedAmount((await readPromoPrices()).eliosR11,session?.client)});
+    }
     if(tariffId==='elios-2026-rates'){
       const agent=await getAgentFromRequest(req);
       const session=agent?null:await clientFromSessionToken(sessionToken,{renew:false});
@@ -185,6 +207,16 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
       res.set('Cache-Control','private, no-store, max-age=0');
       res.set('X-Content-Type-Options','nosniff');
       return res.json({success:true,eliosRevision:REVISION,...adjustedEliosRates({elios:selectionEliosRates(elios),eliosExact},session?.client)});
+    }
+    if(tariffId==='view-lots-prices'){
+      res.set('Cache-Control','private, no-store, max-age=0');
+      res.set('X-Content-Type-Options','nosniff');
+      const session=sessionToken?await clientFromSessionToken(sessionToken,{renew:false}):null;
+      const agent=sessionToken?null:await getAgentFromRequest(req);
+      if(!agent&&!session?.client)return res.status(401).json({success:false,error:'Connexion professionnelle requise.'});
+      if(!agent&&!clientCanAccess(session.client,'view-ceramica'))return res.status(403).json({success:false,error:'Ce tarif n’est pas autorisé pour ce compte.'});
+      const {viewLotPrices}=require('./view-lot-prices.cjs');
+      return res.json({success:true,prices:viewLotPrices(await readPromoPrices(),session?.client)});
     }
     const def=Object.hasOwn(TARIFFS,tariffId)?TARIFFS[tariffId]:null;
     if(!def)return res.status(404).json({success:false,error:'Tarif inconnu'});
@@ -212,7 +244,7 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
         if(!Array.isArray(row)||row.length!==5)throw new Error('Ligne tarifaire privée invalide.');
         const [ref,title,group,cents,pack]=row;
         if(!/^[A-Z][0-9]{4,8}$/.test(ref)||seen.has(ref)||!groups.has(group)||!Number.isSafeInteger(cents)||cents<1||cents>1e8||typeof title!=='string'||!title||title.length>220||typeof pack!=='string'||!pack||pack.length>90)throw new Error('Montant ou conditionnement non valide.');
-        seen.add(ref);return [ref,title,group,cents,pack];
+        seen.add(ref);return [ref,title,group,adjustedAmount(cents,client,0),pack];
       });
       return res.json({success:true,version:1,effectiveDate:list.effectiveDate,currency:'EUR',rows});
     }
@@ -257,7 +289,7 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
     return streamPrivateFile(res,bucket.file(def.storagePath),def.filename,'application/pdf');
   } catch(e){
     console.error('getTariffPdf',e.code||e.name);
-    return res.status((req.body?.tariffId==='propamsa-net-2026'||req.body?.tariffId?.startsWith?.('elios-2026'))?503:500).json({success:false,error:'Impossible d’ouvrir ce tarif.'});
+    return res.status((['propamsa-net-2026','elios-r11-promo-prices','view-lots-prices'].includes(req.body?.tariffId)||req.body?.tariffId?.startsWith?.('elios-2026'))?503:500).json({success:false,error:'Impossible d’ouvrir ce tarif.'});
   }
 });
 

@@ -64,13 +64,20 @@ test('browser catalogue and basket agree with the server, including gift removal
   assert.doesNotMatch(elements.get('cart-lines').innerHTML, /Total à livrer/);
   assert.doesNotMatch(elements.get('cart-summary').innerHTML, /Remise LRF/);
   assert.match(elements.get('cart-summary').innerHTML, /448,65/);
+  const priceProfile=commercialPricing({categorieActivite:'carreleur',purchasePriceMultiplier:1.8},{});
+  const nox={...productByRef('BSA023'),net:92.88,packQty:18,unitNet:5.16,minQty:1,minUnit:'carton de 18 sachets',packUnit:'Sacs'};
+  api.setup({discount:priceProfile,catalog:catalogFor({groups:['NOX CLIP'],products:[nox]},priceProfile)},[{ref:'BSA023',quantity:1}]);
+  api.renderCatalog(); api.renderCart();
+  assert.match(elements.get('cart-summary').innerHTML,/167,18/);
+  assert.match(elements.get('cart-lines').innerHTML,/9,29/);
+  assert.doesNotMatch(elements.get('cart-lines').innerHTML,/92,88|5,16/);
 });
 
 const {segmentFor,commercialPricing,orderPricing,catalogFor}=require('../bilt-pricing');
 test('BILT pricing trusts the saved CRM class, with 5% group and no stacked promotion',()=>{
   const existing={percent:10,expiresAt:'2027-01-01'};
   const groupe=commercialPricing({categorieActivite:'groupe',sousCategorie:'negoce-independant',purchasePriceMultiplier:.8},existing);
-  assert.deepEqual(groupe,{source:'segment_group',percent:5,expiresAt:null,priceMultiplier:1});
+  assert.deepEqual(groupe,{source:'segment_group',percent:5,expiresAt:null,priceMultiplier:.8});
   assert.equal(commercialPricing({sousCategorie:'Négoce indépendant'},existing).percent,10);
   assert.equal(segmentFor({societe:'Groupe Négoce'}),null);
   const legacy=commercialPricing({categorieActivite:'carreleur', purchasePriceMultiplier:1},existing);
@@ -103,12 +110,38 @@ test('5%/10% applies to the payable carton; sachet price is only indicative',()=
   assert.equal(excluded.finalUnit,12);
 });
 
-test('legacy checkout and preview preserve actual prices even when CRM has a generic multiplier',()=>{
-  const base={...productByRef('BSA022'),net:92.88,packQty:18,unitNet:5.16};
-  const old=priceLine(base,2,10);
-  const legacy=commercialPricing({categorieActivite:'carreleur',purchasePriceMultiplier:1.75},{percent:10});
-  const newLine=priceLine(base,2,legacy);
-  assert.equal(old.finalUnit,newLine.finalUnit);
-  assert.equal(old.lineFinal,newLine.lineFinal);
-  assert.equal(catalogFor({products:[base]},legacy).products[0].finalUnit,old.finalUnit);
+test('personalized BILT prices are authoritative in catalogue and order, without net trade amounts',()=>{
+  const base={...productByRef('BSA023'),net:92.88,packQty:18,unitNet:5.16,minQty:1,minUnit:'carton de 18 sachets',packUnit:'Sacs'};
+  const personal=commercialPricing({categorieActivite:'carreleur',purchasePriceMultiplier:1.8},{});
+  assert.equal(personal.percent,0);
+  assert.equal(personal.priceMultiplier,1.8);
+  const pricing=orderPricing({commercialPricing:personal},0);
+  assert.deepEqual(pricing,{source:'none',percent:0,priceMultiplier:1.8});
+  const line=priceLine(base,2,pricing);
+  const item=catalogFor({products:[base]},personal).products[0];
+  for(const record of [line,item]){
+    assert.equal(record.net,167.18);
+    assert.equal(record.unitNet,9.29);
+    assert.equal(record.finalUnit,167.18);
+    assert.equal(record.finalPackageUnit,9.29);
+    assert.equal(record.discountPercent,0);
+    assert.doesNotMatch(JSON.stringify(record),/92\.88|5\.16|priceMultiplier/);
+  }
+  assert.equal(line.lineNet,334.36);
+  assert.equal(line.lineFinal,334.36);
+  assert.equal(priceLine(base,1,orderPricing({},0)).finalUnit,92.88);
+  assert.equal(priceLine(base,1,commercialPricing({},{})).finalUnit,92.88);
+  assert.equal(priceLine(base,1,commercialPricing({purchasePriceMultiplier:'1.8'},{})).finalUnit,92.88);
+  assert.equal(priceLine(base,1,orderPricing({commercialPricing:personal},10)).lineFinal,150.46);
+});
+
+test('personal pricing changes Talox price but not exclusions, gifts or account discount rules',()=>{
+  const rates=commercialPricing({categorieActivite:'negoce-independant',purchasePriceMultiplier:1.8},{percent:5});
+  const saved=orderPricing({commercialPricing:rates},5);
+  assert.deepEqual(saved,{source:'segment_negoce',percent:10,priceMultiplier:1.8});
+  const kit=priceLine(productByRef('BSA203'),10,saved);
+  assert.equal(kit.net,89.73);
+  assert.equal(kit.lineFinal,897.30);
+  assert.equal(kit.freeQuantity,1);
+  assert.equal(kit.discountPercent,0);
 });

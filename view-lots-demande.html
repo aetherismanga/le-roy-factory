@@ -58,7 +58,11 @@ const palletM2=l=>Number(PALLET_M2[l.id]||l.m2Pal||0);
 const paletteEligible=l=>{const p=palletM2(l);return p>0&&totalQty(l.qty)>2*p};
 const palletCount=l=>{const p=palletM2(l);return p>0?totalQty(l.qty)/p:0};
 const articleRef=l=>String(l.ref||l.reference||l.id||'').trim().toUpperCase();
-let data=null;try{data=JSON.parse(sessionStorage.getItem(KEY)||'null')}catch(_){}
+let data=null;
+try{
+  data=JSON.parse(sessionStorage.getItem(KEY)||'null');
+  if(Array.isArray(data?.items)) data.items=data.items.map(({price,...item})=>item);
+}catch(_){}
 if(data&&(!Number.isFinite(data.createdAt)||data.createdAt>Date.now()||Date.now()-data.createdAt>RECENT_DRAFT_MS)){
  data=null;$('#stale-items').hidden=false;$('#stale-items').textContent='Cette sélection a expiré. Retournez aux lots pour vérifier les disponibilités.';
 }
@@ -75,7 +79,7 @@ $('#recipient').textContent='La demande est transmise à Alessio et au service c
 function promoLine(item,i){
   return `<article class="item" data-i="${i}">
     <input class="includeLot" type="checkbox" checked aria-label="Inclure Tibur 1er choix ${esc(item.format)} dans le mail">
-    <div class="itemHead"><div><h3>Promo Tibur 1er choix</h3><div class="meta">${esc(item.format)}${item.price?` · ${esc(item.price)}`:''}</div></div></div>
+    <div class="itemHead"><div><h3>Promo Tibur 1er choix</h3><div class="meta">${esc(item.format)}</div></div></div>
     <div class="paletteBox show"><label>Nombre de palettes <input class="paletteQty" type="number" min="1" step="1" value="2" required></label></div>
   </article>`;
 }
@@ -90,7 +94,7 @@ function rows(){return(data?.items||[]).map((l,i)=>{const a=itemsEl.querySelecto
 function message(selected){
   const c=data.client||{};
   const lines=selected.map((l,i)=>l.promo
-    ? `${i+1}. Promo Tibur 1er choix · ${l.format}\n   Quantité demandée : ${l.palettes} palette${l.palettes===1?'':'s'}${l.price?`\n   Tarif promo : ${l.price}`:''}`
+    ? `${i+1}. Promo Tibur 1er choix · ${l.format}\n   Quantité demandée : ${l.palettes} palette${l.palettes===1?'':'s'}`
     : `${i+1}. Référence : ${articleRef(l)}\n   Article : ${l.series} ${l.name}\n   Format : ${l.format}\n   Stock annoncé : ${l.qty}${l.m2Pal?`\n   Conditionnement : ${String(l.m2Pal).replace('.',',')} m² / palette`:''}\n   Quantité demandée : ${l.mode==='palette'?`${l.palettes} palette${l.palettes>1?'s':''} (env. ${(l.palettes*l.m2Pal).toFixed(2).replace('.',',')} m²)`:`lot complet (${l.qty})`}`).join('\n\n');const com=commentEl.value.trim();return`Bonjour Alessio, bonjour,\n\nPouvez-vous nous confirmer la disponibilité et la possibilité de bloquer les articles VIEW sélectionnés ci-dessous :\n\n${lines||'Aucun lot sélectionné'}\n\nClient : ${c.societe||c.name||'Client professionnel'}${c.codeClient?`\nCode LRF : ${c.codeClient}`:''}${c.departement?`\nDépartement : ${c.departement}`:''}${com?`\n\nCommentaire :\n${com}`:''}\n\nMerci de nous confirmer la disponibilité ainsi que les conditions d’expédition ou d’enlèvement.\n\nBien cordialement,\nLE ROY FACTORY`}
 function refresh(){
   const selected=rows();

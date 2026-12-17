@@ -1,4 +1,8 @@
-const CACHE='lrf-pwa-v19-fenice-navigation-20261201';
+const CACHE='lrf-pwa-v20-private-client-prices-20261217';
+const LIVE_TARIFF_PAGES = new Set([
+  '/view-lots-septembre-2026.html','/view-lots-demande.html','/elios-rentree-r11-2026.html',
+  '/promo-cersaie.html','/promo-fenice-participation.html','/commande-bilt.html','/tarifs-pro.html'
+]);
 const CORE=['/','/index.html','/assets/img/logo03lrf.png'];
 
 self.addEventListener('install',event=>{
@@ -44,6 +48,10 @@ self.addEventListener('fetch',event=>{
   // Never replay the former public PLAN & POSE entry, even when offline.
   if(url.origin===location.origin && url.pathname==='/assets/js/lrf-plan-pose/app.mjs'){
     event.respondWith(Promise.resolve(new Response('',{status:404})));return;
+  }
+  // No offline fallback for tariff pages, including copies cached by an older release.
+  if(url.origin===location.origin && LIVE_TARIFF_PAGES.has(url.pathname)){
+    event.respondWith(fetch(event.request,{cache:'no-store'}));return;
   }
   // Authenticated prices and APIs must never enter a service-worker cache.
   if(url.origin===location.origin && (/^\/api\//.test(url.pathname)||/\/server\//.test(url.pathname)))return;

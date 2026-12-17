@@ -23,6 +23,7 @@ on:
           - elios-pose-order
           - elios-tariffs
           - client-pricing
+          - client-tariff-corrections
           - bilt-order
           - reitano-catalog
           - crm-private-documents
@@ -122,6 +123,10 @@ jobs:
       - name: Verify BILT net kit pricing and free quantities
         run: node --test functions/test/bilt-pricing.test.cjs
 
+      - name: Validate personalized promo and order pricing
+        if: inputs.function_group == 'client-tariff-corrections'
+        run: node --test functions/test/client-promo-prices.test.cjs functions/test/view-lot-prices.test.cjs functions/test/reitano-pricing.test.cjs
+
       - name: Verify Reitano negotiated pricing
         if: inputs.function_group == 'reitano-catalog'
         run: node --test functions/test/reitano-pricing.test.cjs
@@ -184,6 +189,8 @@ jobs:
               target='functions:biltOrder,functions:biltDecision,functions:biltAutoReleaseSweep'
           if os.environ['FUNCTION_GROUP']=='client-pricing':
               target='functions:getTariffPdf,functions:getNeobathDnaTariff,functions:createProSession,functions:validateProSession,functions:aquahomeCatalog,functions:opalCatalog,functions:reitanoCatalog,functions:biltOrder,functions:neobathAnimaApplication,functions:eliosSamples'
+          if os.environ['FUNCTION_GROUP']=='client-tariff-corrections':
+              target='functions:getTariffPdf,functions:biltOrder,functions:biltDecision,functions:biltAutoReleaseSweep,functions:reitanoCatalog'
           if os.environ['FUNCTION_GROUP']=='fenice-world-tariff':
               target='functions:getTariffPdf'
           if os.environ['FUNCTION_GROUP']=='view-lot-requests':

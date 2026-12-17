@@ -38,7 +38,7 @@ export function localServices(partners=['ELIOS CERAMICA','VIEW CERAMICA'],tariff
         PDF_NAME:'ELIOS-Tarifs-nets-2026-10-20.pdf',
         REVISION:'2026-10-20',
         readEliosRelease:async()=>({elios:tariffData.elios,eliosExact:tariffData.eliosExact||{}}),
-        readEliosPdf:async()=>Buffer.from('%PDF-1.4\nSynthetic protected tariff')
+        readEliosPdf:async()=>{streamed.push('elios-protected-release');return Buffer.from('%PDF-1.4\nSynthetic protected tariff');}
       };
       return name==='./pro-client-pricing.cjs'?require('../../functions/pro-client-pricing.cjs'):name==='./pro-client-access.cjs'?require('../../functions/pro-client-access.cjs'):name==='firebase-functions/v2/https'?{onRequest:(options,handler)=>handler}:name==='firebase-admin'?{firestore,storage:()=>storage}:name==='./lrf-analytics-core'?{writeClientActivity:async()=>{}}:name==='./auth'?{getAgentFromRequest:async()=>null}:name==='google-auth-library'?{GoogleAuth:class{}}:require(name);
     };

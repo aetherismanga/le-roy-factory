@@ -76,56 +76,63 @@
 <footer>© 2026 LE ROY FACTORY — Promo rentrée ELIOS R11</footer>
 
 <script src="assets/js/pro-session-bridge.js?v=20260903-admin1"></script>
-<script>
-const PREFILL_URL='https://getaccountclientprefill-5m3lsyu7bq-uc.a.run.app';
-const PROMO_PRICE='8,00 € / m²';
+<script type="module">
+import {connectPromoClient,loadPromoPrice,currentPromoSession} from './assets/js/elios-r11-promo-price.mjs?v=20261217-1';
 const PALETTE='61,92 m²';
 const lots=[
-{id:'03F3161',series:'SLATE',name:'RIVER · R11',ref:'03F3161',format:'30,5×60,5',qty:'1 001,04 m²',price:PROMO_PRICE,url:'univers-elios-preview.html',palette:PALETTE},
-{id:'03F3121',series:'SLATE',name:'FLAME · R11',ref:'03F3121',format:'30,5×60,5',qty:'1 037,16 m²',price:PROMO_PRICE,url:'univers-elios-preview.html',palette:PALETTE},
-{id:'03F3111',series:'SLATE',name:'GOLD · R11',ref:'03F3111',format:'30,5×60,5',qty:'619,20 m²',price:PROMO_PRICE,url:'univers-elios-preview.html',palette:PALETTE},
-{id:'03F3181',series:'SLATE',name:'GREY · R11',ref:'03F3181',format:'30,5×60,5',qty:'403,77 m²',price:PROMO_PRICE,url:'univers-elios-preview.html',palette:PALETTE},
-{id:'03Q3111',series:'MILLENNIUM QUARTZ',name:'DESERTO · R11',ref:'03Q3111',format:'30,5×60,5',qty:'277,35 m²',price:PROMO_PRICE,url:'univers-elios-preview.html',palette:PALETTE},
-{id:'03Q3161',series:'MILLENNIUM QUARTZ',name:'SCOGLIO · R11',ref:'03Q3161',format:'30,5×60,5',qty:'466,98 m²',price:PROMO_PRICE,url:'univers-elios-preview.html',palette:PALETTE},
-{id:'03Q3171',series:'MILLENNIUM QUARTZ',name:'ROCCIA · R11',ref:'03Q3171',format:'30,5×60,5',qty:'425,70 m²',price:PROMO_PRICE,url:'univers-elios-preview.html',palette:PALETTE},
-{id:'03Q3121',series:'MILLENNIUM QUARTZ',name:'TERRA · R11',ref:'03Q3121',format:'30,5×60,5',qty:'472,14 m²',price:PROMO_PRICE,url:'univers-elios-preview.html',palette:PALETTE}
+{id:'03F3161',series:'SLATE',name:'RIVER · R11',ref:'03F3161',format:'30,5×60,5',qty:'1 001,04 m²',url:'univers-elios-preview.html',palette:PALETTE},
+{id:'03F3121',series:'SLATE',name:'FLAME · R11',ref:'03F3121',format:'30,5×60,5',qty:'1 037,16 m²',url:'univers-elios-preview.html',palette:PALETTE},
+{id:'03F3111',series:'SLATE',name:'GOLD · R11',ref:'03F3111',format:'30,5×60,5',qty:'619,20 m²',url:'univers-elios-preview.html',palette:PALETTE},
+{id:'03F3181',series:'SLATE',name:'GREY · R11',ref:'03F3181',format:'30,5×60,5',qty:'403,77 m²',url:'univers-elios-preview.html',palette:PALETTE},
+{id:'03Q3111',series:'MILLENNIUM QUARTZ',name:'DESERTO · R11',ref:'03Q3111',format:'30,5×60,5',qty:'277,35 m²',url:'univers-elios-preview.html',palette:PALETTE},
+{id:'03Q3161',series:'MILLENNIUM QUARTZ',name:'SCOGLIO · R11',ref:'03Q3161',format:'30,5×60,5',qty:'466,98 m²',url:'univers-elios-preview.html',palette:PALETTE},
+{id:'03Q3171',series:'MILLENNIUM QUARTZ',name:'ROCCIA · R11',ref:'03Q3171',format:'30,5×60,5',qty:'425,70 m²',url:'univers-elios-preview.html',palette:PALETTE},
+{id:'03Q3121',series:'MILLENNIUM QUARTZ',name:'TERRA · R11',ref:'03Q3121',format:'30,5×60,5',qty:'472,14 m²',url:'univers-elios-preview.html',palette:PALETTE}
 ];
-let pricesVisible=false,currentClient=null;
+let unitPrice=null,currentClient=null,priceRequest=null,epoch=0;
+const money=value=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(value);
+function paintPrices(){
+  const label=unitPrice===null?'🔒 Masqué':money(unitPrice);
+  document.querySelectorAll('.price-promo').forEach(el=>{el.textContent=label});
+  body.querySelectorAll('.price span').forEach(el=>{el.textContent=unitPrice===null?label:label+' HT / m²';el.className=unitPrice===null?'locked':'value'});
+}
 const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 const esc=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const body=document.getElementById('lots-body');
 function render(){
-  document.querySelectorAll('.price-promo').forEach(el=>{el.textContent=pricesVisible?'8,00 €':'🔒 Masqué'});
-  body.innerHTML=lots.map(l=>`<tr data-id="${l.id}"><td><input class="check lot-check" type="checkbox" aria-label="Sélectionner ${esc(l.series+' '+l.name)}"></td><td class="product"><strong>${esc(l.series)} ${esc(l.name)} <span class="collection-tag">1ER CHOIX</span></strong><span>Réf. Elios : ${esc(l.ref)}</span></td><td class="format">${esc(l.format)}</td><td class="qty">${esc(l.qty)}</td><td class="palette">${esc(l.palette)}<span class="palette-detail">48 boîtes · palette complète uniquement</span></td><td class="price">${pricesVisible?`<span class="value">${esc(l.price)} HT</span>`:'<span class="locked">🔒 Masqué</span>'}</td><td><a class="btn link-btn" href="${l.url}" target="_blank" rel="noopener">Voir ELIOS</a></td></tr>`).join('');
-  document.querySelectorAll('.lot-check').forEach(c=>c.addEventListener('change',updateSelection));updateSelection();
+  body.innerHTML=lots.map(l=>`<tr data-id="${l.id}"><td><input class="check lot-check" type="checkbox" aria-label="Sélectionner ${esc(l.series+' '+l.name)}"></td><td class="product"><strong>${esc(l.series)} ${esc(l.name)} <span class="collection-tag">1ER CHOIX</span></strong><span>Réf. Elios : ${esc(l.ref)}</span></td><td class="format">${esc(l.format)}</td><td class="qty">${esc(l.qty)}</td><td class="palette">${esc(l.palette)}<span class="palette-detail">48 boîtes · palette complète uniquement</span></td><td class="price"><span class="locked">🔒 Masqué</span></td><td><a class="btn link-btn" href="${l.url}" target="_blank" rel="noopener">Voir ELIOS</a></td></tr>`).join('');
+  document.querySelectorAll('.lot-check').forEach(c=>c.addEventListener('change',updateSelection));updateSelection();paintPrices();
 }
 function selectedLots(){return [...document.querySelectorAll('.lot-check:checked')].map(c=>lots.find(l=>l.id===c.closest('tr').dataset.id)).filter(Boolean)}
 function updateSelection(){const selected=selectedLots();const bar=document.getElementById('selection-bar');bar.hidden=selected.length===0;document.getElementById('selected-count').textContent=selected.length+(selected.length>1?' lots sélectionnés':' lot sélectionné')}
 function setMessage(text,type){const el=document.getElementById('login-msg');el.className='login-msg '+type;el.textContent=text}
-function isEliosAllowed(session){const partners=Array.isArray(session?.partenaires)?session.partenaires:[];return !!session?.isAdmin||partners.some(p=>['elios','eliosceramica','eliosceramiche'].includes(norm(p)))}
-function applySharedProSession(){
-  const session=window.LRF_PRO_SESSION?.read?.();if(!session||!isEliosAllowed(session))return;
-  currentClient=session;pricesVisible=true;render();
-  const fields=document.querySelector('.login-fields');if(fields)fields.style.display='none';const icon=document.querySelector('.lock-icon');if(icon)icon.textContent='🔓';const title=document.querySelector('.login-title');if(title)title.lastChild.textContent='Tarifs ELIOS affichés';
-  const msg=session.isAdmin?`Accès administrateur reconnu — tarifs ELIOS affichés pour ${session.name||session.email||'LE ROY FACTORY'}.`:`Tarifs ELIOS affichés pour ${session.societe||session.codeClient}.`;setMessage(msg,'ok');
+async function applySharedProSession(profile){
+  const stamp=++epoch;
+  priceRequest?.abort();priceRequest=new AbortController();
+  unitPrice=null;currentClient=null;paintPrices();
+  const fields=document.querySelector('.login-fields');fields.style.display='';
+  if(!profile){setMessage('','');return}
+  try{
+    const price=await loadPromoPrice(profile,{signal:priceRequest.signal});
+    if(stamp!==epoch)return;
+    currentClient=profile;unitPrice=price;paintPrices();fields.style.display='none';
+    setMessage(profile.isAdmin?'Tarif ELIOS affiché (espace Agent).':`Tarif ELIOS affiché pour ${profile.societe||profile.codeClient}.`,'ok');
+  }catch(e){if(stamp===epoch)setMessage(e.message,'error')}
 }
 async function authenticate(){
-  let code=document.getElementById('client-code').value.trim().toUpperCase().replace(/\s/g,'');const dep=document.getElementById('client-dep').value.trim().toUpperCase();if(/^\d{1,5}$/.test(code))code='LRF-'+code.padStart(5,'0');document.getElementById('client-code').value=code;
+  let code=document.getElementById('client-code').value.trim().toUpperCase().replace(/\s/g,'');const dep=document.getElementById('client-dep').value.trim().toUpperCase();
+  if(/^\d{1,5}$/.test(code))code='LRF-'+code.padStart(5,'0');document.getElementById('client-code').value=code;
   if(!/^LRF-\d{5}$/.test(code)||!dep){setMessage('Vérifiez votre identifiant LRF et votre département.','error');return}
   const btn=document.getElementById('login-btn');btn.disabled=true;btn.textContent='Vérification…';
-  try{const r=await fetch(PREFILL_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codeClient:code,departement:dep})});let data={};try{data=await r.json()}catch(_){ }
-    if(!r.ok||!data?.success||!data?.client){setMessage('Identifiant client ou département incorrect.','error');return}
-    const client={...data.client,codeClient:code,departement:dep};if(!isEliosAllowed(client)){currentClient=client;pricesVisible=false;render();setMessage('Compte identifié, mais le tarif ELIOS n’est pas autorisé pour ce compte. Contactez Coryne ou Jérôme.','error');return}
-    currentClient=client;pricesVisible=true;window.LRF_PRO_SESSION?.write?.({...client,codeClient:code,departement:dep});render();setMessage(`Tarifs ELIOS affichés pour ${client.societe||code}.`,'ok');btn.textContent='Tarifs affichés';
-  }catch(e){console.error(e);setMessage('Impossible de vérifier le compte pour le moment.','error')}finally{btn.disabled=false;if(!pricesVisible)btn.textContent='Voir mes tarifs'}
+  try{await connectPromoClient(code,dep)}catch(e){setMessage(e.message,'error')}finally{btn.disabled=false;btn.textContent='Voir mes tarifs'}
 }
 function openMailClient(href){
   try{const topDoc=window.top.document;const a=topDoc.createElement('a');a.href=href;a.target='_self';a.style.display='none';topDoc.body.appendChild(a);a.click();a.remove()}catch(_){window.location.href=href}
 }
 document.getElementById('login-btn').addEventListener('click',authenticate);document.querySelectorAll('#client-code,#client-dep').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')authenticate()}));
 document.getElementById('select-all').addEventListener('click',()=>{document.querySelectorAll('.lot-check').forEach(c=>c.checked=true);updateSelection()});document.getElementById('clear-all').addEventListener('click',()=>{document.querySelectorAll('.lot-check').forEach(c=>c.checked=false);updateSelection()});document.getElementById('clear-bottom').addEventListener('click',()=>{document.querySelectorAll('.lot-check').forEach(c=>c.checked=false);updateSelection();scrollTo({top:document.querySelector('.section-head').offsetTop-90,behavior:'smooth'})});
-document.getElementById('request-btn').addEventListener('click',()=>{const selected=selectedLots();if(!selected.length)return;const who=currentClient?.isAdmin?`${currentClient.name||currentClient.email||'Administrateur'} — Administrateur LE ROY FACTORY`:currentClient?`${currentClient.societe||'Client professionnel'} — ${currentClient.codeClient} — département ${currentClient.departement}`:'Client non identifié sur la page';const lines=selected.map((l,i)=>`${i+1}. ${l.ref} — ${l.series} ${l.name} — ${l.format} — stock annoncé : ${l.qty} — palette : ${l.palette} (48 boîtes)`).join('\n');const subject=encodeURIComponent(`Demande disponibilité ELIOS — Promo rentrée — ${selected.length} lot${selected.length>1?'s':''}`);const mailBody=encodeURIComponent(`Bonjour Coryne, bonjour Jérôme,\n\nJe souhaite connaître la disponibilité des lots ELIOS suivants :\n\n${lines}\n\nCondition : palettes complètes uniquement.\n${pricesVisible?'Tarif promo affiché : 8,00 € HT / m².\n':''}\nClient : ${who}\n\nMerci.\nCordialement`);openMailClient(`mailto:coryne@leroyfactory.fr,jerome@leroyfactory.fr?subject=${subject}&body=${mailBody}`)});
-const burger=document.getElementById('burger'),nav=document.getElementById('nav');burger.addEventListener('click',()=>{const open=nav.classList.toggle('mobile-open');burger.setAttribute('aria-expanded',String(open))});window.addEventListener('lrf-pro-session-changed',applySharedProSession);render();applySharedProSession();
+document.getElementById('request-btn').addEventListener('click',()=>{const selected=selectedLots();if(!selected.length)return;const who=currentClient?.isAdmin?`${currentClient.name||currentClient.email||'Administrateur'} — Administrateur LE ROY FACTORY`:currentClient?`${currentClient.societe||'Client professionnel'} — ${currentClient.codeClient} — département ${currentClient.departement}`:'Client non identifié sur la page';const lines=selected.map((l,i)=>`${i+1}. ${l.ref} — ${l.series} ${l.name} — ${l.format} — stock annoncé : ${l.qty} — palette : ${l.palette} (48 boîtes)`).join('\n');const subject=encodeURIComponent(`Demande disponibilité ELIOS — Promo rentrée — ${selected.length} lot${selected.length>1?'s':''}`);const mailBody=encodeURIComponent(`Bonjour Coryne, bonjour Jérôme,\n\nJe souhaite connaître la disponibilité des lots ELIOS suivants :\n\n${lines}\n\nCondition : palettes complètes uniquement.\n${unitPrice===null?'':`Tarif promo affiché : ${money(unitPrice)} HT / m².\n`}\nClient : ${who}\n\nMerci.\nCordialement`);openMailClient(`mailto:coryne@leroyfactory.fr,jerome@leroyfactory.fr?subject=${subject}&body=${mailBody}`)});
+const burger=document.getElementById('burger'),nav=document.getElementById('nav');burger.addEventListener('click',()=>{const open=nav.classList.toggle('mobile-open');burger.setAttribute('aria-expanded',String(open))});window.addEventListener('lrf-pro-session-changed',e=>applySharedProSession(e.detail));render();const session=currentPromoSession();if(session)applySharedProSession(session);else window.LRF_PRO_SESSION?.restore?.();
 </script>
 </body>
 </html>

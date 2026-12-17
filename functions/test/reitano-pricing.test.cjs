@@ -55,3 +55,12 @@ test('unknown, revoked/expired or unmapped terms and unverified product rows do 
   assert.equal(purchaseAmount({sourceHT:250},50),null);
   assert.equal(Object.keys(pricesFor(products,50)).length,20);
 });
+
+test('confirmed Reitano prices reflect personal HT coefficient in catalogue and checkout',()=>{
+  const item={key:'fixture',sourceHT:250,verifiedTariff2026:true};
+  const client={purchasePriceMultiplier:1.8};
+  assert.equal(purchaseAmount(item,50,client),225);
+  assert.deepEqual(pricesFor({fixture:item},50,client),{fixture:225});
+  assert.equal(purchaseAmount(item,50),125);
+  assert.equal(purchaseAmount(item,null,client),null);
+});
