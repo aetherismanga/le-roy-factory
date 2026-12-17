@@ -1,10 +1,20 @@
-import {createAnimaSession, isAnimaAgent} from './neobath-anima-session.mjs?v=20261110-anima24';
+import {createAnimaSession, isAnimaAgent} from './neobath-anima-session.mjs?v=20261217-single-entry1';
 import {animaFrameDocument, animaRoute} from './neobath-anima-document.mjs?v=20261113-unreal25';
 
 const API = 'https://us-central1-le-roy-factory.cloudfunctions.net/neobathAnimaApplication';
 const shell = document.getElementById('anima-private-shell');
 const host = document.getElementById('anima-private-host');
 const status = document.getElementById('anima-access-status');
+const transition = document.getElementById('anima-private-transition');
+const retry = document.getElementById('anima-access-retry');
+let routing = false;
+function showBusy(active) {
+  routing = active;
+  shell.classList?.toggle('is-checking', active);
+  if (retry) retry.disabled = active;
+  if (transition) transition.hidden = !active || !shell.hidden;
+  host.inert = active;
+}
 const config = {
   apiKey: 'AIzaSyA3iuK5Ua8kFccURSqLihLshHnhA4rm2is',
   authDomain: 'le-roy-factory.firebaseapp.com', projectId: 'le-roy-factory',
@@ -17,7 +27,17 @@ let signOutAgent = null;
 const isAnimaUser=user=>isAnimaAgent(user)||!!user?.clientSessionToken;
 function clientUser(){try{const token=sessionStorage.getItem('lrfProSessionToken')||localStorage.getItem('lrfProRememberToken');return token?{uid:'lrf-client-'+token,clientSessionToken:token,getIdToken:async()=>''}:null;}catch{return null;}}
 const PROJECT_ACTIONS = new Set(['unreal-session','quote','projects-list', 'projects-save', 'projects-delete', 'projects-email', 'projects-order']);
-const selectedView = () => new URL(location.href).searchParams.get('studioView') === 'atelier' ? 'atelier' : 'home';
+const selectedView = () => {
+  const view = new URL(location.href).searchParams.get('studioView');
+  return ['atelier','home'].includes(view) ? view : 'guided';
+};
+async function navigateView({view, search = '', hash = ''}) {
+  if (routing || !currentUser || !['atelier','home'].includes(view)) return;
+  const url = animaRoute(location.href, {view, search, hash});
+  if (url === location.href) return;
+  history.pushState({anima: true}, '', url);
+  await refresh(currentUser, {force: true, retain: true, view: selectedView()});
+}
 
 function unmount() {
   // Destroying the frame releases the full Studio One renderer and all private
@@ -32,20 +52,40 @@ function unmount() {
 const refresh = createAnimaSession({
   unmount,
   status(message) {status.textContent = message;},
-  async request(user) {
-    const view = selectedView();
+  busy: showBusy,
+  async request(user, {view: entry, signal}) {
+    const guided = entry === 'guided';
+    const requestBody = guided ? {action: 'authorize'} : {action: 'application', view: entry};
     const token = await user.getIdToken();
     const response = await fetch(API, {method: 'POST', cache: 'no-store', headers: {
       'Content-Type': 'application/json', Authorization: 'Bearer ' + token
-    }, body: JSON.stringify({action: 'application', view,...(user.clientSessionToken?{sessionToken:user.clientSessionToken}:{})}), signal: AbortSignal.timeout(45000)});
+    }, body: JSON.stringify({...requestBody,...(user.clientSessionToken?{sessionToken:user.clientSessionToken}:{})}), signal: AbortSignal.any ? AbortSignal.any([signal, AbortSignal.timeout(45000)]) : signal});
     let data;
     try {data = await response.json();} catch (_) {throw Error('Atelier momentanément indisponible. Réessayez dans un instant.');}
     if (!response.ok || !data.success) throw Error(data.error || 'Accès refusé. Reconnectez-vous à votre espace agent.');
-    if (data.engine !== 'studio-one' || data.view !== view || typeof data.html !== 'string' || typeof data.css !== 'string' || typeof data.module !== 'string' || !data.catalogue || !data.visuals) throw Error('La nouvelle version de l’atelier est en cours de publication. Réessayez dans un instant.');
+    if (guided) {
+      // The guided draft has no prices or project documents; no 3D application
+      // payload is requested just to verify the initial workspace entry.
+      const {mountNeobathGuided} = await import('./neobath-anima-guided.mjs?v=20261217-guided1');
+      return {...data, mountNeobathGuided, guidedScope: isAnimaAgent(user) ? user.uid : ''};
+    }
+    if (data.engine !== 'studio-one' || data.view !== entry || typeof data.html !== 'string' || typeof data.css !== 'string' || typeof data.module !== 'string' || !data.catalogue || !data.visuals) throw Error('La nouvelle version de l’atelier est en cours de publication. Réessayez dans un instant.');
     return data;
   },
   mount(data) {
-    unmount();
+    if (moduleURL) URL.revokeObjectURL(moduleURL);
+    moduleURL = '';
+    if (data.mountNeobathGuided) {
+      host.replaceChildren();
+      currentFrame = null;
+      data.mountNeobathGuided(host, {
+        scope: data.guidedScope,
+        openAdvanced: options => navigateView(options || {view: 'atelier'}),
+      });
+      shell.hidden = true;
+      document.title = 'Neobath · Composition guidée | LE ROY FACTORY';
+      return;
+    }
     moduleURL = URL.createObjectURL(new Blob([data.module], {type: 'text/javascript'}));
     const frame = document.createElement('iframe');
     frame.title = data.view === 'atelier' ? 'Neobath Anima — atelier 3D' : 'Neobath Anima — configuration Studio One';
@@ -66,6 +106,7 @@ addEventListener('message', async event => {
   const user = currentUser;
   if (!frame || event.source !== frame.contentWindow || event.origin !== location.origin || !isAnimaUser(user)) return;
   const data = event.data;
+  if (routing && data?.type !== 'anima-logout') return;
   if (data?.type === 'anima-history') {
     try {
       const url = animaRoute(location.href, {view: selectedView(), search: data.url});
@@ -75,16 +116,12 @@ addEventListener('message', async event => {
     return;
   }
   if (data?.type === 'anima-navigate') {
-    try {
-      const url = animaRoute(location.href, {view: data.view, search: data.search, hash: data.hash});
-      history.pushState({anima: true}, '', url);
-      await refresh(user, {force: true});
-    } catch (error) {status.textContent = error.message;}
+    try {await navigateView(data);} catch (error) {status.textContent = error.message;}
     return;
   }
   if (data?.type === 'anima-logout') {
-    unmount();
     currentUser=null;
+    await refresh(null);
     try {await signOutAgent?.();} catch (_) {status.textContent = 'Déconnexion indisponible. Fermez cet onglet puis reconnectez-vous.';}
     return;
   }
@@ -101,7 +138,7 @@ addEventListener('message', async event => {
     const response = await fetch(unreal?'https://studio-one-beta-test-v2.vercel.app/api/unreal':API, {method: 'POST', cache: 'no-store', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + (unreal&&user.clientSessionToken?user.clientSessionToken:token)}, body: unreal?JSON.stringify({app:'neobath-anima',aspect:payload?.aspect}):encoded, signal: AbortSignal.timeout(65000)});
     const responseData = await response.json();
     if (!unreal && [401, 403].includes(response.status)) {
-      if (frame === currentFrame && currentUser?.uid === user.uid) {unmount();status.textContent = 'Votre session agent a expiré. Reconnectez-vous pour ouvrir cet atelier privé.';}
+      if (frame === currentFrame && currentUser?.uid === user.uid) {currentUser=null;await refresh(null);status.textContent = 'Votre session agent a expiré. Reconnectez-vous pour ouvrir cet atelier privé.';}
       return;
     }
     result = {type: 'anima-api-result', requestId, ok: response.ok && (unreal || responseData.success === true), data: responseData, error: responseData.error || '', status: response.status};
@@ -111,13 +148,13 @@ addEventListener('message', async event => {
   if (frame === currentFrame && currentUser?.uid === user.uid && isAnimaUser(currentUser)) frame.contentWindow.postMessage(result, location.origin);
 });
 
-document.getElementById('anima-access-retry').addEventListener('click', () => refresh(currentUser, {force: true}));
+retry?.addEventListener('click', () => refresh(currentUser || clientUser(), {force: true, view: selectedView()}));
 addEventListener('popstate', () => {
   if (isAnimaUser(currentUser)) {try {currentFrame?.contentWindow.LRF_PROJECT_WORKSPACE?.flush?.();} catch (_) {}}
-  refresh(currentUser, {force: true});
+  refresh(currentUser, {force: true, retain: true, view: selectedView()});
 });
-addEventListener('pageshow', event => {if (event.persisted) refresh(currentUser, {force: true});});
-const restoredClient=clientUser();if(restoredClient){currentUser=restoredClient;refresh(restoredClient);}
+addEventListener('pageshow', event => {if (event.persisted) refresh(currentUser, {force: true, retain: true, view: selectedView()});});
+const restoredClient=clientUser();if(restoredClient){currentUser=restoredClient;refresh(restoredClient, {view: selectedView()});}
 try {
   const [appSDK, authSDK] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js'),
@@ -126,8 +163,11 @@ try {
   const app = appSDK.getApps().find(app => app.options.projectId === config.projectId) || appSDK.initializeApp(config);
   const auth = authSDK.getAuth(app);
   signOutAgent = async () => {sessionStorage.removeItem('lrfProSessionToken');localStorage.removeItem('lrfProRememberToken');await authSDK.signOut(auth);};
-  authSDK.onIdTokenChanged(auth, user => {const next=isAnimaAgent(user)?user:clientUser();if(next?.clientSessionToken&&currentUser?.uid===next.uid)return;currentUser=next;refresh(currentUser);});
+  authSDK.onIdTokenChanged(auth, user => {const next=isAnimaAgent(user)?user:clientUser();if(next?.clientSessionToken&&currentUser?.uid===next.uid)return;currentUser=next;refresh(currentUser, {view: selectedView()});});
 } catch (_) {
-  unmount();
-  status.textContent = 'Connexion indisponible. Vérifiez votre connexion puis réessayez.';
+  if (!restoredClient) {
+    showBusy(false);
+    unmount();
+    status.textContent = 'Connexion indisponible. Vérifiez votre connexion puis réessayez.';
+  }
 }

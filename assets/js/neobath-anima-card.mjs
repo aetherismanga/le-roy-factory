@@ -4,6 +4,7 @@ import {isAnimaAgent} from './neobath-anima-session.mjs?v=20261102-1';
 // authorization, never from a stored agentLoggedIn/PRO/admin browser flag.
 let generation = 0;
 let card;
+let authorizingUid = '';
 try {
   const [appSDK, authSDK] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js'),
@@ -15,10 +16,13 @@ try {
     appId: '1:249878619253:web:05f051710b6251dbfa843c'
   });
   authSDK.onIdTokenChanged(authSDK.getAuth(app), async user => {
+    const uid = isAnimaAgent(user) ? user.uid : '';
+    if (uid && uid === authorizingUid) return;
     const current = ++generation;
+    authorizingUid = uid;
     card?.remove();
     card = null;
-    if (!isAnimaAgent(user)) return;
+    if (!uid) return;
     try {
       const token = await user.getIdToken();
       const response = await fetch('https://us-central1-le-roy-factory.cloudfunctions.net/neobathAnimaApplication', {
@@ -32,8 +36,9 @@ try {
       card = document.createElement('article');
       card.className = 'config-card';
       card.dataset.privateAnima = 'true';
-      card.innerHTML = '<div class="config-logo" style="color:#376052;font-family:Georgia,serif;font-size:29px;letter-spacing:3px">NEOBATH <span style="font-size:15px;margin-left:10px">ANIMA</span></div><h2>Neobath Anima · Atelier privé</h2><p>Composez les meubles Pura et Ribelle, choisissez leurs finitions et visualisez votre composition en 3D. Version de travail réservée à Jérôme et Coryne.</p><a class="config-open" href="neobath-anima-configurateur.html">Ouvrir mon atelier privé</a>';
+      card.innerHTML = '<div class="config-logo" style="color:#352c24;font-family:Georgia,serif;font-size:29px;letter-spacing:3px">NEOBATH <span style="font-size:15px;margin-left:10px">ANIMA / DNA</span></div><h2>Neobath · Atelier privé</h2><p>Choisissez ANIMA ou DNA. Composez un meuble ANIMA pas à pas avant d’ouvrir l’atelier 3D. Version de travail réservée à Jérôme et Coryne.</p><a class="config-open" href="neobath-anima-configurateur.html">Ouvrir mon atelier privé</a>';
       grid.prepend(card);
     } catch (_) { /* No successful authorization means no visible card. */ }
+    finally {if (current === generation) authorizingUid = '';}
   });
 } catch (_) { /* Public configurators remain available if auth is offline. */ }
