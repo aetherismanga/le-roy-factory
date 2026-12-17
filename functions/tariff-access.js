@@ -9,6 +9,7 @@ const {findEligibleProClient} = require('./pro-client-access.cjs');
 const {clientFromSessionToken} = require('./pro-session');
 const {purchasePriceMultiplier,adjustedEliosRates,adjustedAmount} = require('./pro-client-pricing.cjs');
 const {REVISION, PDF_NAME, readEliosRelease, readEliosPdf} = require('./elios-tariff-release.cjs');
+const {GLUE_EFFECTIVE_DATE,GLUE_ACTIVATION_UTC,GLUE_SOURCE,indexGlue2027,updateGlueRows}=require('./propamsa-glue-release.cjs');
 
 const db = admin.firestore();
 const bucket = admin.storage().bucket();
@@ -240,13 +241,31 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
       const list=JSON.parse(bytes.toString('utf8'));
       const groups=new Set(['colle','joint','epoxy','facade','ciment','primaires']);
       if(list.version!==1||list.effectiveDate!=='2026-07-01'||list.currency!=='EUR'||!Array.isArray(list.rows)||!list.rows.length||list.rows.length>600)throw new Error('Tarif net privé invalide.');
-      const seen=new Set(),rows=list.rows.map(row=>{
+      const active=Date.now()>=GLUE_ACTIVATION_UTC;
+      const preview=!!agent&&req.body.previewGlue2027===true;
+      let selected=list.rows,unpriced=[],glueCount=null;
+      if(active||preview){
+        try{
+          await ensureDrivePdf(GLUE_SOURCE);
+          const [overlay]=await bucket.file(GLUE_SOURCE.storagePath).download({validation:'crc32c'});
+          if(createHash('sha256').update(overlay).digest('hex')!==GLUE_SOURCE.pdfSha256)throw Error('Index colles privé non conforme.');
+          const staged=updateGlueRows(list.rows,indexGlue2027(JSON.parse(overlay.toString('utf8'))));
+          selected=staged.rows;unpriced=staged.unpriced;glueCount=staged.glueCount;
+        }catch(error){
+          if(preview)throw error;
+          console.error('Molins glue 2027 index unavailable',error.code||error.name);
+          unpriced=list.rows.filter(x=>x[2]==='colle').map(x=>x[0]);
+          selected=list.rows.filter(x=>x[2]!=='colle');
+        }
+      }
+      if(preview)return res.json({success:true,ready:glueCount===24&&unpriced.length===1&&unpriced[0]==='P1171',effectiveDate:GLUE_EFFECTIVE_DATE,glueCount,unpriced});
+      const seen=new Set(),rows=selected.map(row=>{
         if(!Array.isArray(row)||row.length!==5)throw new Error('Ligne tarifaire privée invalide.');
         const [ref,title,group,cents,pack]=row;
         if(!/^[A-Z][0-9]{4,8}$/.test(ref)||seen.has(ref)||!groups.has(group)||!Number.isSafeInteger(cents)||cents<1||cents>1e8||typeof title!=='string'||!title||title.length>220||typeof pack!=='string'||!pack||pack.length>90)throw new Error('Montant ou conditionnement non valide.');
         seen.add(ref);return [ref,title,group,adjustedAmount(cents,client,0),pack];
       });
-      return res.json({success:true,version:1,effectiveDate:list.effectiveDate,currency:'EUR',rows});
+      return res.json({success:true,version:1,effectiveDate:list.effectiveDate,currency:'EUR',rows,...(active?{glueEffectiveDate:GLUE_EFFECTIVE_DATE,unpricedGlue:unpriced}:{} )});
     }
     if(!agent){
       client=await verifiedClient(codeClient,departement);

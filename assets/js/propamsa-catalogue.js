@@ -1,5 +1,5 @@
 import {checkCatalogue,searchCatalogue,restoreBasket,LIMIT} from './propamsa-catalogue-model.mjs?v=4';
-import {canRequestNet,fetchPropamsaNet} from './propamsa-net-pro.mjs?v=4';
+import {canRequestNet,fetchPropamsaNet} from './propamsa-net-pro.mjs?v=20261217-colles2027';
 import {lineFor,logisticsFor,modeFor,plural,recipients,kg,euro,exportText,isCount} from './propamsa-order-model.mjs?v=2';
 import {isJoint,jointColor,colorChoices,colorSwatch} from './propamsa-joint-colors.mjs?v=1';
 import {glueUse,glueUseLabels} from './propamsa-glue-use.mjs?v=1';
@@ -32,7 +32,7 @@ export async function renderPropamsa(host){
  if(!host.isConnected)return;host.dataset.propMounted='true';
  const byRef=new Map(pack.items.map(x=>[x.ref,x])), data=ref=>meta?.skus?.[ref]||{};
  let basket={};try{basket=restoreBasket(pack.items,JSON.parse(localStorage.getItem(STORE)||'{}'));}catch{}
- let prices=new Map(),seq=0,controller,limit=LIMIT,openRef='',priceState='inconnu',color='',paletteOpen=false;
+ let prices=new Map(),unpricedGlue=new Set(),seq=0,controller,limit=LIMIT,openRef='',priceState='inconnu',color='',paletteOpen=false;
  host.innerHTML=`
  <div class="prop-top"><h2>Choisir mes produits</h2></div>
  <div class="prop-toolbar prop-order-toolbar"><label>Rechercher un produit<input type="search" data-prop-q placeholder="Nom, référence, classe, couleur…" autocomplete="off"></label>
@@ -49,11 +49,11 @@ export async function renderPropamsa(host){
  <dialog class="prop-detail" aria-labelledby="prop-detail-title"><form method="dialog"><button class="prop-close" aria-label="Fermer la fiche" autofocus>Fermer ×</button></form><div data-prop-detail></div></dialog>`;
  const $=s=>host.querySelector(s), sel=$('[data-prop-f]'),q=$('[data-prop-q]'),list=$('[data-prop-grid]'),sort=$('[data-prop-sort]'),basketNode=$('.prop-basket'),cart=$('[data-prop-cart]'),detail=$('.prop-detail'),more=$('[data-prop-more]'),glue=$('[data-prop-glue]'),glueWrap=$('[data-prop-glue-wrap]');
  sel.append(...Object.keys(pack.families).map(k=>new Option(titles[k]||pack.families[k],k)));
- function spec(x){return logisticsFor(x,data(x.ref),prices.get(x.ref));}
+ function spec(x){return {...logisticsFor(x,data(x.ref),prices.get(x.ref)),ref:x.ref};}
  function lines(){return Object.entries(basket).map(([ref,n])=>lineFor(byRef.get(ref),n,data(ref),prices.get(ref)));}
  function summary(specs,compact=false){
   const {price,palette,orderNetKg,mode,unitsPerOrder}=specs;
-  const unitLine=price?`<strong class="prop-price">${euro(price.unitCents)} ${price.perPack>1?'env. / '+esc(price.unit):'net / '+esc(price.unit)}</strong>${price.perPack>1?`<small>${euro(price.cents)} net le carton · ${price.perPack} unités</small>`:''}`:'';
+  const unitLine=price?`<strong class="prop-price">${euro(price.unitCents)} ${price.perPack>1?'env. / '+esc(price.unit):'net / '+esc(price.unit)}</strong>${price.perPack>1?`<small>${euro(price.cents)} net le carton · ${price.perPack} unités</small>`:''}`:unpricedGlue.has(specs.ref)?'<small>Tarif 2027 sur demande</small>':'';
   const packLine=`<small>Commande : ${esc(mode)}${unitsPerOrder&&mode!=='rouleau'&&mode!=='conditionnement'?' de '+unitsPerOrder+' '+esc(mode==='palette'&&palette?.unitLabel||'unité(s)'):''}${orderNetKg?' · '+esc(kg(orderNetKg))+' net':compact?'':' · Poids à confirmer'}</small>`;
   return `<div class="prop-conditions">${unitLine}${specs.unitKg&&!compact?`<small>Poids net unitaire : ${esc(kg(specs.unitKg))}</small>`:''}${packLine}${mode==='palette'&&!Number.isInteger(palette?.salesUnits)?'<small>Nombre d’unités par palette à confirmer.</small>':''}</div>`;
  }
@@ -112,14 +112,14 @@ export async function renderPropamsa(host){
   openRef=x.ref;if(!detail.open){detail.showModal();detail.scrollTop=0;}
  }
  async function refreshPrices(){
-  const mine=++seq;controller?.abort();prices.clear();$('[data-prop-sort-wrap]').hidden=true;
+  const mine=++seq;controller?.abort();prices.clear();unpricedGlue.clear();$('[data-prop-sort-wrap]').hidden=true;
   const agent=sctx()?.isAdmin===true||sctx()?.admin===true;
   if(!canRequestNet()&&!agent){priceState='refus';$('[data-prop-price-info]').innerHTML='<a href="tarifs-pro.html#propamsa">Se connecter pour voir les prix nets</a>';render(false);syncBasket();if(detail.open&&openRef)openSpec(byRef.get(openRef),true);return;}
   if(priceState!=='charge')$('[data-prop-price-info]').textContent='Chargement des prix nets…';
   controller=new AbortController();
   try{const a=await fetchPropamsaNet({agent,signal:controller.signal});if(seq!==mine||!host.isConnected)return;
-   prices=new Map(a.rows.map(x=>[x[0],x]));priceState='charge';$('[data-prop-sort-wrap]').hidden=false;
-   $('[data-prop-price-info]').textContent='Prix nets à l’unité · commande selon conditionnement.';
+   prices=new Map(a.rows.map(x=>[x[0],x]));unpricedGlue=new Set(Array.isArray(a.unpricedGlue)?a.unpricedGlue:[]);priceState='charge';$('[data-prop-sort-wrap]').hidden=false;
+   $('[data-prop-price-info]').textContent=a.glueEffectiveDate==='2027-02-01'?'Colles : tarif applicable depuis le 1er février 2027 · prix net selon conditionnement.':'Prix nets à l’unité · commande selon conditionnement.';
   }catch{if(seq!==mine)return;priceState='refus';$('[data-prop-price-info]').innerHTML='<a href="tarifs-pro.html#propamsa">Vérifier mon accès aux prix nets</a>';}
   render(false);syncBasket();if(detail.open&&openRef)openSpec(byRef.get(openRef),true);
  }

@@ -31,6 +31,7 @@ on:
           - crm-client-code-rotation
           - view-lot-requests
           - fenice-world-tariff
+          - molins-glue-tariff
 
 concurrency:
   group: firebase-functions-production
@@ -132,6 +133,10 @@ jobs:
         if: inputs.function_group == 'client-order-history'
         run: node --test functions/test/client-order-history.test.cjs
 
+      - name: Verify Molins glue effective date and protected pricing
+        if: inputs.function_group == 'molins-glue-tariff'
+        run: node --test functions/test/propamsa-glue-release.test.cjs functions/test/client-promo-prices.test.cjs
+
       - name: Verify Reitano negotiated pricing
         if: inputs.function_group == 'reitano-catalog'
         run: node --test functions/test/reitano-pricing.test.cjs
@@ -198,7 +203,7 @@ jobs:
               target='functions:getTariffPdf,functions:biltOrder,functions:biltDecision,functions:biltAutoReleaseSweep,functions:reitanoCatalog'
           if os.environ['FUNCTION_GROUP']=='client-order-history':
               target='functions:clientOrderHistory,functions:randalProjects,functions:aquahomeCatalog,functions:reitanoCatalog,functions:saxsoOrder'
-          if os.environ['FUNCTION_GROUP']=='fenice-world-tariff':
+          if os.environ['FUNCTION_GROUP'] in ('fenice-world-tariff','molins-glue-tariff'):
               target='functions:getTariffPdf'
           if os.environ['FUNCTION_GROUP']=='view-lot-requests':
               target='functions:viewLotsRequest'
@@ -253,6 +258,17 @@ jobs:
           --project le-roy-factory
           --only ${{ steps.targets.outputs.only }}
           --non-interactive
+
+      - name: Verify Molins colles do not disclose prices without a PRO session
+        if: inputs.function_group == 'molins-glue-tariff'
+        run: |
+          node - <<'JS'
+          (async()=>{
+            const response=await fetch('https://gettariffpdf-5m3lsyu7bq-uc.a.run.app',{method:'POST',headers:{'Content-Type':'application/json',Origin:'https://leroyfactory.fr'},body:JSON.stringify({tariffId:'propamsa-net-2026',previewGlue2027:true})});
+            const data=await response.json();
+            if(response.status!==401||data.success!==false||data.rows)throw Error('Molins PRO protection check failed: '+response.status);
+          })().catch(error=>{console.error(error.message);process.exit(1);});
+          JS
 
       - name: Verify the CRM private document endpoint rejects anonymous requests
         if: inputs.function_group == 'crm-private-documents'
