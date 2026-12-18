@@ -124,7 +124,7 @@ async function sendPayload(payload) {
 }
 
 exports.sendGroupEmail = onRequest({
-  secrets: ["SMTP_PASSWORD_JEROME", "SMTP_PASSWORD_CORYNE"],
+  secrets: ["SMTP_PASSWORD_JEROME", "SMTP_PASSWORD_CORYNE", "GMAIL_AGENCY_APP_PASSWORD"],
   timeoutSeconds: 180,
   memory: "512MiB"
 }, async (req, res) => {
