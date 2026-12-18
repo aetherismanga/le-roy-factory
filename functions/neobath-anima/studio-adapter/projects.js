@@ -124,6 +124,7 @@ export function validateProject(data) {
       if(s.topAutoFit!==undefined&&typeof s.topAutoFit!=='boolean')throw Error('Mode d’ajustement du plan invalide.');
       const form=CABINET_FORMATS.find(f=>f.id===s.format);
       if(!form||!form.allowedWidths.includes(s.width)||!finishes.has(s.finish))throw Error('Format ou finition de meuble Anima inconnu.');
+      if(s.plumbingOpening!==undefined&&(typeof s.plumbingOpening!=='boolean'||s.plumbingOpening&&CABINET_FORMATS.find(form=>form.id===s.format)?.subtype!=='vanity'))throw Error('Passage de siphon incompatible avec ce caisson.');
       resolveFurnitureAccessories(s);const accessoryPlacementError=furnitureAccessoryPlacementError(s,p);if(accessoryPlacementError)throw Error(accessoryPlacementError);
       const context=continuousTopContext(data,item);
       if(!context)throw Error('Le plan continu doit reposer sur des meubles juxtaposés, sans autre plan, à la même hauteur.');

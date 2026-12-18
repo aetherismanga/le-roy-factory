@@ -25,7 +25,9 @@ export function transformAnimaBasinDragAtelier(source){
  if(!source.includes(commit))throw Error('Studio One product drag commit contract changed.');
  source=source.replace(commit,"commitProduct:({type,options,placement})=>type==='basin'?__animaCommitBasinDrop(options):addItem(type,placement.wall,{...options,placement,strictPlacement:true})");
  source=source.replace('onStart:()=>{viewTween=null;stopOrbit();closeInspector();},onEnd:()=>invalidate(),invalidate:()=>invalidate(false,false)',"onStart:descriptor=>{if(descriptor.type==='basin'){__animaBasinDragActive=true;__animaBasinDragCommitted=false;clearTimeout(projectTimer);projectTimer=null;journal?.record(collectProject());}viewTween=null;stopOrbit();closeInspector();},onEnd:()=>{if(__animaBasinDragActive){__animaBasinDragActive=false;if(!__animaBasinDragCommitted)scheduleProjectCheckpoint();}invalidate();},invalidate:()=>invalidate(false,false)");
- source=source.replace('invalidate:()=>invalidate(false,false)});\n}\nfunction setupPicking(){','invalidate:()=>invalidate(false,false)});\n __animaPremiumSidebar();\n}\nfunction setupPicking(){');
+ const bindAnchor=/invalidate:\(\)=>invalidate\(false,false\)\}\);\r?\n\}\r?\nfunction setupPicking\(\)\{/;
+ if(!bindAnchor.test(source))throw Error('Studio One product drag initialization contract changed.');
+ source=source.replace(bindAnchor,'invalidate:()=>invalidate(false,false)});\n __animaPremiumSidebar();\n}\nfunction setupPicking(){');
  return prelude+source;
 }
 export function transformAnimaBasinDragShared(source){

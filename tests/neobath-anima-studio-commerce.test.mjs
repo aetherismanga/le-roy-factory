@@ -1,3 +1,4 @@
+import {guidedSiphonChoice,guidedLowStorageModels} from '../functions/neobath-anima/studio-adapter/commerce/guided.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -161,7 +162,7 @@ test('both H70 demi-colonnes use native PA4070 visuals, Anima prices and survive
 test('the retained wizard describes one or four glass shelves for the actual selected column',()=>{
   const source=transformHomeSource(readFileSync(new URL('../studio-one/src/commerce/home.js',import.meta.url),'utf8')),ast=parse(source,{ecmaVersion:'latest',sourceType:'module'}),node=ast.body.find(n=>n.type==='FunctionDeclaration'&&n.id.name==='renderWizard');
   const fields=new Map(),field=id=>{if(!fields.has(id))fields.set(id,{innerHTML:'',querySelectorAll:()=>[]});return fields.get(id);};
-  const context={C,step:3,draft:{...initialDraft(),column:true,columnModel:'pura-half-column'},$:field,esc:String,productCard:(_id,name,detail)=>name+' '+detail,swatches:()=>'',error:()=>{},attachPreview:()=>{}};vm.createContext(context);vm.runInContext(source.slice(node.start,node.end),context);
+  const context={C,guidedSiphonChoice,guidedLowStorageModels,currentAnimaDraft:()=>context.draft,step:3,draft:{...initialDraft(),column:true,columnModel:'pura-half-column'},$:field,esc:String,productCard:(_id,name,detail)=>name+' '+detail,swatches:()=>'',field:()=>'',error:()=>{},attachPreview:()=>{}};vm.createContext(context);vm.runInContext(source.slice(node.start,node.end),context);
   for(const [model,description,height] of [['pura-half-column','1 étagère en verre.',110],['ribelle-column','4 étagères en verre.',30]]){
     context.draft.columnModel=model;context.renderWizard();const html=field('#step-content').innerHTML;assert.ok(html.includes(description));assert.ok(!html.includes('quatre étagères'));assert.equal(draftProject({...context.draft}).items.find(item=>item.type==='column').placement.height,height);
   }

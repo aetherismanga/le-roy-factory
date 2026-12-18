@@ -1,6 +1,6 @@
 import {restoreAnimaProjectEntry} from './neobath-anima-project-entry.mjs?v=20261218-project1';
 import {createAnimaSession, isAnimaAgent} from './neobath-anima-session.mjs?v=20261218-project1';
-import {animaFrameDocument, animaRoute} from './neobath-anima-document.mjs?v=20261218-project1';
+import {animaFrameDocument, animaRoute} from './neobath-anima-document.mjs?v=20261218-guided2d';
 
 const API = 'https://us-central1-le-roy-factory.cloudfunctions.net/neobathAnimaApplication';
 const shell = document.getElementById('anima-private-shell');
@@ -72,7 +72,7 @@ const refresh = createAnimaSession({
     try {data = await response.json();} catch (_) {throw Error('Atelier momentanément indisponible. Réessayez dans un instant.');}
     if (!response.ok || !data.success) throw Error(data.error || 'Accès refusé. Reconnectez-vous à votre espace agent.');
     if (data.engine !== 'studio-one' || data.view !== view || typeof data.html !== 'string' || typeof data.css !== 'string' || typeof data.module !== 'string' || !data.catalogue || !data.visuals) throw Error('La nouvelle version de l’atelier est en cours de publication. Réessayez dans un instant.');
-    return {...data, module: restoreAnimaProjectEntry(data.module)};
+    return {...data, module: view==='home'?restoreAnimaProjectEntry(data.module):data.module};
   },
   mount(data) {
     if (moduleURL) URL.revokeObjectURL(moduleURL);

@@ -5,7 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {resolve,dirname,relative,join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {gzipSync} from 'node:zlib';
-import {transformCommonStudioSource,transformSharedStudioSource,studioBody,brandCSS} from '../functions/neobath-anima/studio-adapter/studio-source-transform.mjs';
+import {transformCommonStudioSource,transformSharedStudioSource,studioBody,brandCSS,animaFamilyCSS} from '../functions/neobath-anima/studio-adapter/studio-source-transform.mjs';
 import {transformOriginalModel} from '../functions/neobath-anima/studio-adapter/model-transform.mjs';
 import {ANIMA_STUDIO_RELEASE_ID} from '../functions/neobath-anima/studio-adapter/release.mjs';
 
@@ -53,7 +53,7 @@ for(const name of ['commerce/home.html','atelier.html','commerce/home.css','comm
 metadata['studio-one/dist/style.css']=sha(readFileSync(join(root,'studio-one/dist/style.css')));
 writeFileSync(join(output,'accueil.html'),studioBody(readFileSync(join(studio,'commerce/home.html'),'utf8'),CABINET_FORMATS)+'\n');
 writeFileSync(join(output,'atelier.html'),studioBody(readFileSync(join(studio,'atelier.html'),'utf8'),CABINET_FORMATS)+'\n');
-writeFileSync(join(output,'accueil.css'),readFileSync(join(studio,'commerce/home.css'),'utf8')+brandCSS);
+writeFileSync(join(output,'accueil.css'),readFileSync(join(studio,'commerce/home.css'),'utf8')+animaFamilyCSS+readFileSync(join(adapter,'dna-guided.css'),'utf8')+brandCSS);
 writeFileSync(join(output,'atelier.css'),[readFileSync(join(root,'studio-one/dist/style.css'),'utf8'),readFileSync(join(studio,'commerce/atelier.css'),'utf8'),readFileSync(join(studio,'mobile.css'),'utf8'),brandCSS].join('\n'));
 writeFileSync(join(output,'catalogue.json'),readFileSync(join(root,'functions/neobath-anima/catalogue.json')));
 writeFileSync(join(output,'visuals.json'),readFileSync(join(root,'assets/data/neobath-anima-visuals.json')));

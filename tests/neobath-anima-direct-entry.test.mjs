@@ -32,13 +32,13 @@ test('Resume and edit use the native wizard, while prior room projects open on t
  values.set('flow',{view:'wizard',step:2});
  runInNewContext('('+handler('#resume-project')+')()',ctx);
  runInNewContext('('+handler('#edit-choices')+')()',ctx);
- assert.deepEqual(views,[['wizard',2],['wizard',4]]);
+ assert.deepEqual(views,[['wizard',2],['wizard',0]]);
  values.set('flow',{view:'atelier'});
  runInNewContext('('+handler('#resume-project')+')()',ctx);
  assert.deepEqual(opened,[['old current','previous identity']]);
 });
 test('Compatibility refuses an unrecognized old bundle, but accepts the updated native source',()=>{
- assert.throws(()=>restoreAnimaProjectEntry('arbitrary source'),/incompatible/);
+ assert.throws(()=>restoreAnimaProjectEntry('arbitrary source'),/Parcours de création ANIMA non reconnu/);
  const source='window.ANIMA_PROJECT_COMPOSITION_ONLY=true;';
  assert.equal(restoreAnimaProjectEntry(source),source);
 });

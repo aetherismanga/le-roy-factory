@@ -35,13 +35,15 @@ export function animaFrameDocument(data, moduleURL, parentOrigin = 'https://lero
   const view = data.view === 'atelier' ? 'atelier' : 'home';
   const base = studio ? 'https://studio-one-beta-test-v2.vercel.app/' : 'https://leroyfactory.fr/';
   const projectOnly = studio && view === 'home';
-  const projectStyle = projectOnly ? '<link rel="stylesheet" href="' + new URL('/assets/css/neobath-anima-project.css?v=20261218-project1', parentOrigin).href + '">' : '';
+  const projectStyle = projectOnly ? '<link rel="stylesheet" href="' + new URL('/assets/css/neobath-anima-project.css?v=20261218-guided2d', parentOrigin).href + '">' : '';
   const materials = projectOnly ? 'if(typeof HTMLImageElement!=="undefined")(' + installAnimaRovereMedia.toString() + ')(' + safeAnimaJSON(parentOrigin) + ');' : '';
   const expo = new URL('/assets/img/neobath-anima-2026/expo-visuals/pura-80-rovere-alba-tk80.webp', parentOrigin).href;
   const html = projectOnly ? data.html
     .replace('id="landing-image" alt="Salle de bains du catalogue NEOBATH ANIMA"', 'id="landing-image" src="' + expo + '" alt="ANIMA Pura 80 en Rovere Alba, pack expo"')
     .replace('LA SALLE DE BAINS À VOTRE MESURE', 'COLLECTION NEOBATH · ANIMA')
     .replace('Votre atelier 3D.', 'Votre composition.')
+    .replace('Votre composition 3D','Votre schéma de composition')
+    .replace('Préparation de votre composition 3D.','Préparation du schéma de composition.')
     .replace('Composez vos meubles, choisissez les matières<br>et personnalisez vos plans dans l’atelier.', 'Choisissez votre meuble, sa finition, sa vasque et son miroir, étape par étape.') : data.html;
   const modules = projectOnly
     ? '<script type="module">import(' + safeAnimaJSON(moduleURL) + ').then(()=>{document.querySelector("#anima-starting")?.remove();}).catch(error=>{console.error(error);document.querySelector("#anima-starting").textContent="Le parcours ANIMA n’a pas pu démarrer. Rechargez la page pour réessayer.";});<\/script>'

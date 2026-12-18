@@ -60,6 +60,11 @@ export function lineItems(item,project=null) {
     if(selection.customDepth){rows.at(-1).publicTTC=null;rows.at(-1).note='Profondeur sur mesure : faisabilité et tarif à confirmer par le fabricant.';}
     if(basin){const basinKey=variantKey(basin,s.basinPriceKey||s.basinColor),basinColor=basin.prices?.find(entry=>entry.key===basinKey)?.label||'';row(basin,'Vasque '+basin.label,[basin.width+' × '+basin.depth+' cm',basinColor,/ncs/i.test(basinKey||'')?'NCS '+(s.topSurfaceNcs||s.ncsCode||'à préciser avant commande'):''].filter(Boolean).join(' · '),basinKey);for(const product of selection.basinAccessoryProducts||[])row(product,product.label,product.ref+' · option de la vasque '+basin.ref);}
     fabrication(selection);
+    if(s.documentedWallFixing==='anima-composition-06'&&top.ref==='TFX12'&&basin?.ref==='VASCA A50'&&Math.abs(s.width-140.5)<.01){
+      row(PRODUCTS.get('stf40-accessory'),'2 supports muraux réglables','Exemple fabricant sous réserve d’une fixation adaptée au support.');
+      rows.at(-1).publicTTC=null;
+      rows.at(-1).note='Deux supports STF40 requis dans la composition 06. Prix et fixation à confirmer par le fabricant.';
+    }
   } else if(item.type==='basin-unit') {
     try{
       const normalized=normalizeBasinUnitSettings(s),basin=PRODUCTS.get(normalized.basinProductId),key=normalized.basinPriceKey,color=basin.prices.find(entry=>entry.key===key)?.label||'',accessories=resolveBasinAccessories(basin,normalized);

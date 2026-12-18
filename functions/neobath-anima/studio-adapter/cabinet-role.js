@@ -10,10 +10,11 @@ export function hasAnimaBasin(settings={}){
 export function cabinetSettingsForRole(settings,hasBasin=hasAnimaBasin(settings)){
  const current=formOf(settings);if(!current)throw Error('Modèle de caisson Anima inconnu.');
  if(current.subtype==='wall'){if(hasBasin)throw Error('Un meuble haut ne peut pas recevoir une vasque.');return {...settings};}
- const role=hasBasin?'vanity':'base';
+ const opening=settings.plumbingOpening===true;
+ const role=hasBasin||opening?'vanity':'base';
  const target=CABINET_FORMATS.find(form=>form.subtype===role&&form.facade===current.facade&&form.height===current.height&&form.depth===current.depth&&form.trueDrawers===current.trueDrawers&&form.doors===current.doors&&form.allowedWidths.includes(settings.width));
  if(!target)throw Error('Ce format de '+settings.width+' cm n’existe pas en '+(hasBasin?'sous-vasque':'meuble bas')+' dans le catalogue Anima.');
- return {...settings,format:target.id,topDrawer:hasBasin?'siphon':'full',drawers:Array.from({length:target.drawers},(_,i)=>settings.drawers?.[i]||0)};
+ return {...settings,format:target.id,topDrawer:role==='vanity'?'siphon':'full',drawers:Array.from({length:target.drawers},(_,i)=>settings.drawers?.[i]||0)};
 }
 
 // Cabinet roles follow the actual bowls on the shared worktop, not the owner

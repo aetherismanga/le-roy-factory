@@ -3,6 +3,28 @@
 function once(source,needle,replacement){if(!source.includes(needle))throw Error('Studio One workspace contract changed: '+needle.slice(0,70));return source.replace(needle,replacement);}
 export function transformWorkspace(source){
   source=once(source,"const VARIANT='studio-one';","const VARIANT='neobath-anima';");
+  // Upstream Studio One now manages scopes and reconciliation itself. Anima
+  // keeps historical owner keys, but never offers RANDAL adviser/remote client access.
+  if(source.includes('const owner=()=>scope.owner;')){
+    const owner=source.match(/const realOwner=.*;\r?\n/);
+    const ready=source.match(/const ready=.*;\r?\n/);
+    const count=(b)=>b===undefined?0:b.length;
+    if(count(owner)!==1||count(ready)!==1)throw Error('Studio One scoped workspace contract changed.');
+    source=once(source,owner[0],"const realOwner=()=>account?.known&&!account.pending&&!account.error&&account.animaAllowed===true&&account.client?(account.isAdmin?'neobath-anima-team':normalizeProjectOwner(account.client.codeClient)):'';\n");
+    source=once(source,ready[0],"const ready=()=>!readonly()&&!disposed&&account?.isAdmin===true&&!!realOwner()&&scope.owner===realOwner();\n");
+    source=once(source,'if(account.isAdmin&&!account.error){',"if(account.animaAllowed===true){canAdvise=false;target=null;selectScope(realOwner());return;}if(account.isAdmin&&!account.error){");
+    source=once(source,"const adviserReady=()=>!disposed&&canAdvise&&account?.known&&account?.isAdmin&&!account.pending&&!account.error;","const adviserReady=()=>false;");
+    // Entitled customers keep local drafts; only the private team can sync.
+    source=source.replaceAll('dirty:!!owner()','dirty:ready()');
+    source=once(source,"status(owner()?'Projet enregistré sur cet appareil · synchronisation en attente.'","status(ready()?'Projet enregistré sur cet appareil · synchronisation en attente.'");
+    // Keep Anima's existing local draft autosave. Synchronize team projects
+    // when the user explicitly saves, not while browsing the guided wizard.
+    source=once(source,"if(row?.dirty&&ready()){const epoch=scope;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>{if(scope===epoch)void cloud.push(read(row.id));},700);}","void row;");
+    source=once(source,"if(document.hidden){const r=checkpoint();if(r?.dirty&&ready())void cloud.push(r);}","if(document.hidden)checkpoint();");
+    source=once(source,"const finish=async()=>{const r=checkpoint();if(r?.dirty&&ready())await Promise.race([cloud.push(r),new Promise(resolve=>setTimeout(resolve,1400))]);};","const finish=async()=>{checkpoint();};");
+    source=once(source,"publicButton.dataset.publicCompositions='true';","publicButton.dataset.publicCompositions='true';publicButton.hidden=true;");
+    return source;
+  }
   source=once(source,"const owner=()=>account?.client?.codeClient||account?.client?.email||'';","const owner=()=>account?.client?(account.isAdmin?'neobath-anima-team':account.client.codeClient):'';");
   source=once(source,"status('Projet enregistré sur cet appareil.');lock();return r;",`try {
     const snapshot=clone(r),result=await projectRequest('save',{record:snapshot}),server=result.record||result.project;

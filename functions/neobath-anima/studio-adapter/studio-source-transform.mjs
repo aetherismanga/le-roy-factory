@@ -166,7 +166,7 @@ function transformAtelierSource(source){
 
 export function transformSharedStudioSource(input,path){
  let source=input;
- if(path==='shared/lrf-3d/i18n/index.js')source=routePrelude+source.replace(/\blocation\.(href|search|hash|pathname|origin)\b/g,'__animaLocation().$1').replace(/\bhistory(?=\.|\[)/g,'__animaHistory');
+ if(path==='shared/lrf-3d/i18n/index.js')source=routePrelude+source.replace('🇫🇷 Français</option>','FR</option>').replace('🇪🇸 Español</option>','ES</option>').replace(/\blocation\.(href|search|hash|pathname|origin)\b/g,'__animaLocation().$1').replace(/\bhistory(?=\.|\[)/g,'__animaHistory');
  if(path==='shared/lrf-3d/drawer-options.js')source="import {TOP_OPTIONS as __animaDrawerTops} from '@anima-adapter/anima-data.js';\n"+source.replace("export const fullTopDrawerAvailable=top=>['plain','neris','torne'].includes(top);","export const fullTopDrawerAvailable=top=>top==='bare'||top==='plain'||__animaDrawerTops.some(option=>option.id===top&&['cover','countertop'].includes(option.category));");
  if(path==='shared/lrf-3d/product-placement-drag.js'){source=transformAnimaBasinDragShared(source);source=transformStandaloneSource(source,path);source=transformBasinUnitSource(source,path);}
  if(path==='shared/lrf-3d/public-compositions.js')return 'export const PUBLIC_COMPOSITIONS=Object.freeze([]);export const publicComposition=()=>null;export const publicCompositionProject=()=>null;\n';
@@ -196,6 +196,7 @@ export function studioBody(source,formats=[]){
  html=html.replace('H 54 cm · P 46 cm','H 52 cm · P 46 cm')
   .replace('id="size-summary">80 × 54 × 46 cm','id="size-summary">80 × 52 × 46 cm')
   .replace('class="section-meta">H 54 · P 46 cm','class="section-meta">H 52 · P 46 cm')
+  .replace('<strong>Meuble</strong><small>4 formats</small>','<strong>Meuble</strong><small>Exemple ANIMA · 4 formats</small>')
   .replace('id="model-size-title">2 tiroirs · 80 cm','id="model-size-title">Pura · 2 tiroirs · 80 cm')
   .replace('id="finish-counter">1 / 8','id="finish-counter">6 / 6')
   .replace('aria-label="Huit finitions NEOBATH ANIMA"','aria-label="Six finitions NEOBATH ANIMA"')
@@ -212,3 +213,26 @@ export function studioBody(source,formats=[]){
  return html;
 }
 export const brandCSS='\n/* Studio One cards, sized for the eight source models in each Anima facade. */\n#about{display:none!important}.anima-maker{font:600 20px/1 Arial,sans-serif;letter-spacing:2px;margin-right:14px}.anima-collection{font:400 26px/1 Georgia,serif;letter-spacing:3px}.brand{display:flex;align-items:center}.brand-signature{margin-left:12px}body[data-view=wizard][data-step="0"] .step-content.model-step{overflow-y:auto;overflow-x:hidden}.model-step>.model-grid{height:auto;flex:none;grid-template-rows:none;grid-auto-rows:200px}@media(max-width:700px){.model-step>.model-grid{grid-auto-rows:205px}}@media(max-width:620px){.anima-maker{font-size:14px;margin-right:8px;letter-spacing:1px}.anima-collection{font-size:20px;letter-spacing:2px}}\n';
+
+// The guided family cards use full-size manufacturer photography and scannable
+// dimensions. All rules are scoped to the Anima skin; Studio One is untouched.
+export const animaFamilyCSS = `
+body[data-view=wizard][data-step="0"] .anima-family-grid{grid-auto-rows:auto;gap:14px;align-items:stretch}
+.anima-family-grid .model-card{display:grid;grid-template-rows:auto auto 1fr;min-width:0;background:#fffdfa;border-color:#dad1c6}
+.anima-family-grid .model-card[aria-pressed=true]{border-color:#825b3f}
+.anima-family-grid .official-photo{aspect-ratio:1.55;display:block;position:relative;overflow:hidden;background:#e8dfd3}
+.anima-family-grid .official-photo .anima-lifestyle-photo{width:100%;height:100%;display:block;object-fit:cover;object-position:50% 72%;background:none}
+.anima-family-grid .anima-photo-caption{position:absolute;inset:auto 0 0;padding:16px 8px 5px;text-align:left;background:linear-gradient(transparent,#22170ce0);color:#fff;font-size:10px;line-height:1.2}
+.anima-family-grid .model-art{min-height:84px;max-height:122px}
+.anima-family-grid .model-caption{padding:9px;min-height:43px;gap:6px;flex-wrap:wrap}
+.anima-family-grid .model-caption small{color:#66574b}
+.anima-plumbing{width:100%;min-width:0;max-width:1100px;margin:0 auto 13px;padding:8px 10px 10px;border:1px solid #d5c9bb;border-radius:12px;background:#fffdfa;color:#503b2d}
+.anima-plumbing legend{padding:0 6px;font-weight:700;font-size:13px}
+.anima-plumbing-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.anima-plumbing button{min-height:48px;padding:7px 8px;border:1px solid #d5c9bb;border-radius:8px;background:#fff;color:#503b2d;display:grid;gap:3px;text-align:left;font-size:12px}
+.anima-plumbing button[aria-pressed=true],.anima-facade-choice button[aria-pressed=true]{background:#eee1d4;border-color:#8c674a;color:#402d20}
+.anima-plumbing small,.anima-plumbing p{font-size:10px;line-height:1.33;color:#66574b}
+.anima-plumbing p{margin:6px 3px 0}
+.anima-facade-choice{border-color:#d5c9bb}
+@media(max-width:700px){body[data-view=wizard][data-step="0"] .anima-family-grid{gap:7px}.anima-family-grid .model-card{min-height:0}.anima-family-grid .model-caption small{font-size:8px}.anima-family-grid .anima-photo-caption{font-size:8px}.anima-family-grid .model-art{min-height:67px;max-height:102px}}
+`;

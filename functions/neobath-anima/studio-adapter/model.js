@@ -30,6 +30,11 @@ export function makeModel({width=.80,includeMirror=true,basinLayout,basinTop='ba
   // Rendering their back faces as well produces extra layers in smoked bowls.
   asset.ceramic.side=T.FrontSide;asset.ceramic.forceSinglePass=true;
   for(const group of [...Object.values(asset.insets),asset.tops.root])discardGeometry(group);
+  // The Anima-specific hit surface below replaces Studio One's generic
+  // full-depth invisible plane. Keeping both distorts the high cabinet's
+  // measured depth and stole taps from the actual Anima plan target.
+  const inheritedPlacement=asset.root.getObjectByName('Emplacement_de_la_vasque');
+  if(inheritedPlacement){inheritedPlacement.material?.dispose();discardGeometry(inheritedPlacement);}
   const actualDepth=product.depth/100,depthScale=actualDepth/.46;
   if(depthScale!==1){asset.cabinet.scale.z=depthScale;asset.cabinet.position.z=actualDepth/2-.23;}
   const ribelle=form.facade==='RIBELLE';
@@ -102,7 +107,7 @@ export function makeModel({width=.80,includeMirror=true,basinLayout,basinTop='ba
     ({topPlanId,basinLayout,topLength,topShift,topDepth,basinOffsetX,basinOffsetZ,basinBottom,basinSupport,basinColor,basinPriceKey,tapMode,tapWallIds}=nextSettings);
     applyAnimaBasinAppearance(asset.ceramic,{hex:'#f6f5f1',roughness:.56,clearcoat:0});
     currentTop.root.position.x=(topOffset+topShift)/100;
-    currentTop.root.userData.sourceCabinetId=product.id;currentTop.root.userData.animaWorktopTarget=true;asset.worktopRoot=currentTop.root;bareTopHitTarget.visible=!selection?.top;
+    currentTop.root.userData.sourceCabinetId=product.id;currentTop.root.userData.animaWorktopTarget=true;asset.worktopRoot=currentTop.root;bareTopHitTarget.visible=form.subtype!=='wall'&&!selection?.top;
     asset.root.add(currentTop.root);asset.tops=currentTop;asset.insets=currentTop.insets;asset.insetGroup=currentTop.insets[mode]||currentTop.root;asset.basinLayout=selection?.layout||'center';
     asset.spec.basinRef=selection?.reference||null;asset.spec.basin=selection?.product?.label||'Meuble seul';asset.spec.topHeight=(selection?.top?.height||0)/100;asset.spec.basinHeight=currentTop.previewBasinRise??(selection?.basin?.subtype==='countertop'?(selection.basin.height||14)/100:0);
     asset.spec.topSpan=topSpan;asset.spec.topOffset=topOffset;asset.spec.topWidth=selection?.topWidth||0;asset.spec.topLength=topLength;asset.spec.topShift=topShift;asset.spec.topDepth=selection?.previewDepth||actualDepth*100;asset.spec.basinOffsetX=basinOffsetX;asset.spec.basinOffsetZ=basinOffsetZ;

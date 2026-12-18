@@ -142,10 +142,12 @@ test('catalogue text cannot close the inline script and the verified storage ide
   assert.match(frame,/window\.NEOBATH_ANIMA_AGENT=\{"uid":"verified"/);assert.equal((frame.match(/<script>/g)||[]).length,1);assert.match(frame,/assets\/vendor\/studio-one\/three\.min\.js/);
 });
 test('private application files are excluded from both publication routes and the public shell has no editor',()=>{
-  const excluded=readFileSync(resolve(__dirname,'../../_config.yml'),'utf8');assert.match(excluded,/\n  - functions\n/);
+  const excluded=readFileSync(resolve(__dirname,'../../_config.yml'),'utf8');assert.match(excluded,/^  - functions[ \t]*\r?$/m);
   const build=readFileSync(resolve(__dirname,'../../scripts/build-public-site.mjs'),'utf8');assert.match(build,/node_modules\|server\|functions/);
   const shell=readFileSync(resolve(__dirname,'../../neobath-anima-configurateur.html'),'utf8');assert.match(shell,/noindex,nofollow,noarchive/);assert.doesNotMatch(shell,/NEOBATH_ANIMA_CATALOGUE|<canvas|APUR-/);
   const cards=readFileSync(resolve(__dirname,'../../configurateurs.html'),'utf8');assert.doesNotMatch(cards,/href="neobath-anima-configurateur\.html"/);
+  const cardModule=readFileSync(resolve(__dirname,'../../assets/js/neobath-anima-card.mjs'),'utf8');
+  assert.match(cardModule,/action: 'authorize'[\s\S]*?!response\.ok \|\| !result\.success[\s\S]*?href="neobath-anima-configurateur\.html"/);
   const loader=readFileSync(resolve(__dirname,'../../assets/js/neobath-anima-access.mjs'),'utf8');assert.doesNotMatch(loader,/getIdToken\(true\)/);assert.match(loader,/host\.replaceChildren\(\)/);
 });
 
@@ -258,7 +260,7 @@ async function loaderHarness({rejectProjects=false}={}) {
     unitAgent:{uid:'verified',email:'jerome@leroyfactory.fr',getIdToken:async()=>'unit-test-token'},
     unitSignout:async()=>{signouts++;}
   };
-  let source=readFileSync(resolve(__dirname,'../../assets/js/neobath-anima-access.mjs'),'utf8').replace(/^import .+;\n/gm,'');
+  let source=readFileSync(resolve(__dirname,'../../assets/js/neobath-anima-access.mjs'),'utf8').replace(/\r\n/g,'\n').replace(/^import .+;\n/gm,'');
   source=source.slice(0,source.lastIndexOf('\ntry {\n  const [appSDK'));
   const state=vm.createContext(context);vm.runInContext(source,state);
   await vm.runInContext('currentUser=unitAgent; signOutAgent=unitSignout; refresh(currentUser)',state);

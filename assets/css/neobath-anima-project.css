@@ -28,3 +28,21 @@ body[data-view="wizard"] .model-card .selected-mark,body[data-view="wizard"] #pr
 }
 #anima-starting{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
 background:#faf7f2;color:#29241f;padding:24px;text-align:center}
+
+.anima-suspended-photo{display:block;width:min(100%,520px);height:auto;aspect-ratio:2.9;max-height:none;object-fit:cover;object-position:center 47.5%;background:#f8f6f1;margin:0 auto 14px;border-radius:12px}.anima-family-grid .anima-storage-photo{object-fit:contain;background:#f5f2eb}
+body[data-view=wizard] .wizard-head :is(h1,h2){color:#342b24}
+body[data-view=wizard] #progress-dots span:not(.active){background:#ded5c9}
+
+#preview-canvas[data-scope='composition']{min-height:0;height:auto;aspect-ratio:auto;background:#fffdf9;padding:12px;box-sizing:border-box} .anima-elevation-wall svg{max-height:230px!important}.anima-elevation-wall ol,.anima-extra-units{padding-inline-start:20px;margin-block:6px 12px}.anima-elevation h3,.anima-elevation h4,.anima-guided-units h3{margin:0 0 6px}.anima-elevation-wall li{margin:3px 0}.anima-elevation-wall small{color:#5d5147}.anima-guided-units{margin:0 0 12px}.anima-guided-units li{margin:5px 0}.anima-edit-unit[aria-pressed='true']{background:#ede2d5;border-color:#946f4a}.anima-edit-unit small{display:block;color:#55463a}.anima-unit-actions{display:inline-flex;gap:4px;vertical-align:middle}.anima-guided-units button{border:1px solid #d5c6b7;border-radius:6px;padding:7px;background:#fffdf9;color:#37291f;font:inherit}.anima-guided-units button:disabled{opacity:.45}.anima-guided-units button:focus-visible{outline:2px solid #946f4a}.anima-extra-units li{line-height:1.35}.anima-elevation{font-size:.92em}.anima-elevation-wall h4{font-size:.9em}#preview-reset,#preview-views{display:none!important}.anima-elevation-wall svg{max-width:100%}
+
+#preview-canvas[data-scope='composition']{overflow:auto;overscroll-behavior:contain}
+body[data-view=quote] .quote-layout>.preview-shell{height:auto;max-height:calc(100dvh - 118px);min-height:0}
+.anima-guided-units ol{margin-top:8px}.anima-unit-actions button{min-width:34px}.anima-extra-units li{margin-bottom:9px}
+@media(max-width:760px){
+  body[data-view=quote] .quote-layout>.preview-shell{max-height:none;min-height:0;height:auto}
+  #wizard-body #preview-canvas[data-scope='composition']{padding:7px 10px}
+  #wizard-body .anima-elevation h3{font-size:13px;margin:0 0 3px}
+  #wizard-body .anima-elevation p,#wizard-body .anima-elevation-wall ol{display:none}
+  #wizard-body .anima-elevation-wall h4{font-size:10px;margin-bottom:3px}
+  #wizard-body .anima-elevation-wall svg{max-height:105px!important}
+}
