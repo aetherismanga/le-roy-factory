@@ -99,13 +99,26 @@
     return `<strong>${pieces}</strong>${sqm ? `<small>${sqm}</small>` : ''}${ml ? `<small>${ml}</small>` : ''}`;
   }
 
+  function palletFor(row) {
+    const verified = window.ELIOS_PALLETS_BY_SKU?.[String(row.ref || '').toUpperCase()];
+    if (verified) return {...verified, label:''};
+    const unit = String(row.orderUnit || '').toUpperCase();
+    const linear = unit === 'ML' || unit === 'M';
+    const boxes = Number(row.boxesPal);
+    const m2 = Number(row.sqmPal);
+    if (!boxes && !m2 && !Number(row.sqmBox)) return null;
+    return {boxes, unit:linear ? 'ml' : 'm²', m2:linear ? null : m2,
+      m2Box:linear ? Number(row.orderPerBox) : Number(row.sqmBox), piecesBox:Number(row.pcsBox)};
+  }
+
   function paletteCell(row) {
-    if (![row.boxesPal, row.sqmPal, row.kgPal].some(isNum)) return '<span class="muted">—</span>';
-    const bits = [];
-    if (isNum(row.boxesPal)) bits.push(`${fr(row.boxesPal,0)} cartons`);
-    if (isNum(row.sqmPal)) bits.push(`${fr(row.sqmPal,2)} m²`);
-    if (isNum(row.kgPal)) bits.push(`${fr(row.kgPal,0)} kg`);
-    return bits.map((bit, i) => i === 0 ? `<strong>${esc(bit)}</strong>` : `<small>${esc(bit)}</small>`).join('');
+    const pack = palletFor(row);
+    const value = pack && window.LRFPallets?.capacity(pack);
+    const bits = value ? value.split(' · ') : [];
+    if (!value && Number(row.boxesPal)>0) bits.push(fr(row.boxesPal,0)+' cartons');
+    if (!value && Number(row.sqmPal)>0) bits.push(fr(row.sqmPal,2)+' m²');
+    if (Number(row.kgPal)>0 && (!pack?.boxes || !row.boxesPal || pack.boxes===Number(row.boxesPal))) bits.push(fr(row.kgPal,0)+' kg');
+    return bits.map((bit, i) => i === 0 ? `<strong>${esc(bit)}</strong>` : `<small>${esc(bit)}</small>`).join('') || '<span class="muted">—</span>';
   }
 
   function orderButton(row) {
@@ -293,6 +306,11 @@
     if (!cart.size) document.getElementById('order-overlay')?.classList.remove('open');
   }
 
+  function palletCard(row) {
+    const pack = palletFor(row);
+    return pack ? window.LRFPallets?.card([pack]) || '' : '';
+  }
+
   function cartItemHtml(item) {
     const row = item.row;
     const info = orderInfo(row);
@@ -307,6 +325,7 @@
         <div class="calc-box"><span>Boîtage</span><strong>${esc(packagingText(row))}</strong></div>
         <div class="calc-box"><span>Cartons complets</span><strong data-calc-boxes>${calc ? calc.boxes : '—'}</strong></div>
         <div class="calc-box calc-final"><span>Quantité commandée</span><strong data-calc-ordered>${calc ? `${fr(calc.ordered,3)} ${esc(unitLabel(calc.unit,calc.ordered))}` : '—'}</strong><small data-calc-pieces>${calc?.pieces ? `${fr(calc.pieces,0)} pièces au total` : ''}</small></div>
+        ${palletCard(row)}
       </div>
     </div>`;
   }

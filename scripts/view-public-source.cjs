@@ -6,6 +6,7 @@ function loadCatalogue(){
  const context=vm.createContext({window,document,console:{log(){},warn(){},error(){}},setTimeout(){},setInterval(){},clearInterval(){},CustomEvent:class{},MutationObserver:class{observe(){}},URL,URLSearchParams});
  const files=['assets/js/inspirations-view-data.js','assets/js/inspirations-view-elios-parity.js','assets/js/inspirations-view-data-lot2.js','assets/js/inspirations-view-data-lot3.js','assets/js/inspirations-view-selection-media.js'];
  for(const file of files)vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),context,{filename:file,timeout:3000});
+ vm.runInContext(fs.readFileSync(path.join(root,'assets/js/lrf-pallets.js'),'utf8'),context,{filename:'lrf-pallets.js',timeout:3000});
  return {window,files};
 }
 module.exports={loadCatalogue,root};

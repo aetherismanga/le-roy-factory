@@ -109,6 +109,7 @@
     const unit=$('unit').value;
     $('quantity').inputMode=wholeUnits(unit)?'numeric':'decimal';
     $('quantity-note').textContent=unit?'Quantité indicative en '+unit+', à confirmer pour le projet.':'Choisissez l’unité souhaitée ou laissez-la à préciser avec l’agence.';
+    if (selected?.productType === 'surface') $('quantity-note').textContent += ' Palettisation sur demande.';
   }
   function hydrate(s){
     const values={company:s?.societe||'','contact-name':s?.name||s?.contact||'',email:s?.email||'',phone:s?.telephone||s?.tel||'',postcode:s?.codePostal||s?.cp||'',city:s?.ville||''};

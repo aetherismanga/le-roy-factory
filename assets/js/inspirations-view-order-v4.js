@@ -65,7 +65,8 @@
   function colorsOf(p,item){return [...new Set((item?.colors?.length?item.colors:(p?.colors||[])).filter(Boolean))];}
   function itemLabel(item){
     if(item?._type==='accessory')return `${item.kind||'Pièce spéciale'} · ${item.name||''}${item.format?` · ${item.format}`:''}`;
-    return `Carreau · ${item?.format||'—'}${item?.finish?` · ${item.finish}`:''}`;
+    const detail = /^tibur-6090-(as|c)-/.test(item?.key) ? ' · ' + item.colors.join(' / ') : '';
+    return `Carreau · ${item?.format||'—'}${item?.finish?` · ${item.finish}`:''}${detail}`;
   }
   function normalize(line){
     const p=productById(line.productId)||data()[0]; if(!p)return line;
@@ -89,6 +90,11 @@
   }
   function refOf(line,item){return item?.refs?.[line.color]||item?.ref||'';}
 
+  function palletCard(item) {
+    const api = window.LRFPallets;
+    return api ? api.card([api.viewRow(item)]) : '';
+  }
+
   function render(){
     const host=$('#view-order-lines'); if(!host)return;
     lines=lines.map(normalize); const d=data();
@@ -97,7 +103,7 @@
       const stat=accessory
         ? `<div class="view-order-stat"><span>Type</span><strong>${esc(item.kind||'Pièce spéciale')}</strong></div><div class="view-order-stat"><span>Unité</span><strong>Pièce</strong></div><div class="view-order-stat"><span>Quantité</span><strong>${c.pieces} pièce${c.pieces>1?'s':''}</strong></div><div class="view-order-stat"><span>Conditionnement</span><strong>À confirmer</strong></div>`
         : `<div class="view-order-stat"><span>Boîtage</span><strong>${c.m2Box?`${fr(c.m2Box)} m²/carton`:'À confirmer'}</strong></div><div class="view-order-stat"><span>Pièces / carton</span><strong>${c.pcsBox?fr(c.pcsBox,0):'—'}</strong></div><div class="view-order-stat"><span>Cartons calculés</span><strong>${c.boxes==null?'À confirmer':c.boxes}</strong></div><div class="view-order-stat"><span>M² réels</span><strong>${fr(c.real)} m²</strong></div>`;
-      return `<section class="view-order-line${accessory?' accessory':''}" data-line="${line.id}"><div class="view-order-line-head"><div><strong>Article ${i+1}</strong><span class="view-order-kind">${accessory?esc(item.kind||'Pièce spéciale'):'Carreau'}</span></div>${lines.length>1?`<button class="view-order-remove" type="button" data-remove="${line.id}">Supprimer</button>`:''}</div><div class="view-order-grid"><div class="view-order-field"><label>Collection</label><select data-field="product">${d.map(x=>`<option value="${esc(x.id)}"${x.id===line.productId?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div><div class="view-order-field"><label>Article / format</label><select data-field="item">${items.map(x=>`<option value="${esc(x._key)}"${x._key===line.itemKey?' selected':''}>${esc(itemLabel(x))}</option>`).join('')}</select></div><div class="view-order-field"><label>Couleur</label><select data-field="color">${cs.length?cs.map(x=>`<option value="${esc(x)}"${x===line.color?' selected':''}>${esc(x)}</option>`).join(''):'<option value="">À confirmer</option>'}</select></div><div class="view-order-field"><label>${accessory?'Quantité (pièces)':'Besoin (m²)'}</label><input data-field="qty" type="number" min="0" step="${accessory?'1':'0.01'}" inputmode="${accessory?'numeric':'decimal'}" value="${line.qty>0?esc(accessory?Math.round(line.qty):line.qty):''}" placeholder="${accessory?'Ex. 12':'Ex. 42,50'}"></div><div class="view-order-field" style="grid-column:1/-1"><label>Référence VIEW</label><input readonly value="${esc(ref||'Référence à confirmer par VIEW')}"></div><div class="view-order-calc">${stat}</div></div></section>`;
+      return `<section class="view-order-line${accessory?' accessory':''}" data-line="${line.id}"><div class="view-order-line-head"><div><strong>Article ${i+1}</strong><span class="view-order-kind">${accessory?esc(item.kind||'Pièce spéciale'):'Carreau'}</span></div>${lines.length>1?`<button class="view-order-remove" type="button" data-remove="${line.id}">Supprimer</button>`:''}</div><div class="view-order-grid"><div class="view-order-field"><label>Collection</label><select data-field="product">${d.map(x=>`<option value="${esc(x.id)}"${x.id===line.productId?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div><div class="view-order-field"><label>Article / format</label><select data-field="item">${items.map(x=>`<option value="${esc(x._key)}"${x._key===line.itemKey?' selected':''}>${esc(itemLabel(x))}</option>`).join('')}</select></div><div class="view-order-field"><label>Couleur</label><select data-field="color">${cs.length?cs.map(x=>`<option value="${esc(x)}"${x===line.color?' selected':''}>${esc(x)}</option>`).join(''):'<option value="">À confirmer</option>'}</select></div><div class="view-order-field"><label>${accessory?'Quantité (pièces)':'Besoin (m²)'}</label><input data-field="qty" type="number" min="0" step="${accessory?'1':'0.01'}" inputmode="${accessory?'numeric':'decimal'}" value="${line.qty>0?esc(accessory?Math.round(line.qty):line.qty):''}" placeholder="${accessory?'Ex. 12':'Ex. 42,50'}"></div><div class="view-order-field" style="grid-column:1/-1"><label>Référence VIEW</label><input readonly value="${esc(ref||'Référence à confirmer par VIEW')}"></div><div class="view-order-calc">${stat}${accessory ? '' : palletCard(item)}</div></div></section>`;
     }).join(''); updateTotals();
   }
 
@@ -108,7 +114,7 @@
     if(el.dataset.field==='product'){line.productId=el.value;line.itemKey='';line.color='';line.qty=0;render();return;}
     if(el.dataset.field==='item'){line.itemKey=el.value;line.color='';line.qty=0;render();return;}
     if(el.dataset.field==='color'){line.color=el.value;render();return;}
-    if(el.dataset.field==='qty'){line.qty=Number(el.value||0);render();}
+    if(el.dataset.field==='qty') qtyInput(e);
   }
   function updateTotals(){
     const cs=lines.map(calc),need=cs.reduce((a,c)=>a+c.need,0),real=cs.reduce((a,c)=>a+c.real,0),boxes=cs.filter(c=>c.boxes!=null).reduce((a,c)=>a+c.boxes,0),unknown=cs.some(c=>c.type==='tile'&&c.boxes==null&&c.need>0),pieces=cs.reduce((a,c)=>a+c.pieces,0);

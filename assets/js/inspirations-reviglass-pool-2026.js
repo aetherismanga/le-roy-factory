@@ -12,11 +12,11 @@
   const SRC='Tarif Reviglass 2026 · Spécial piscines · Prix nets départ usine Onda H.T.';
   const PACK={
     '2,5 × 2,5':[
-      ['Cordon polyuréthane / Papier','2,00 m² / carton','108 m² / palette'],
-      ['PVC','2,05 m² / carton','123 m² / palette']
+      ['Cordon polyuréthane / Papier','2,00 m² / carton','1 palette = 54 cartons · 108 m²'],
+      ['PVC','2,05 m² / carton','1 palette = 60 cartons · 123 m²']
     ],
     '5 × 5':[
-      ['Cordon polyuréthane','1,50 m² / carton','81 m² / palette']
+      ['Cordon polyuréthane','1,50 m² / carton','1 palette = 54 cartons · 81 m²']
     ]
   };
 

@@ -95,6 +95,21 @@
     if (c.status !== 'known') return c.message || 'Vérifiez la quantité et son unité.';
     return `${c.boxes} boîte${c.boxes>1?'s':''} · ${fr(c.quantity)} ${c.unit} · ${c.pieces} pièces\n${basis}`;
   }
+  let palletRows;
+  const renderedPallet = new WeakMap();
+  function refreshPallets(article, line, result) {
+    const target = article.querySelector('[data-pallet-result]');
+    if (!target || !window.LRFPallets?.card) return;
+    const visible = line.slug && line.format && !pieceLine(line);
+    target.hidden = !visible;
+    if (!visible) return;
+    const rows = palletRows && ['known','ambiguous'].includes(result.status)
+      ? palletRows(result.options || [], line) : [];
+    const html = window.LRFPallets.card(rows);
+    if (renderedPallet.get(target) === html) return;
+    target.innerHTML = html;
+    renderedPallet.set(target, html);
+  }
   function refreshPackaging(line) {
     const article = container.querySelector(`[data-line="${line.key}"]`);
     if (!article) return;
@@ -103,6 +118,7 @@
     choices.innerHTML = result.choices?.length ? `<label for="pack-${line.key}">Conditionnement / épaisseur<select id="pack-${line.key}" data-field="packagingId">${options(result.choices.map(row=>row.id),line.packagingId,'Choisir le conditionnement').replace(/>([^<>]+)<\/option>/g,(whole,text)=>{ const row=result.choices.find(item=>item.id===text); return row ? '>'+esc(row.label || [row.thicknessMm ? row.thicknessMm+' mm' : '',row.finish,fr(row.areaPerBox || row.linearMetresPerBox)+(line.kind==='plinth'?' ml':' m²')+' / boîte'].filter(Boolean).join(' · '))+'</option>' : whole; })}</select></label>` : '';
     const output = article.querySelector('[data-pack-result]');
     output.textContent = packagingText(line);
+    refreshPallets(article, line, result);
     output.classList.toggle('is-confirmed',result.conversion?.status === 'known');
     output.classList.toggle('is-pending',result.status === 'unknown' || result.status === 'ambiguous');
   }
@@ -115,7 +131,7 @@
       const integral = line.unit === 'pièces' || line.unit === 'boîtes';
       const units = onlyPieces ? ['pièces'] : line.kind === 'plinth' ? ['ml','pièces','boîtes'] : ['m²','pièces','boîtes'];
       const formatControl = !formats.length && product && !onlyPieces ? `<input id="format-${line.key}" data-field="format" value="${esc(line.format)}" maxlength="50" placeholder="Ex. 7,5x60"${professional?' required':''}>` : `<select id="format-${line.key}" data-field="format"${!product || !formats.length?' disabled':''}${professional && formats.length && !onlyPieces?' required':''}>${options(formats,line.format,formats.length?'Choisir le format':'À confirmer avec l’agence')}</select>`;
-      return `<article class="product-line" data-line="${line.key}"><div class="line-head"><h3>Produit ${index+1}</h3>${lines.length>1?'<button type="button" class="remove-line" data-remove>Retirer ce produit</button>':''}</div><div class="line-grid"><label class="wide" for="collection-${line.key}">Collection <span aria-hidden="true">*</span><select id="collection-${line.key}" data-field="slug" required><option value="">Choisir une collection</option>${products.map(p=>`<option value="${esc(p.slug)}"${line.slug===p.slug?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>${onlyPieces?'<p class="line-type wide">Mobilier / vasque · quantité en pièces</p>':`<label class="wide" for="kind-${line.key}">Produit souhaité<select id="kind-${line.key}" data-field="kind"><option value="tile"${line.kind==='tile'?' selected':''}>Carrelage</option><option value="plinth"${line.kind==='plinth'?' selected':''}>Plinthes</option></select></label>`}<label for="format-${line.key}">Format${professional&&!onlyPieces?' *':''}${formatControl}</label><label for="color-${line.key}">Coloris<select id="color-${line.key}" data-field="color"${!product||!colors.length?' disabled':''}>${options(colors,line.color,'À préciser / à confirmer')}</select></label><label class="wide" for="quantity-${line.key}">Quantité souhaitée${professional?' *':''}<span class="quantity-field"><input id="quantity-${line.key}" data-field="qty" type="text" inputmode="${integral?'numeric':'decimal'}" pattern="${integral?'[0-9]+':'[0-9]+([,.][0-9]+)?'}" maxlength="14" value="${esc(line.qty)}"${professional?' required':''} aria-describedby="pack-result-${line.key}"><select data-field="unit" aria-label="Unité de la quantité du produit ${index+1}">${units.map(unit=>`<option value="${esc(unit)}"${line.unit===unit?' selected':''}>${esc(unit)}</option>`).join('')}</select></span></label><div class="packaging-choice wide" data-pack-choice hidden></div><output id="pack-result-${line.key}" class="packaging-result wide" data-pack-result aria-live="polite" aria-atomic="true"></output><label class="wide" for="finish-${line.key}">Finition / référence, si connue<input id="finish-${line.key}" data-field="reference" value="${esc(line.reference)}" maxlength="220" placeholder="À confirmer si vous ne la connaissez pas"></label></div></article>`;
+      return `<article class="product-line" data-line="${line.key}"><div class="line-head"><h3>Produit ${index+1}</h3>${lines.length>1?'<button type="button" class="remove-line" data-remove>Retirer ce produit</button>':''}</div><div class="line-grid"><label class="wide" for="collection-${line.key}">Collection <span aria-hidden="true">*</span><select id="collection-${line.key}" data-field="slug" required><option value="">Choisir une collection</option>${products.map(p=>`<option value="${esc(p.slug)}"${line.slug===p.slug?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>${onlyPieces?'<p class="line-type wide">Mobilier / vasque · quantité en pièces</p>':`<label class="wide" for="kind-${line.key}">Produit souhaité<select id="kind-${line.key}" data-field="kind"><option value="tile"${line.kind==='tile'?' selected':''}>Carrelage</option><option value="plinth"${line.kind==='plinth'?' selected':''}>Plinthes</option></select></label>`}<label for="format-${line.key}">Format${professional&&!onlyPieces?' *':''}${formatControl}</label><label for="color-${line.key}">Coloris<select id="color-${line.key}" data-field="color"${!product||!colors.length?' disabled':''}>${options(colors,line.color,'À préciser / à confirmer')}</select></label><label class="wide" for="quantity-${line.key}">Quantité souhaitée${professional?' *':''}<span class="quantity-field"><input id="quantity-${line.key}" data-field="qty" type="text" inputmode="${integral?'numeric':'decimal'}" pattern="${integral?'[0-9]+':'[0-9]+([,.][0-9]+)?'}" maxlength="14" value="${esc(line.qty)}"${professional?' required':''} aria-describedby="pack-result-${line.key}"><select data-field="unit" aria-label="Unité de la quantité du produit ${index+1}">${units.map(unit=>`<option value="${esc(unit)}"${line.unit===unit?' selected':''}>${esc(unit)}</option>`).join('')}</select></span></label><div class="packaging-choice wide" data-pack-choice hidden></div><output id="pack-result-${line.key}" class="packaging-result wide" data-pack-result aria-live="polite" aria-atomic="true"></output><div class="wide" data-pallet-result hidden></div><label class="wide" for="finish-${line.key}">Finition / référence, si connue<input id="finish-${line.key}" data-field="reference" value="${esc(line.reference)}" maxlength="220" placeholder="À confirmer si vous ne la connaissez pas"></label></div></article>`;
     }).join('');
     lines.forEach(refreshPackaging);
   }
@@ -255,6 +271,15 @@
       const allowedFormats = formatsFor(initial), format = params.get('format') || '';
       if (allowedFormats.includes(format)) initial.format = format;
       addLine(initial);
+      if (window.LRFPallets?.card) {
+        import('./fenice-pallets.mjs?v=20261219-1').then(module => {
+          palletRows = module.palletRows;
+          for (const line of lines) {
+            const article = container.querySelector(`[data-line="${line.key}"]`);
+            if (article) refreshPallets(article, line, packState(line));
+          }
+        }).catch(() => { /* Keep per-carton calculations available offline. */ });
+      }
       $('#catalogue-status').textContent = `${products.length} collections La Fenice · choisissez vos carreaux ou vos plinthes`;
       $('#add-line').disabled = false; $('#prepare-email').disabled = false; updateMode();
     } catch {

@@ -28,16 +28,16 @@
       'assets/js/inspirations-view-data.js?v=20260907-view-lot1-final&media=20261018',
       'assets/js/inspirations-view-elios-parity.js?v=20260907-view-parity3',
       'assets/js/inspirations-view-data-lot2.js?v=20260907-view-lot2&media=20261018',
-      'assets/js/inspirations-view-data-lot3.js?v=20260907-view-lot3&media=20261018',
+      'assets/js/inspirations-view-data-lot3.js?v=20261219-pal1',
       'assets/js/inspirations-view-tariff-2026-10-15.js?v=20261005-view-tariff1',
       'assets/js/inspirations-view-accessories.js?v=20260911-view-accessories1',
       'assets/js/inspirations-view-hd.js?v=20261031-view1',
-      'assets/js/inspirations-view-mobile-safe.js?v=20261106-view-availability1',
+      'assets/js/inspirations-view-mobile-safe.js?v=20261219-pal1',
       'assets/js/inspirations-view-gallery-v2.js?v=20261101-selection-state2',
       'assets/js/view-catalogue-reader.js?v=20261031-view1',
       'assets/js/inspirations-view-discovery.js?v=20261031-view1',
       'assets/js/inspirations-view-accessories-ui.js?v=20260911-view-accessories-ui1',
-      'assets/js/inspirations-view-order-v4.js?v=20261031-view1',
+      'assets/js/inspirations-view-order-v4.js?v=20261219-pal1',
       'assets/js/inspirations-view-order-v5-polish.js?v=20261031-view1',
       'assets/js/inspirations-view-order-email-recap-fix.js?v=20260911-view-mail-recap2'
     ]
@@ -299,7 +299,15 @@
     // Deep links need the same enhancements as selecting a manufacturer.
     const selected = new URLSearchParams(location.search).get('partner') || '';
     if (/elios/i.test(selected)) loadGroup('elios', true);
-    else if (/view/i.test(selected)) loadGroup('view', true);
+    else if (/view/i.test(selected)) {
+      const requested = new URLSearchParams(location.search).get('collection');
+      loadGroup('view', true).then(ready => {
+        if (ready && requested && requested === new URLSearchParams(location.search).get('collection')
+            && !document.querySelector('#product-modal-v2.open')) {
+          window.LRF_VIEW_SELECTION?.openCollection(requested);
+        }
+      });
+    }
   };
 
   // Controls must work even when a remote image is slow or never completes.

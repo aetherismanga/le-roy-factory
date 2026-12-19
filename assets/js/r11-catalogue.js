@@ -39,10 +39,19 @@
     $('filter-count').textContent = active ? String(active) : '';
     return items;
   }
+  function palletCard(p) {
+    const api = window.LRFPallets;
+    if (!api) return '';
+    const row = p.collection.brand === 'Elios' ? window.ELIOS_PALLETS_BY_SKU?.[String(p.sku || '').toUpperCase()]
+      : p.collection.brand === 'VIEW' ? window.R11_PALLETS?.[p.variantKey] || api.viewRow(p)
+      : window.R11_PALLETS?.[p.id];
+    return api.card(row ? [{...row, label:''}] : []);
+  }
+
   function productCard(p, includeBrand = false) {
     const src = previewUrl(p.image);
     const key = escape(p._key);
-    return `<article class="r11-product" data-key="${key}">${src ? `<button type="button" class="r11-product-photo" data-action="image" data-key="${key}" aria-label="Agrandir ${escape(p.collection.name+' '+p.color)}"><img src="${escape(src)}" alt="${escape(p.collection.name+' '+p.color+' · '+formatLabel(p.format)+' · R11')}" loading="lazy" decoding="async"></button>` : '<div class="r11-product-placeholder">Visuel fabricant<br>à compléter</div>'}<button type="button" class="r11-product-favorite" data-action="favorite" data-key="${key}" aria-label="${favorites.has(p._key)?'Retirer de':'Ajouter à'} ma sélection" aria-pressed="${favorites.has(p._key)}">${favorites.has(p._key)?'♥':'♡'}</button><div class="r11-product-copy">${includeBrand?`<p class="r11-product-brand">${escape(p.collection.brand)} · ${escape(p.collection.name)}</p>`:''}<h4>${escape(p.color || p.collection.name)}</h4><p class="r11-product-spec">${escape(formatLabel(p.format))}${p.thickness ? ' · '+escape(mm(p.thickness)) : ''}</p><p class="r11-product-spec">${escape(p.finish || 'R11')}</p>${p.sku?`<p class="r11-product-ref">Réf. ${escape(p.sku)}</p>`:''}<div class="r11-product-price"><button type="button" class="r11-price-button" data-action="price" data-key="${key}" aria-label="Afficher le prix d’achat HT de ${escape(p.collection.name+' '+p.color+' '+p.format)}">${eye}<span>Prix d’achat</span></button><span class="r11-price-value" data-price="${key}" aria-live="polite"></span></div></div></article>`;
+    return `<article class="r11-product" data-key="${key}">${src ? `<button type="button" class="r11-product-photo" data-action="image" data-key="${key}" aria-label="Agrandir ${escape(p.collection.name+' '+p.color)}"><img src="${escape(src)}" alt="${escape(p.collection.name+' '+p.color+' · '+formatLabel(p.format)+' · R11')}" loading="lazy" decoding="async"></button>` : '<div class="r11-product-placeholder">Visuel fabricant<br>à compléter</div>'}<button type="button" class="r11-product-favorite" data-action="favorite" data-key="${key}" aria-label="${favorites.has(p._key)?'Retirer de':'Ajouter à'} ma sélection" aria-pressed="${favorites.has(p._key)}">${favorites.has(p._key)?'♥':'♡'}</button><div class="r11-product-copy">${includeBrand?`<p class="r11-product-brand">${escape(p.collection.brand)} · ${escape(p.collection.name)}</p>`:''}<h4>${escape(p.color || p.collection.name)}</h4><p class="r11-product-spec">${escape(formatLabel(p.format))}${p.thickness ? ' · '+escape(mm(p.thickness)) : ''}</p><p class="r11-product-spec">${escape(p.finish || 'R11')}</p>${p.sku?`<p class="r11-product-ref">Réf. ${escape(p.sku)}</p>`:''}${palletCard(p)}<div class="r11-product-price"><button type="button" class="r11-price-button" data-action="price" data-key="${key}" aria-label="Afficher le prix d’achat HT de ${escape(p.collection.name+' '+p.color+' '+p.format)}">${eye}<span>Prix d’achat</span></button><span class="r11-price-value" data-price="${key}" aria-live="polite"></span></div></div></article>`;
   }
   function collectionSpread(collection, products, index) {
     const src = previewUrl(collection.hero || collection.gallery?.[0]);

@@ -213,6 +213,7 @@
         <div class="bp-content">
           <div class="bp-heading"><span class="bp-ref">${esc(p.ref)}</span><small>${esc(p.group)}</small><h3>${esc(p.name)}</h3></div>
           ${priceCard(p,price)}
+          ${!isKit && price.valid ? '<small class="bp-pallet">Palettisation sur demande</small>' : ''}
           ${isKit?'<a class="bt-secondary bp-link" href="#talox">Configurer le kit</a>':eligible?`<div class="bp-buy">
             <label>Cartons <input class="qty" data-qty="${esc(p.ref)}" type="number" inputmode="numeric" min="1" max="99999" step="1" aria-label="Nombre de cartons pour ${esc(p.ref)}" value="${esc(quantity)}"></label>
             <div class="bp-buy-total"><strong data-line-estimate>${subtotal===null?'—':money(subtotal)+' HT'}</strong><small data-piece-estimate>${price.sachet&&subtotal!==null?each(price.packQty*Number(quantity),'sachet'):''}</small></div>

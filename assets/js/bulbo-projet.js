@@ -93,6 +93,7 @@
     $('quantity-label').textContent = isFurniture ? 'Quantité souhaitée (pièces)' : 'Surface souhaitée (m²)';
     $('quantity').inputMode = isFurniture ? 'numeric' : 'decimal';
     $('quantity-note').textContent = isFurniture ? 'Nombre de meubles souhaités.' : 'Quantité indicative, coupes à préciser ensemble.';
+    if (selected && !isFurniture) $('quantity-note').textContent += ' Palettisation sur demande.';
     $('decor-label').textContent = isFurniture ? 'Décor de façade souhaité' : 'Dimensions du mur / précisions sur le décor';
     $('decor').placeholder = isFurniture ? 'Nom du décor BULBO, couleurs, continuité avec le mur…' : 'Largeur × hauteur, emplacement, couleur ou détail souhaité…';
     $('selection-note').textContent = isMonolith ? 'MONOLITH se prépare sur mesure. Précisez votre décor, les dimensions et les détails souhaités : l’agence confirmera les possibilités et le chiffrage.' : isFurniture ? 'Le coloris ci-dessus concerne le plan. Précisez séparément le décor souhaité pour la façade. Les associations et dimensions seront confirmées par l’agence.' : 'Vous pouvez laisser les choix ouverts : ils seront définis avec l’agence. Les surfaces BULBO se préparent selon les dimensions de votre projet.';

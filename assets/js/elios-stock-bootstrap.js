@@ -31,7 +31,7 @@
 
   function injectMain() {
     const script = document.createElement('script');
-    script.src = 'assets/js/elios-stock-page.js?v=20260907-lot6';
+    script.src = 'assets/js/elios-stock-page.js?v=20261219-pal1';
     script.defer = false;
     script.onload = injectPolish;
     script.onerror = injectPolish;
