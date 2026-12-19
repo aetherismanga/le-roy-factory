@@ -15,6 +15,8 @@
   const confirmedSources = new Set(['order-confirmed','order-sent','order-success','commande-envoyee','confirmed','sent','success','envoye','envoyee']);
   const sourceOk = source => confirmedSources.has(String(source || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase());
   const isConfirmedOrder = e => e?.action !== 'order_view' || sourceOk(e?.source);
+  const isBiltJournalOrder = e => e?.source === 'bilt-order-journal' && e.transmissionStatus === 'sent_supplier'
+    && String(e.partner || '').toLowerCase() === 'bilt' && typeof e.orderId === 'string' && e.orderId.length > 0;
 
   function fixClient(c, counts) {
     if (!c) return c;
@@ -34,10 +36,11 @@
     const timeline = Array.isArray(json.timeline) ? json.timeline : [];
     const cleanTimeline = timeline.filter(isConfirmedOrder);
     json.timeline = cleanTimeline;
-    if (json.orderAnalytics?.version === 2) {
+    const biltJournal = json.orderAnalytics?.version === 3 && json.orderAnalytics.coverage === 'bilt-journal-and-tracked-client-events';
+    if (json.orderAnalytics?.version === 2 || biltJournal) {
       // The API counts all matching events before truncating its chronology.
       // Never overwrite these totals with a recount of just the visible 1,200.
-      json.orders = Array.isArray(json.orders) ? json.orders.filter(e => e.action === 'order_view' && sourceOk(e.source)) : cleanTimeline.filter(e => e.action === 'order_view');
+      json.orders = Array.isArray(json.orders) ? json.orders.filter(e => e.action === 'order_view' && (sourceOk(e.source) || (biltJournal && isBiltJournalOrder(e)))) : cleanTimeline.filter(e => e.action === 'order_view');
       return json;
     }
     const counts = new Map();

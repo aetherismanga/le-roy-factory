@@ -3,6 +3,7 @@ const admin = require('firebase-admin');
 const { requireAgent } = require('./auth');
 const { clientFromSessionToken } = require('./pro-session');
 const { EVENTS, SUMMARIES } = require('./lrf-analytics-core');
+const { fromBilt } = require('./client-order-history-core.cjs');
 
 const db = admin.firestore();
 const ALLOWED_ORIGINS = ['https://leroyfactory.fr', 'https://www.leroyfactory.fr'];
@@ -31,6 +32,46 @@ function dedupeConfirmedOrders(events) {
     seen.add(key);
     return true;
   });
+}
+
+const BILT_ORDER_SCAN_LIMIT = 1500;
+const BILT_JOURNAL_SOURCE = 'bilt-order-journal';
+const isBiltPartner = partner => /^bilt(?:$|[ -])/.test(norm(partner));
+const isBiltWebOrder = event => event.action === 'order_view' && isBiltPartner(event.partner);
+
+// Read only the order ledger's transmission timestamp and safe display fields.
+// Status 'sent' means sent by LE ROY FACTORY; it is not factory confirmation.
+async function readBiltTransmissions(range) {
+  try {
+    const snap = await db.collection('bilt_orders')
+      .where('sentAt', '>=', admin.firestore.Timestamp.fromMillis(range.start))
+      .where('sentAt', '<=', admin.firestore.Timestamp.fromMillis(range.end))
+      .orderBy('sentAt', 'desc')
+      .select('clientId','status','sentAt','items','rawItems')
+      .limit(BILT_ORDER_SCAN_LIMIT+1).get();
+    const records=[];
+    snap.forEach(doc => { if(records.length < BILT_ORDER_SCAN_LIMIT) records.push({id:doc.id, data:doc.data()||{}}); });
+    return {records, partial:snap.size > BILT_ORDER_SCAN_LIMIT, unavailable:false};
+  } catch(e) {
+    console.warn('LRF analytics BILT order journal unavailable', e.code || e.name);
+    return {records:[],partial:false,unavailable:true};
+  }
+}
+function biltAnalyticsOrders(ledger, clients, range, accepts) {
+  const unique = new Map();
+  for (const {id,data} of ledger.records) {
+    const clientId = typeof data.clientId === 'string' ? data.clientId : '';
+    const client = clients.get(clientId), ms = tsMs(data.sentAt);
+    if (!client || data.status !== 'sent' || !Number.isFinite(ms) || !ms || ms < range.start || ms > range.end) continue;
+    const safe = fromBilt(id, {...data, createdAtIso:new Date(ms).toISOString()}, clientId);
+    if (!safe || safe.status !== 'sent_supplier') continue;
+    const row = {id:safe.id, clientId, client, ms, action:'order_view', partner:'Bilt',
+      source:BILT_JOURNAL_SOURCE, orderId:safe.reference, transmissionStatus:'sent_supplier',
+      productName:safe.items[0]?.name||'', productRef:safe.items[0]?.reference||'',
+      orderItems:safe.items.slice(0,4), orderItemCount:safe.items.length};
+    if (accepts(row)) unique.set(safe.id, row);
+  }
+  return [...unique.values()];
 }
 
 function cors(req, res, agent = false) {
@@ -226,6 +267,7 @@ function summarizeConsultations(events, estimate = true) {
 const getLrfAnalytics = onRequest({timeoutSeconds:60,memory:'512MiB'}, async (req,res) => {
   res.set('X-LRF-Analytics-Version', '20261103-reports2');
   res.set('X-LRF-Consultations-Version', '20261215-1');
+  res.set('X-LRF-Orders-Version', '20261219-bilt-journal1');
   if (cors(req,res,true)) return;
   if (req.method !== 'POST') return res.status(405).json({success:false,error:'Méthode non autorisée'});
   const agent = await requireAgent(req,res);
@@ -240,10 +282,12 @@ const getLrfAnalytics = onRequest({timeoutSeconds:60,memory:'512MiB'}, async (re
     const filterAction=clean(body.action||'',40);
     const filterClient=clean(body.clientId||'',120);
 
-    const [clientSnap, summarySnap, eventSnap] = await Promise.all([
+    const includeBilt = (!filterPartner || isBiltPartner(filterPartner)) && (!filterAction || filterAction === 'order_view');
+    const [clientSnap, summarySnap, eventSnap, biltLedger] = await Promise.all([
       db.collection('clients').get(),
       db.collection(SUMMARIES).get(),
-      db.collection(EVENTS).where('createdAt','>=',admin.firestore.Timestamp.fromMillis(range.start)).orderBy('createdAt','desc').limit(12000).get()
+      db.collection(EVENTS).where('createdAt','>=',admin.firestore.Timestamp.fromMillis(range.start)).orderBy('createdAt','desc').limit(12000).get(),
+      includeBilt ? readBiltTransmissions(range) : {records:[],partial:false,unavailable:false}
     ]);
 
     const clients=new Map();
@@ -257,17 +301,24 @@ const getLrfAnalytics = onRequest({timeoutSeconds:60,memory:'512MiB'}, async (re
       rawEvents.push({id:doc.id,...e,ms,client:c});
     });
 
-    const departments=[...new Set(rawEvents.map(e=>depFromClient(e.client)).filter(Boolean))].sort();
-    const partners=[...new Set(rawEvents.map(e=>clean(e.partner,80)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
-    const actions=[...new Set(rawEvents.map(e=>clean(e.action,40)).filter(Boolean))].sort();
-
-    const selectedEvents=rawEvents.filter(e=>{
+    const accepts=e=>{
       if(filterDepartment && depFromClient(e.client)!==filterDepartment)return false;
-      if(filterPartner && norm(e.partner)!==filterPartner)return false;
+      if(filterPartner && (isBiltPartner(filterPartner) ? !isBiltPartner(e.partner) : norm(e.partner)!==filterPartner))return false;
       if(filterAction && e.action!==filterAction)return false;
       if(filterClient && String(e.clientId)!==filterClient)return false;
       return true;
-    });
+    };
+    const biltRows=biltAnalyticsOrders(biltLedger,clients,range,accepts);
+    const departments=[...new Set([...rawEvents,...biltRows].map(e=>depFromClient(e.client)).filter(Boolean))].sort();
+    const partners=[...new Set([...rawEvents,...biltRows].map(e=>isBiltPartner(e.partner)?'Bilt':clean(e.partner,80)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+    const actions=[...new Set([...rawEvents,...biltRows].map(e=>clean(e.action,40)).filter(Boolean))].sort();
+    const selectedEvents=rawEvents.filter(accepts);
+    const biltOrderIds=new Set(biltRows.map(e=>e.clientId+'|'+e.orderId));
+    // The browser is not authoritative for BILT, including first orders that are accepted pending review.
+    const includeOrderEvidence=e=>!isBiltWebOrder(e)
+      && !(e.action==='order_view' && !norm(e.partner) && biltOrderIds.has(e.clientId+'|'+clean(e.orderId,120)));
+    // Keep historical website visit/session measurements, but never count these
+    // uncorroborated website markers as transmissions or label them so.
     const events=dedupeConfirmedOrders(selectedEvents);
 
     const byClient=new Map(), pageCounts=new Map(), productCounts=new Map(), stockCounts=new Map(), partnerCounts=new Map(), departmentCounts=new Map(), actionCounts=new Map();
@@ -275,7 +326,7 @@ const getLrfAnalytics = onRequest({timeoutSeconds:60,memory:'512MiB'}, async (re
       if(!byClient.has(e.clientId))byClient.set(e.clientId,emptyStats());
       const s=byClient.get(e.clientId); s.lastSeen=Math.max(s.lastSeen,e.ms); s.events.push(e); s.activeDays.add(dateKey(e.ms));
       if(VIEW_ACTIONS.has(e.action))s.views+=1;
-      s.interest += WEIGHTS[e.action] || 0;
+      if(e.action!=='order_view'||includeOrderEvidence(e))s.interest += WEIGHTS[e.action] || 0;
       actionCounts.set(e.action,(actionCounts.get(e.action)||0)+1);
       const dep=depFromClient(e.client); if(dep)departmentCounts.set(dep,(departmentCounts.get(dep)||0)+1);
       if(e.action==='page_view'){
@@ -293,9 +344,14 @@ const getLrfAnalytics = onRequest({timeoutSeconds:60,memory:'512MiB'}, async (re
         const all=stockCounts.get(key)||{count:0,name:cur.name,ref:cur.ref,collection:cur.collection,stock:cur.stock,stockUnit:cur.stockUnit,partner:cur.partner};all.count+=1;all.stock=cur.stock;all.stockUnit=cur.stockUnit;stockCounts.set(key,all);
       }
       if(e.action==='cart_add')s.carts+=1;
-      if(e.action==='order_view')s.orders+=1;
+      if(e.action==='order_view'&&includeOrderEvidence(e))s.orders+=1;
     }
 
+    // Commercial transmissions do not create a visit, a session or an online presence.
+    for(const e of biltRows){
+      if(!byClient.has(e.clientId))byClient.set(e.clientId,emptyStats());
+      const s=byClient.get(e.clientId);s.orders+=1;s.interest+=WEIGHTS.order_view;
+    }
     for(const s of byClient.values())s.sessions=inferSessions(s.events);
 
     const clientRows=[];
@@ -317,16 +373,17 @@ const getLrfAnalytics = onRequest({timeoutSeconds:60,memory:'512MiB'}, async (re
     const activeRows=clientRows.filter(c=>c.lastSeenAt>0), hotClients=activeRows.filter(c=>c.heatScore>=50);
     const connectedRecent=clientRows.filter(c=>c.isOnline).sort((a,b)=>b.lastSeenGlobal-a.lastSeenGlobal);
     const serializeEvent=e=>({
-      id:e.id,clientId:e.clientId,codeClient:clean(e.client.codeClient,20).toUpperCase(),societe:e.client.societe||'Client',departement:depFromClient(e.client),ville:e.client.ville||'',at:e.ms,action:e.action,actionLabel:actionLabel(e.action),page:pageLabel(e.page,e.title),partner:clean(e.partner,80),productRef:clean(e.productRef,80),productName:clean(e.productName,180),collection:clean(e.collection,120),stock:e.stock,stockUnit:clean(e.stockUnit,20),device:clean(e.device,20),source:clean(e.source,50),orderId:clean(e.orderId,120)
+      id:e.id,clientId:e.clientId,codeClient:clean(e.client.codeClient,20).toUpperCase(),societe:e.client.societe||'Client',departement:depFromClient(e.client),ville:e.client.ville||'',at:e.ms,action:e.action,actionLabel:e.transmissionStatus==='sent_supplier'?'Confirmée dans l’application · transmise à BILT':actionLabel(e.action),page:e.transmissionStatus==='sent_supplier'?'Application de commande BILT':pageLabel(e.page,e.title),partner:clean(e.partner,80),productRef:clean(e.productRef,80),productName:clean(e.productName,180),collection:clean(e.collection,120),stock:e.stock,stockUnit:clean(e.stockUnit,20),device:clean(e.device,20),source:clean(e.source,50),orderId:clean(e.orderId,120),...(e.transmissionStatus==='sent_supplier'?{transmissionStatus:e.transmissionStatus,orderItems:e.orderItems,orderItemCount:e.orderItemCount}:{})
     });
-    const timeline=events.slice(0,1200).map(serializeEvent);
-    const orders=events.filter(isConfirmedOrderEvent).map(serializeEvent);
+    const timelineEvents=events.filter(e=>e.action!=='order_view'||includeOrderEvidence(e));
+    const timeline=timelineEvents.slice(0,1200).map(serializeEvent);
+    const orders=[...timelineEvents.filter(isConfirmedOrderEvent),...biltRows].sort((a,b)=>b.ms-a.ms||String(a.id).localeCompare(String(b.id))).map(serializeEvent);
 
     return res.json({
       success:true,generatedAt:now,agent:agentEmail,range,
-      general:{totalClients:clientRows.length,activeClients:activeRows.length,connections:activeRows.reduce((n,c)=>n+c.sessions,0),events:events.length,pageViews:events.filter(e=>e.action==='page_view').length,productViews:events.filter(e=>e.action==='product_view').length,stockViews:events.filter(e=>e.action==='stock_view').length,tariffViews:events.filter(e=>e.action==='tariff_view').length,orders:events.filter(e=>e.action==='order_view').length,hotClients:hotClients.length,onlineNow:connectedRecent.length},
+      general:{totalClients:clientRows.length,activeClients:activeRows.length,connections:activeRows.reduce((n,c)=>n+c.sessions,0),events:events.length,pageViews:events.filter(e=>e.action==='page_view').length,productViews:events.filter(e=>e.action==='product_view').length,stockViews:events.filter(e=>e.action==='stock_view').length,tariffViews:events.filter(e=>e.action==='tariff_view').length,orders:orders.length,hotClients:hotClients.length,onlineNow:connectedRecent.length},
       clients:clientRows,hotClients,connectedRecent,timeline,orders,
-      orderAnalytics:{version:2,coverage:'tracked-client-events',timelineTruncated:events.length>1200,eventQueryLimitReached:eventSnap.size>=12000,unconfirmedOrderEvents:selectedEvents.filter(e=>e.action==='order_view'&&!isConfirmedOrderEvent(e)).length},
+      orderAnalytics:{version:3,coverage:'bilt-journal-and-tracked-client-events',biltJournalIncluded:includeBilt,biltJournalLimitReached:biltLedger.partial,biltJournalUnavailable:biltLedger.unavailable,timelineTruncated:timelineEvents.length>1200,eventQueryLimitReached:eventSnap.size>=12000,unconfirmedOrderEvents:selectedEvents.filter(e=>e.action==='order_view'&&!isConfirmedOrderEvent(e)).length},
       pages:mapTop(pageCounts,30),products:mapTop(productCounts,40),stocks:mapTop(stockCounts,40),partners:mapTop(partnerCounts,30),departments:mapTop(departmentCounts,50),actions:mapTop(actionCounts,20),
       filters:{departments,partners,actions:actions.map(value=>({value,label:actionLabel(value)}))}
     });

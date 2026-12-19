@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import historyCore from '../functions/client-order-history-core.cjs';
 const api=readFileSync(new URL('../functions/lrf-analytics.js',import.meta.url),'utf8');
 const ui=readFileSync(new URL('../assets/js/analyse-clients-lrf.js',import.meta.url),'utf8');
 const html=readFileSync(new URL('../analyse-clients-lrf.html',import.meta.url),'utf8');
@@ -26,7 +27,7 @@ async function http(events, {body={},email='jerome@leroyfactory.fr',anonymous=fa
  const db={collection(name){
   queries++;
   const rs=name==='clients'?[client1,client2]:name==='lrf_client_events'?events:[];
-  const query={where(){return query},orderBy(){return query},limit(){return query},async get(){return {size:rs.length,forEach(fn){rs.forEach((value,i)=>fn({id:value.id||String(i),data:()=>value}))}}}};
+  const query={where(){return query},orderBy(){return query},select(){return query},limit(){return query},async get(){return {size:rs.length,forEach(fn){rs.forEach((value,i)=>fn({id:value.id||String(i),data:()=>value}))}}}};
   return query;
  }};
  const firestore=()=>db;firestore.Timestamp={fromMillis:x=>x};
@@ -37,6 +38,7 @@ async function http(events, {body={},email='jerome@leroyfactory.fr',anonymous=fa
   if(name==='./auth')return {requireAgent:async(_,res)=>anonymous?(res.status(401).json({success:false}),null):({email})};
   if(name==='./pro-session')return {};
   if(name==='./lrf-analytics-core')return {EVENTS:'lrf_client_events',SUMMARIES:'analytics'};
+  if(name==='./client-order-history-core.cjs')return historyCore;
   throw Error(name);
  }});
  let status=200,value;

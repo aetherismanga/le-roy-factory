@@ -50,3 +50,13 @@ test('mixed changes and manual affected retain the existing full fallback',()=>{
     assert.match(target,/functions:neobathAnimaApplication/);
   }
 });
+
+test('BILT order follow-up dispatch deploys only the read endpoint and its private smoke check',()=>{
+ for(const changed of [[],['functions/lrf-analytics.js'],['functions/configurator-projects.js','functions/bilt-order.js']])
+  assert.equal(selected(changed,{event:'workflow_dispatch',group:'bilt-order-followup'}).only,'functions:getLrfAnalytics');
+ const step=workflow.split('      - name: Verify BILT order follow-up stays private and serves the expected version')[1].split('      - name:')[0];
+ assert.match(step,/getLrfAnalytics/);
+ assert.match(step,/status!==401/);
+ assert.match(step,/x-lrf-orders-version/);
+ assert.doesNotMatch(step,/trackLrfActivity|randalProjects|biltOrder|Authorization/);
+});

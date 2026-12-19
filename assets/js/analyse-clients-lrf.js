@@ -121,9 +121,22 @@ function fillFilters(preserve=true){
   setOptions(action,data.filters?.actions||[],values.action,v=>typeof v==='object'?{value:v.value,label:v.label}:{value:v,label:v});
   setOptions(client,(data.clients||[]).slice().sort((a,b)=>a.societe.localeCompare(b.societe,'fr')),values.client,c=>({value:c.id,label:`${c.societe} · ${c.codeClient}`}));
 }
+function orderCoverageNotes(){
+  const o=data.orderAnalytics||{}, notes=[];
+  if(o.incomplete)notes.push('Source historique incomplète : un zéro ne prouve pas une absence de commandes.');
+  else if(o.version!==3)notes.push('Cette version ne couvre pas encore le journal des transmissions BILT.');
+  if(o.biltJournalUnavailable)notes.push('Journal BILT momentanément indisponible : les commandes affichées sont partielles.');
+  if(o.biltJournalLimitReached)notes.push('Limite du journal BILT atteinte : réduisez la période pour retrouver toutes les transmissions.');
+  if(o.eventQueryLimitReached)notes.push('Limite des événements du site atteinte : réduisez la période.');
+  return notes;
+}
+function orderTotal(value){
+  const n=Number(value)||0;
+  return !n&&orderCoverageNotes().length?'—':n;
+}
 function renderKpis(){
   const g=data.general||{};
-  const cards=[['👥','Clients sur le site',g.activeClients||0,periodLabel(),'clients'],['🌐','Visites du site',g.connections||0,'Sessions relevées','activity'],['🛒','Commandes suivies',data.orderAnalytics?.incomplete?'—':g.orders||0,data.orderAnalytics?.incomplete?'Confirmation indisponible':'Signalées confirmées','orders']];
+  const cards=[['👥','Clients sur le site',g.activeClients||0,periodLabel(),'clients'],['🌐','Visites du site',g.connections||0,'Sessions relevées','activity'],['🛒','Commandes suivies',orderTotal(g.orders),orderCoverageNotes().length?'Couverture partielle':'Transmises ou signalées','orders']];
   $('#lrf-kpis').innerHTML=cards.map(([i,l,v,n,p])=>`<button type="button" class="lrf-kpi" data-open-panel="${p}"><span class="lrf-kpi-icon" aria-hidden="true">${i}</span><span><span>${esc(l)}</span><strong>${typeof v==='number'?v.toLocaleString('fr-FR'):esc(v)}</strong><small>${esc(n)}</small></span></button>`).join('');
 }
 function hotCard(c){
@@ -131,15 +144,24 @@ function hotCard(c){
 }
 function orderEvents(){return (data.orders || data.timeline || []).filter(e=>e.action==='order_view').slice().sort((a,b)=>b.at-a.at);}
 function orderRow(e){
-  const detail=[partnerLabel(e.partner),e.productName,e.productRef?`réf. ${e.productRef}`:''].filter(Boolean).join(' · ');
-  return `<button class="lrf-order-row" type="button" data-detail-client="${esc(e.clientId)}"><span class="lrf-order-icon">🛒</span><span><strong>${esc(e.societe)}</strong><small>${esc(detail||'Commande enregistrée')}</small></span><time>${fmtDate(e.at,true)}</time><b>Voir →</b></button>`;
+  const bilt=e.source==='bilt-order-journal'&&e.transmissionStatus==='sent_supplier';
+  const lines=Array.isArray(e.orderItems)?e.orderItems.map(item=>{
+    const unit=item.unit==='carton'||item.unit==='kit'?item.unit:'';
+    const qty=typeof item.quantity==='number'&&item.quantity>0?String(item.quantity)+(unit?' '+unit+(item.quantity>1?'s':''):''):'';
+    return [qty,item.name,item.reference?('réf. '+item.reference):''].filter(Boolean).join(' · ');
+  }).filter(Boolean):[];
+  if(lines.length&&e.orderItemCount>lines.length)lines.push('+'+(e.orderItemCount-lines.length)+' autre(s) référence(s)');
+  const detail=bilt?lines.join(' / '):[partnerLabel(e.partner),e.productName,e.productRef?('réf. '+e.productRef):''].filter(Boolean).join(' · ');
+  const status=bilt?'Confirmée dans l’application · transmise à BILT':'Envoi signalé sur le site';
+  return `<button class="lrf-order-row" type="button" data-detail-client="${esc(e.clientId)}"><span class="lrf-order-icon">🛒</span><span><strong>${esc(e.societe)}</strong><small>${esc(status)}</small><small>${esc(detail||'Commande enregistrée')}</small></span><time>${fmtDate(e.at,true)}</time><b>Voir →</b></button>`;
 }
 function renderOrders(){
-  const rows=orderEvents();
-  const empty=`<div class="lrf-empty">${data.orderAnalytics?.incomplete?'Confirmation des commandes indisponible avec la réponse actuelle du serveur. Un zéro ne permet pas de conclure à une absence de commande.':'Aucune commande confirmée relevée dans le suivi du site pour cette période.'}</div>`;
+  const rows=orderEvents(), notes=orderCoverageNotes();
+  const notice=notes.map(note=>`<p class="lrf-report-muted">${esc(note)}</p>`).join('');
+  const empty=`<div class="lrf-empty">${notes.length?'Aucune commande affichée dans les sources disponibles.':'Aucune transmission BILT ni commande signalée par le site pour ces filtres.'}</div>`;
   const full=$('#lrf-orders-list'), mini=$('#lrf-overview-orders');
-  if(full)full.innerHTML=(data.orderAnalytics?.eventQueryLimitReached?'<p class="lrf-report-muted">La limite de lecture des événements a été atteinte : choisissez une période plus courte pour un suivi complet.</p>':'')+(rows.length?rows.map(orderRow).join(''):empty);
-  if(mini)mini.innerHTML=rows.length?rows.slice(0,5).map(orderRow).join(''):empty;
+  if(full)full.innerHTML=notice+(rows.length?rows.map(orderRow).join(''):empty);
+  if(mini)mini.innerHTML=notice+(rows.length?rows.slice(0,5).map(orderRow).join(''):empty);
 }
 function renderTopProducts(){
   const host=$('#lrf-top-products'); if(!host)return;
@@ -255,7 +277,7 @@ function renderAll(){
   }
   renderKpis();renderOverview();renderClients();renderTimeline();
   const range=data.range||{};$('#lrf-generated-at').textContent=`Mise à jour : ${fmtDate(data.generatedAt)} · ${fmtDate(range.start,true)} → ${fmtDate(range.end,true)}`;
-  $('#lrf-load-summary').textContent=`${data.general?.activeClients||0} clients avec activité web · ${data.orderAnalytics?.incomplete?'commandes non vérifiées':`${data.general?.orders||0} commande${data.general?.orders===1?'':'s'} suivie${data.general?.orders===1?'':'s'}`}`;
+  $('#lrf-load-summary').textContent=`${data.general?.activeClients||0} clients avec activité web · ${orderTotal(data.general?.orders)==='—'?'commandes non vérifiables en totalité':`${data.general?.orders||0} commande${data.general?.orders===1?'':'s'} suivie${data.general?.orders===1?'':'s'}${orderCoverageNotes().length?' (couverture partielle)':''}`}`;
 }
 async function renderHistory(c){
   const request=++historyRequest;
@@ -280,8 +302,8 @@ function openClientDetail(id){
   $('#lrf-detail-next-action').textContent=nextActionFor(c);
   $('#lrf-detail-period').textContent=`Activité web : ${periodLabel()} · du ${fmtDate(data.range?.start,true)} au ${fmtDate(data.range?.end,true)}`;
   const highlight=$('#lrf-detail-order-highlight');
-  if(highlight)highlight.innerHTML=`<p class="lrf-report-muted">${data.orderAnalytics?.incomplete?'Confirmation des commandes indisponible dans le suivi actuel.':`${c.orderViews||0} commande(s) signalée(s) comme confirmée(s) par le suivi du site.`} Les commandes usine hors site ne sont pas couvertes.</p>`;
-  const metrics=[['Dernière activité web',fmtDate(c.lastSeenAt)],['Visites du site',c.sessions||0],['Consultations produit',c.productViews||0],['Tarifs consultés',c.tariffViews||0],['Stocks consultés',c.stockViews||0],['Commandes suivies',data.orderAnalytics?.incomplete?'Non vérifié':c.orderViews||0]];
+  if(highlight)highlight.innerHTML=`<p class="lrf-report-muted">${esc(orderTotal(c.orderViews)==='—'?'Commandes non vérifiables en totalité.':(c.orderViews||0)+' commande(s) suivie(s).')}${orderCoverageNotes().length?' Couverture partielle.':''} Une transmission ne vaut pas confirmation de l’usine.</p>`;
+  const metrics=[['Dernière activité web',fmtDate(c.lastSeenAt)],['Visites du site',c.sessions||0],['Consultations produit',c.productViews||0],['Tarifs consultés',c.tariffViews||0],['Stocks consultés',c.stockViews||0],['Commandes suivies',orderTotal(c.orderViews)]];
   $('#lrf-detail-metrics').innerHTML=metrics.map(([l,v])=>`<div><span>${esc(l)}</span><strong>${esc(v)}</strong></div>`).join('');
   $('#lrf-detail-consultations').innerHTML=consultationMarkup(c.consultationDetails);
   const events=(data.timeline||[]).filter(e=>e.clientId===id).slice().sort((a,b)=>b.at-a.at).slice(0,50);
