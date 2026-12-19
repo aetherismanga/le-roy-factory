@@ -95,12 +95,14 @@ test('the Christmas switch restores the normal background and remembers its stat
   assert.doesNotMatch(read('assets/js/premium-public-theme.js'), /heroLogo\.src\s*=/);
 });
 
-test('BULBO has one video launcher immediately after VIEW in the mobile header before scripts', () => {
+test('the mobile promotion rail has one video trigger between VIEW and Elios', () => {
   const page = read('index.html');
-  assert.equal((page.match(/id="bulbo-mobile-trigger"/g) || []).length, 1);
-  const header = page.split('<header>')[1].split('</header>')[0];
-  const afterView = header.split('<a class="viewlots26-header"')[1].split('</a>')[1];
-  assert.match(afterView, /^\s*<button\b[^>]*id="bulbo-mobile-trigger"[^>]*aria-haspopup="dialog"/);
+  assert.equal((page.match(/data-lrf-video-open/g) || []).length, 2);
+  assert.doesNotMatch(page,/bulbo-mobile-trigger/);
+  const rail = page.match(/<div class="lrf-mobile-banner-rail"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(rail);
+  assert.match(rail,/viewlots26-header[\s\S]*?lrf-video-banner--mobile[\s\S]*?elios-rentree-mobile/);
+  assert.match(rail,/aria-label="Vidéos Le Roy Factory"[^>]*aria-haspopup="dialog"/);
 });
 
 test('the home hero, news rail and mobile promotion row are parsed with their final controls',()=>{
