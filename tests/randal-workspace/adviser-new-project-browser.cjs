@@ -126,7 +126,19 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
    const replay=workspace.locator('form');
    assert.equal(await replay.locator('[name=followedBy]').inputValue(),'Alix');
    assert.equal(await replay.locator('[name=final_email]').inputValue(),'camille@example.invalid');
-   await workspace.getByRole('button',{name:'Annuler',exact:true}).evaluate(button=>button.click());
+   if(mobile){
+    await fresh.p.evaluate(()=>{
+     const state={known:true,pending:false,client:null,isAdmin:false,error:'Session de recette expirée'};
+     window.LRF_VERIFIED_IDENTITY=state;
+     window.dispatchEvent(new CustomEvent('lrf-identity',{detail:state}));
+    });
+   }else{
+    await workspace.getByRole('button',{name:'Annuler',exact:true}).evaluate(button=>button.click());
+    await rail.getByRole('button',{name:'Quitter le dossier client',exact:true}).evaluate(button=>button.click());
+   }
+   await fresh.p.waitForFunction(()=>document.querySelector('#lrf-adviser-rail')?.hidden===true);
+   assert.equal(await workspace.locator('input[name^=final_]').count(),0);
+   assert.equal((await workspace.textContent()).includes('Camille Recette'),false);
    assert.ok(writes.some(row=>row.code==='LRF-00003'&&row.role==='adviser'&&row.id===id));
    assert.ok(writes.filter(row=>row.id===id).every(row=>row.code==='LRF-00003'));
    assert.equal([...stores['LRF-00001'].values(),...stores['LRF-00002'].values()].some(row=>row.id===id),false);
