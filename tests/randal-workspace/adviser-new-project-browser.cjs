@@ -86,8 +86,8 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
    await fresh.p.getByRole('button',{name:'Projets',exact:true}).click();
    await workspace.locator('h2').filter({hasText:'Projets du client'}).waitFor({state:'attached'});
    await workspace.getByRole('button',{name:'Reprendre',exact:true}).evaluate(button=>button.click());
-   await fresh.p.locator('#save-composition').click({timeout:35000});
-   const saveForm=workspace.locator('form');
+   const saveForm=fresh.p.locator('.lrf-quote-project-details');
+   await saveForm.waitFor({state:'attached'});
    assert.equal(await saveForm.locator('[name=title]').count(),0);
    assert.equal(await saveForm.locator('details[open]').count(),0);
    assert.equal(await saveForm.locator('summary').textContent(),'Plus d’options');
@@ -99,8 +99,8 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
     form.elements.final_lastName.value='Recette';
     form.elements.final_city.value='Vendargues';
     form.elements.final_email.value='camille@example.invalid';
-    form.requestSubmit();
    });
+   await fresh.p.locator('#save-composition').evaluate(button=>button.click());
    await fresh.p.waitForFunction(()=>document.body.textContent.includes('Projet enregistré sur votre compte LRF.'),null,{timeout:13000});
    assert.equal(stores['LRF-00003'].size,1);
    const id=[...stores['LRF-00003'].keys()][0];
@@ -122,8 +122,7 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
    assert.match(await card.textContent(),/Suivi par : Alix.*Client final : Camille Recette/s);
    assert.equal((await card.textContent()).includes('camille@example.invalid'),false);
    await card.getByRole('button',{name:'Reprendre',exact:true}).evaluate(button=>button.click());
-   await fresh.p.locator('#save-composition').evaluate(button=>button.click());
-   const replay=workspace.locator('form');
+   const replay=fresh.p.locator('.lrf-quote-project-details');
    assert.equal(await replay.locator('[name=followedBy]').inputValue(),'Alix');
    assert.equal(await replay.locator('[name=final_email]').inputValue(),'camille@example.invalid');
    if(mobile){
@@ -133,7 +132,6 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
      window.dispatchEvent(new CustomEvent('lrf-identity',{detail:state}));
     });
    }else{
-    await workspace.getByRole('button',{name:'Annuler',exact:true}).evaluate(button=>button.click());
     await rail.getByRole('button',{name:'Quitter le dossier client',exact:true}).evaluate(button=>button.click());
    }
    await fresh.p.waitForFunction(()=>document.querySelector('#lrf-adviser-rail')?.hidden===true);

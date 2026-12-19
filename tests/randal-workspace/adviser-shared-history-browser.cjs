@@ -16,7 +16,9 @@ const specs={
   fixture[variant]={id:'project-fixture-'+variant,variant,title:'Titre historique '+variant,kind:'bathroom',customer:{site:variant==='studio-one'?'Résidence Atlas':'Projet Silex'},data:draftProject(initialDraft()),number:variant==='studio-one'?'LRF-2026-765432':'LRF-2026-765433',status:'draft',revision:4,updatedAt:'2026-12-19T13:00:00Z',projectDetails:{followedBy:variant==='studio-one'?'Alix':'Sam',finalCustomer:{firstName:'Camille',lastName:'Recette',email:'private@example.invalid'}}};
  }
  const scope='LRF-00003';
+ const cleanGeneral=structuredClone(fixture['randal-general']);
  for(const mobile of [false,true]){
+  fixture['randal-general']=structuredClone(cleanGeneral);
   const requests=[],ctx=await browser.newContext(mobile?{...devices['Pixel 7']}:{viewport:{width:1365,height:900}});
   await ctx.addInitScript(({host,scope})=>{if(location.hostname!==host)return;
    window.addEventListener('focus',e=>{if(e.target===window)e.stopImmediatePropagation();},true);
@@ -46,6 +48,7 @@ const specs={
      const rows=(b.cursor?second:first).filter(p=>(!f.variant||f.variant===p.variant)&&(!f.followedBy||p.projectDetails.followedBy===f.followedBy)&&(!f.finalCustomer||'Camille Recette'.includes(f.finalCustomer))&&(!query||[p.title,p.number,p.customer.site].join(' ').toLowerCase().includes(query)));
      return r.fulfill({json:{projects:rows.map(p=>({id:p.id,variant:p.variant,title:p.title,siteReference:p.customer.site,kind:p.kind,number:p.number,status:p.status,followedBy:p.projectDetails.followedBy,finalCustomerName:'Camille Recette'})),nextCursor:b.cursor?null:'fixture-page-2'}});
     }
+    if(b.action==='save'&&b.record?.id===fixture[variant].id){fixture[variant]={...fixture[variant],...b.record,revision:fixture[variant].revision+1};return r.fulfill({json:{record:fixture[variant]}});}
     if(b.action==='get'&&b.id===fixture[variant].id)return r.fulfill({json:{record:fixture[variant]}});
     if(/order|email|administrator/.test(b.action))externalOrders++;
     return r.fulfill({status:403,json:{error:'Action inactive dans cette recette'}});
@@ -86,6 +89,36 @@ const specs={
   assert.ok(requests.some(r=>r.variant==='randal-general'&&r.action==='get'&&r.id===fixture['randal-general'].id&&r.adviserClientCode===scope));
   assert.ok(!page.url().includes(scope)&&!page.url().includes(fixture['randal-general'].id));
   assert.equal(requests.filter(r=>r.action==='save').length,0);
+  assert.match(await dst.locator('#quote-customer').textContent(),/Dossier fictif.*LRF-00003/s);
+  assert.doesNotMatch(await dst.locator('#quote-customer').textContent(),/Conseiller de recette/);
+  assert.equal(await dst.locator('label.project-title-label').isVisible(),false);
+  assert.equal(await dst.locator('#quote-site').inputValue(),'Projet Silex');
+  assert.equal(await dst.locator('.lrf-quote-project-details input[name=followedBy]').inputValue(),'Sam');
+  const more=dst.locator('.lrf-quote-project-details summary');
+  await more.evaluate(e=>e.click());
+  const hiddenEmail=dst.locator('.lrf-quote-project-details input[name=final_email]');
+  assert.equal(await hiddenEmail.inputValue(),'private@example.invalid');
+  const editedEmail=(mobile?'android':'desktop')+'@example.invalid';
+  await hiddenEmail.fill(editedEmail);
+  await dst.locator('.lrf-quote-project-details input[name=followedBy]').fill('Suivi de recette');
+  await dst.locator('#save-composition').evaluate(e=>e.click());
+  await dst.getByText('Projet enregistré sur votre compte LRF.',{exact:true}).waitFor({state:'attached'});
+  const write=requests.find(r=>r.action==='save'&&r.variant==='randal-general');
+  assert.equal(write.adviserClientCode,scope);
+  assert.equal(write.record.projectDetails.finalCustomer.email,editedEmail);
+  assert.equal(write.record.title,'Titre historique randal-general');
+  assert.equal(write.record.customer.site,'Projet Silex');
+  assert.equal(await dst.locator('body').evaluate((node,email)=>Object.values(localStorage).some(v=>v.includes(email)),editedEmail),false);
+  await dst.locator('#lrf-adviser-rail button').first().evaluate(e=>e.click());
+  const reopen=dst.getByRole('button',{name:'Ouvrir Projet Silex dans Catalogue général',exact:true});
+  // The fake cursor returns the target on its second page even in the originating app.
+  if(!(await reopen.count()))await dst.locator('[data-adviser-more]').evaluate(e=>e.click());
+  await reopen.evaluate(e=>e.click());
+  await dst.locator('#lrf-project-workspace').waitFor({state:'hidden'});
+  assert.equal(await dst.locator('.lrf-quote-project-details input[name=final_email]').inputValue(),editedEmail);
+  await dst.getByRole('button',{name:'Quitter le dossier client',exact:true}).evaluate(e=>e.click());
+  assert.equal(await dst.locator('.lrf-quote-project-details input[name=final_email]').count(),0);
+  assert.equal(await dst.locator('body').evaluate((node,email)=>Object.values(localStorage).some(v=>v.includes(email)),editedEmail),false);
   await ctx.close();
  }
  assert.equal(externalOrders,0);console.log('Historique commun : filtres, pagination vide, origine, réouverture au même compte et aucun envoi — bureau + Android.');
