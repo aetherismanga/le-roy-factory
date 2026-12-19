@@ -422,3 +422,41 @@ test('shared previews are opt-in, bounded, and owner-scoped in both workshop dir
  assert.equal(core.checkedSharedList({limit:40}).limit,40);
  assert.ok(!core.sharedProjectSummary({...primary,thumbnail:'https://example.com/image.jpg',data:{}},{previews:true}).thumbnail);
 });
+
+test('adviser filters by store, city, code and exact department and paginates entitled results only', async()=>{
+ const h=harness();
+ const add=(code,fields)=>h.documents.set('clients/search-'+code,{codeClient:'LRF-'+String(code).padStart(5,'0'),societe:'Négoce '+code,partenaires:['Randal'],...fields});
+ for(let i=10;i<20;i++)add(i,{ville:'Béziers',codePostal:'34500'});
+ add(21,{ville:'Vendargues',departement:'34'});
+ add(22,{ville:'Bastia',departement:'2B',codePostal:'20200'});
+ add(23,{ville:'Ajaccio',codePostal:'20000'});
+ add(24,{ville:'Saint-Denis',codePostal:'97400'});
+ add(25,{ville:'Béziers',codePostal:'34500',partenaires:['Other']});
+ add(26,{ville:'Béziers',codePostal:'34500',archived:true});
+ add(27,{ville:'Béziers',codePostal:'34500',email:'private@example.test',telephone:'PRIVATE'});
+ h.documents.set('clients/duplicate',{codeClient:'LRF-00027',societe:'Autre',departement:'34',partenaires:['Randal']});
+ const lookup=(payload,token='jerome.good')=>h.call({action:'adviser-lookup',filterVersion:1,query:'',...payload},token);
+ assert.equal((await lookup({department:'34'},'invalid')).status,401);
+ assert.equal((await lookup({department:'34'},'valid-a')).status,403);
+ assert.equal(h.queries.length,0);
+ for(const variant of ['studio-one','randal-general']){
+   const page=await lookup({variant,department:'34'});
+   assert.equal(page.filterVersion,1);assert.equal(page.total,11);
+   assert.equal(page.clients.length,8);assert.equal(page.nextOffset,8);
+   const more=await lookup({variant,department:'34',offset:8});
+   assert.equal(more.clients.length,3);assert.equal(more.nextOffset,null);
+   assert.equal(new Set([...page.clients,...more.clients].map(row=>row.code)).size,11);
+   assert.ok([...page.clients,...more.clients].every(row=>row.department==='34'&&row.randalAllowed&&!row.email&&!row.telephone));
+   assert.equal((await lookup({variant,query:'négo Béz',department:'34'})).total,10);
+   assert.equal((await lookup({variant,query:'vendargues'})).clients[0].code,'LRF-00021');
+   assert.equal((await lookup({variant,query:'lrf-00021',department:'2b'})).total,0);
+   assert.equal((await lookup({variant,department:'2b'})).clients[0].code,'LRF-00022');
+   assert.equal((await lookup({variant,department:'2a'})).total,0);
+   assert.equal((await lookup({variant,department:'974'})).clients[0].code,'LRF-00024');
+   assert.equal((await lookup({variant,query:'LRF-00023'})).clients[0].department,'');
+   assert.equal((await lookup({variant,query:'LRF-00027'})).status,409);
+ }
+ assert.equal((await lookup({department:'20'})).status,400);
+ assert.equal((await lookup({department:'99'})).status,400);
+ assert.equal((await lookup({department:'34',offset:7})).status,400);
+});

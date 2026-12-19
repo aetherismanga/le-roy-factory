@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
-const VERSION = '20261219-randal-project-previews';
+const VERSION = '20261219-adviser-client-filters';
 const RANDAL_VARIANTS = Object.freeze({
   'studio-one': {title: 'Studio One', filename: 'Studio-One'},
   'randal-general': {title: 'Catalogue Général', filename: 'Catalogue-General'},

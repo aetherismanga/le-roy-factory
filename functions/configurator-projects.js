@@ -154,7 +154,7 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
     const scope = scopeFor(b, identity.agent), includeDetails = b.detailsVersion === 1;
     if (scope === 'adviser-access') return res.json({success: true, adviser: true});
     if (scope === 'adviser-lookup') {
-      return res.json({success: true, ...await lookupTargets(db, b.query)});
+      return res.json({success: true, ...await lookupTargets(db, b.query, b)});
     }
     const a = scope === 'adviser-project'
       ? accountForTarget(await findTarget(db, b.adviserClientCode), identity.agent)

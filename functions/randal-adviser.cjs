@@ -62,7 +62,7 @@ async function findCode(db, code) {
   if (matches.docs.length > 1) throw failure('Ce code LRF correspond à plusieurs dossiers. Vérifiez le code dans le CRM.', 409);
   const client = activeTarget(matches.docs[0]);
   if (!client) throw rejectedTarget();
-  return client;
+  return {...client, lookupDepartment: knownDepartmentFromDocument(matches.docs[0], client)};
 }
 
 // An adviser target is always re-resolved by exact code. The name directory
@@ -94,7 +94,7 @@ async function scanDirectory(db) {
       const code = text(doc.data()?.codeClient, 20).toUpperCase();
       if (CODE.test(code)) codeCounts.set(code, (codeCounts.get(code) || 0) + 1);
       const active = activeTarget(doc);
-      if (active) rows.push(safeMatch(active));
+      if (active) rows.push({...safeMatch(active), department: knownDepartmentFromDocument(doc, active)});
     }
     return {rows, codeCounts};
   })();
@@ -104,7 +104,47 @@ async function scanDirectory(db) {
   catch (error) { if (directoryCache.get(db) === entry) directoryCache.delete(db); throw error; }
 }
 
-async function lookupTargets(db, raw) {
+const DEPARTMENT = /^(?:0[1-9]|[1-8][0-9]|9[0-5]|2[AB]|97[1-8]|98[4-9])$/;
+function knownDepartmentFromDocument(doc, client) {
+  const data = doc.data();
+  const explicit = String(data.departement || '').trim().toUpperCase();
+  if (!explicit && String(data.codePostal || data.code_postal || '').replace(/\s/g,'').startsWith('20')) return '';
+  return knownDepartment(client);
+}
+function knownDepartment(client) {
+  const d = String(client.departement || '').trim().toUpperCase();
+  // CRM's 20 is not an authoritative split between Corse-du-Sud and Haute-Corse.
+  return DEPARTMENT.test(d) && d !== '20' ? d : '';
+}
+async function lookupFilteredTargets(db, raw, options) {
+  if (typeof raw !== 'string' || raw.length > 120 || /[\x00-\x1f\x7f]/.test(raw)) throw failure('Recherche client invalide.', 400);
+  const scope = options.department ?? '';
+  if (typeof scope !== 'string' || scope.length > 3) throw failure('Code département invalide.', 400);
+  const department = scope.trim().toUpperCase();
+  if (department && (!DEPARTMENT.test(department) || department === '20')) throw failure('Code département invalide. Saisissez par exemple 34, 2A ou 974.', 400);
+  const offset = options.offset ?? 0;
+  if (!Number.isInteger(offset) || offset < 0 || offset > DIRECTORY_LIMIT || offset % RESULT_LIMIT !== 0) throw failure('Page clients invalide.', 400);
+  const query = raw.trim(), code = query.toUpperCase(), norm = normalized(query);
+  if (!department && norm.replace(/ /g, '').length < 3) throw failure('Saisissez au moins trois caractères ou choisissez un département.', 400);
+  const result = (matches, total) => ({filterVersion: 1, clients: matches, total, nextOffset: offset + RESULT_LIMIT < total ? offset + RESULT_LIMIT : null});
+  if (CODE.test(code)) {
+    const client = await findCode(db, code);
+    const dep = client.lookupDepartment;
+    const matches = hasRandal(client) && (!department || department === dep) ? [{...safeMatch(client), department:dep}] : [];
+    return result(offset ? [] : matches, matches.length);
+  }
+  const directory = await scanDirectory(db);
+  if (!directory) throw failure('Le répertoire dépasse la limite de recherche. Utilisez le code client LRF.', 409);
+  const words = norm.split(' ').filter(Boolean);
+  const matching = directory.rows.filter(row => row.randalAllowed && directory.codeCounts.get(row.code) === 1 &&
+    (!department || row.department === department) &&
+    words.every(word => [normalized(row.store), normalized(row.city), normalized(row.code)].some(value => value.includes(word))))
+    .sort((a,b) => a.store.localeCompare(b.store,'fr') || a.city.localeCompare(b.city,'fr') || a.code.localeCompare(b.code));
+  return result(matching.slice(offset,offset+RESULT_LIMIT), matching.length);
+}
+
+async function lookupTargets(db, raw, options) {
+  if (options?.filterVersion === 1) return lookupFilteredTargets(db, raw, options);
   const query = checkedQuery(raw), code = query.toUpperCase();
   if (CODE.test(code)) return {client: safeMatch(await findCode(db, code))};
   const directory = await scanDirectory(db);
@@ -126,7 +166,7 @@ async function lookupTargets(db, raw) {
   const unique = matching.filter(({row}) => directory.codeCounts.get(row.code) === 1);
   if (!unique.length) throw failure('Les dossiers trouvés ont un code LRF ambigu. Vérifiez le code dans le CRM.', 409);
   // Never authorize from cached discovery, and never list more than the response cap.
-  const clients = unique.slice(0, RESULT_LIMIT).map(({row}) => row);
+  const clients = unique.slice(0, RESULT_LIMIT).map(({row:{department, ...row}}) => row);
   if (clients.length === 1) return {client: clients[0]};
   return {clients, ...(unique.length > RESULT_LIMIT ? {more: true} : {})};
 }

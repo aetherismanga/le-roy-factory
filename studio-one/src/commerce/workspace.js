@@ -118,6 +118,9 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  .lrf-project-dialog[data-randal-adviser] .lrf-project-visual{background:#eee9df}
  .lrf-project-dialog[data-randal-adviser] .lrf-project-status,.lrf-project-dialog[data-randal-adviser] .lrf-project-status.is-validated{background:#eee5d5;color:#5a472d}
  .lrf-adviser-project-origin{display:inline-block;width:fit-content;margin-top:8px;padding:3px 7px;border-radius:4px;border:1px solid #d9cdb7;color:#62513a;background:#fffdfa;font:650 11px/1.2 Arial,sans-serif}
+ .lrf-adviser-lookup-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px}
+ .lrf-adviser-lookup-filters input{min-height:44px}
+ @media(max-width:620px){.lrf-adviser-lookup-filters{grid-template-columns:1fr;gap:0}}
  .lrf-adviser-project-summary .lrf-project-visual>span{padding:8px;text-align:center;color:#554b40;font-size:.75rem}
  .lrf-adviser-project-sync{margin:12px 0;padding:7px 10px;background:#f8f4ec;border:1px solid #e6dece;border-radius:6px}
  .lrf-project-dialog[data-randal-adviser] .lrf-adviser-project-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -459,38 +462,46 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  document.addEventListener('click',e=>{if(scope.adviser&&e.target.closest?.('#prepare-order,#send-project-administrator,#house-order,#house-send')){e.preventDefault();e.stopImmediatePropagation();status('Le mode conseiller permet la modification, pas la transmission.');}},true);
  function adviserCandidates(result){
   const values=Array.isArray(result?.clients)?result.clients:result?.client?[result.client]:[];
-  return values.map(row=>({code:normalizeProjectOwner(row?.code),store:String(row?.store||''),city:String(row?.city||''),allowed:row?.randalAllowed!==false})).filter(row=>row.code&&row.store);
+  return values.map(row=>({code:normalizeProjectOwner(row?.code),store:String(row?.store||''),city:String(row?.city||''),department:String(row?.department||''),allowed:row?.randalAllowed!==false})).filter(row=>row.code&&row.store);
  }
  function adviserDialog(initialQuery=''){
   if(!adviserReady()||target)return;
   const actorAtOpen=adviserActor,epochAtOpen=adviserIdentityEpoch;
   const valid=()=>!!actorAtOpen&&actorAtOpen===adviserActor&&epochAtOpen===adviserIdentityEpoch&&adviserReady()&&!target;
-  const detail=row=>'<span translate="no"><strong>'+esc(row.store)+'</strong><small>'+[row.city,row.code].filter(Boolean).map(esc).join(' · ')+'</small></span>';
-  modal('Intervenir pour un client','<p>Saisissez une partie du nom du négoce ou son code LRF. Vous pourrez modifier ses projets, mais pas transmettre de commande.</p><form><label>Nom du négoce ou code LRF<input name="query" required minlength="3" maxlength="160" autocomplete="off"></label><div class="lrf-dialog-actions"><button class="primary" type="submit">Rechercher</button></div></form><div class="lrf-adviser-results" aria-label="Résultats de la recherche"></div>');
-  const form=dialog.querySelector('form'),input=form.elements.query,submit=form.querySelector('button'),results=dialog.querySelector('.lrf-adviser-results');
+  const detail=row=>'<span translate="no"><strong>'+esc(row.store)+'</strong><small>'+[row.city,row.department?'Dép. '+row.department:'',row.code].filter(Boolean).map(esc).join(' · ')+'</small></span>';
+  modal('Intervenir pour un client','<p>Recherchez parmi les clients qui ont accès à RANDAL. Combinez le nom, la ville ou le code LRF avec un département. Le mode conseiller ne permet pas de transmettre une commande.</p><form class="lrf-adviser-lookup-form"><div class="lrf-adviser-lookup-filters"><label>Nom du négoce, ville ou code LRF<input name="query" maxlength="120" autocomplete="off" placeholder="Nom, ville, LRF-00000"></label><label>Département<input name="department" maxlength="3" autocomplete="off" autocapitalize="characters" placeholder="34, 2A, 974"></label></div><div class="lrf-dialog-actions"><button class="primary" type="submit">Rechercher</button></div></form><div class="lrf-adviser-results" aria-label="Résultats de la recherche"></div><div class="lrf-dialog-actions"><button type="button" data-adviser-next hidden>Afficher la suite</button></div>');
+  const form=dialog.querySelector('form'),input=form.elements.query,department=form.elements.department,submit=form.querySelector('button'),results=dialog.querySelector('.lrf-adviser-results'),more=dialog.querySelector('[data-adviser-next]');
+  let nextOffset=null, searchId=0;
   input.value=initialQuery;input.focus();
-  input.oninput=()=>{results.replaceChildren();message('');};
-  form.onsubmit=async e=>{e.preventDefault();if(!valid())return;const modalId=modalVersion,query=input.value.trim();if(query.length<3){message('Saisissez au moins trois caractères.');return;}
-   results.replaceChildren();submit.disabled=true;message('Recherche en cours…');
+  input.oninput=department.oninput=()=>{searchId++;nextOffset=null;results.replaceChildren();more.hidden=true;more.disabled=false;submit.disabled=false;message('');};
+  async function search(offset=0){
+   if(!valid())return;
+   const modalId=modalVersion, requestId=++searchId,query=input.value.trim(),dep=department.value.trim().toUpperCase();
+   const current=()=>valid()&&modalId===modalVersion&&requestId===searchId;
+   if(!dep&&query.trim().length<3){message('Saisissez au moins trois caractères ou un département.');return;}
+   if(dep&&!/^(?:0[1-9]|[1-8][0-9]|9[0-5]|2[AB]|97[1-8]|98[4-9])$/.test(dep)||dep==='20'){message('Saisissez un département valide : par exemple 34, 2A ou 974.');return;}
+   if(!offset){results.replaceChildren();nextOffset=null;more.hidden=true;}
+   submit.disabled=more.disabled=true;message('Recherche en cours…');
    try{
-    const response=await projectRequest('adviser-lookup',{query});
-    if(!valid()||modalId!==modalVersion||query!==input.value.trim())return;
-    const matches=adviserCandidates(response);
-    message(matches.length?(response.more?'D’autres clients correspondent. Précisez le nom ou saisissez le code LRF.':''):'Aucun dossier client trouvé.');
+    const response=await projectRequest('adviser-lookup',{query,department:dep,filterVersion:1,offset});
+    if(!current())return;
+    if(response.filterVersion!==1)throw Error('Les filtres sont temporairement indisponibles. Réessayez dans un instant.');
+    nextOffset=Number.isInteger(response.nextOffset)&&response.nextOffset>offset?response.nextOffset:null;
+    more.hidden=nextOffset===null;
+    const matches=adviserCandidates(response).filter(row=>row.allowed);
     for(const entry of matches){
-     const row=document.createElement(entry.allowed?'button':'div');
-     row.className='lrf-adviser-candidate'+(entry.allowed?'':' lrf-adviser-disabled');
-     row.innerHTML=detail(entry)+(entry.allowed?'<span aria-hidden="true">→</span>':'<em>Sans accès RANDAL</em>');
-     if(entry.allowed){row.type='button';row.onclick=()=>{
-      if(!valid()||query!==input.value.trim())return;
-      target=entry;rememberTarget(target);selectScope('adviser:'+target.code,target.code);void showProjects();
-     };}
+     const row=document.createElement('button');row.type='button';row.className='lrf-adviser-candidate';
+     row.innerHTML=detail(entry)+'<span aria-hidden="true">→</span>';
+     row.onclick=()=>{if(!valid()||modalId!==modalVersion||query!==input.value.trim()||dep!==department.value.trim().toUpperCase())return;target=entry;rememberTarget(target);selectScope('adviser:'+target.code,target.code);void showProjects();};
      results.append(row);
     }
-    if(matches.length&&matches.every(entry=>!entry.allowed))message('Aucun de ces clients ne dispose d’un accès RANDAL.');
-   }catch(error){if(valid()&&modalId===modalVersion&&query===input.value.trim())message(error.status===404?'Aucun dossier client trouvé.':error.message);}
-   finally{if(modalId===modalVersion)submit.disabled=false;}
-  };
+    const total=Number(response.total)||0;
+    message(total?results.childElementCount+' sur '+total+' client'+(total===1?'':'s')+' avec accès RANDAL.':'Aucun client avec accès RANDAL ne correspond à ces filtres.');
+   }catch(error){if(current())message(error.status===404?'Aucun dossier client trouvé.':error.message);}
+   finally{if(current())submit.disabled=more.disabled=false;}
+  }
+  form.onsubmit=e=>{e.preventDefault();void search();};
+  more.onclick=()=>{if(nextOffset!==null)void search(nextOffset);};
  }
  function endAdviser(){rememberTarget(null);target=null;selectScope(realOwner());}
  let adviserCheck=null,adviserActor='',adviserIdentityEpoch=0;
