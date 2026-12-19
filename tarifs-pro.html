@@ -77,6 +77,66 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
   <link id="lrf-mobile-public-v8-css" rel="stylesheet" href="assets/css/mobile-public-v8.css?v=20260901-2&media=20261018" media="(max-width: 900px)">
   <link rel="stylesheet" href="assets/css/pro-bathroom-group.css?v=20261107-bathroom-group2">
 <link rel="stylesheet" href="assets/css/propamsa-net-pro.css?v=2">  <link rel="stylesheet" href="assets/css/bilt-talox-order.css?v=20261216-talox1">
+<style id="lrf-pro-presentation-20261219">
+  body.lrf-page-tarifs-pro {--pro-ink:#24352d;--pro-muted:#515d53;--pro-paper:#fffefa;--pro-tint:#f5f2e9;--pro-line:#e4ddcc;--pro-green:#244d3b;--pro-gold:#9b783e}
+  .lrf-page-tarifs-pro .pro-surface {margin:clamp(1rem,3vw,2.25rem) auto 0}
+  .lrf-page-tarifs-pro #login-section {margin-block:clamp(1rem,4vw,2.75rem)!important;padding:clamp(1rem,5vw,2rem)!important}
+  .lrf-page-tarifs-pro #pro-client-summary {margin:0 0 .85rem;padding:1rem clamp(.8rem,2vw,1.3rem);gap:.65rem;background:var(--pro-paper);border-color:var(--pro-line);border-left:4px solid var(--pro-green);box-shadow:0 4px 16px #2c382208}
+  .lrf-page-tarifs-pro #pro-client-summary .pro-client-name {color:var(--pro-ink);overflow-wrap:anywhere}
+  .lrf-page-tarifs-pro #pro-client-summary .pro-client-meta {color:var(--pro-muted);overflow-wrap:anywhere}
+  .lrf-page-tarifs-pro #pro-client-summary .pro-logout {border:1px solid #c5d1c5!important;background:#f3f6ee!important;color:#244d3b!important;display:inline-flex;align-items:center;padding:.5rem .72rem;min-height:42px;border-radius:.65rem;font-size:.81rem;font-weight:700;text-decoration:none!important;line-height:1.2}
+  .lrf-page-tarifs-pro #pro-client-summary .pro-logout:hover {background:#e8efe2!important}
+  .lrf-page-tarifs-pro .pro-toolbar {display:grid;grid-template-columns:1fr minmax(12rem,20rem);align-items:end;gap:.8rem;margin:0 0 1rem;padding:clamp(.85rem,2vw,1.2rem);background:var(--pro-paper);border:1px solid var(--pro-line);border-radius:1rem;color:var(--pro-ink)}
+  .lrf-page-tarifs-pro .pro-toolbar h2 {margin:0;font:600 clamp(1.3rem,3vw,1.9rem)/1.15 Georgia,serif;color:var(--pro-ink)}
+  .lrf-page-tarifs-pro .pro-toolbar p {margin:.3rem 0 0;font-size:.84rem;color:var(--pro-muted)}
+  .lrf-page-tarifs-pro .pro-search-label {display:grid;gap:.22rem;font-size:.81rem;font-weight:700;color:var(--pro-ink)}
+  .lrf-page-tarifs-pro #pro-brand-search {width:100%;min-width:0;box-sizing:border-box;min-height:44px;padding:.55rem .65rem;background:white;border:1px solid #b1b8aa;border-radius:.6rem;color:var(--pro-ink);font:inherit;font-size:1rem}
+  .lrf-page-tarifs-pro .pro-filters {display:flex;flex-wrap:wrap;gap:.35rem;grid-column:1/-1}
+  .lrf-page-tarifs-pro .pro-filter {min-height:40px;padding:.4rem .67rem;border:1px solid #c6cec1;border-radius:999px;background:#fff;color:var(--pro-ink);font:inherit;font-size:.8rem;font-weight:690;cursor:pointer}
+  .lrf-page-tarifs-pro .pro-filter[aria-pressed=true] {border-color:var(--pro-green);background:var(--pro-green);color:#fff}
+  .lrf-page-tarifs-pro .pro-filter:focus-visible,.lrf-page-tarifs-pro #pro-brand-search:focus-visible,.lrf-page-tarifs-pro #pro-client-summary .pro-logout:focus-visible,.lrf-page-tarifs-pro #grid-tarifs a:focus-visible {outline:2px solid #256245;outline-offset:3px}
+  .lrf-page-tarifs-pro #pro-results {grid-column:1/-1;margin:0}
+  .lrf-page-tarifs-pro #pro-no-brands {color:var(--pro-ink);padding:1rem;background:var(--pro-tint);border-radius:.7rem}
+  .lrf-page-tarifs-pro #grid-tarifs {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));align-items:start;gap:1rem;min-width:0}
+  .lrf-page-tarifs-pro #grid-tarifs.pro-packed {grid-template-columns:repeat(var(--pro-columns,2),minmax(0,1fr));grid-auto-rows:8px;row-gap:0}
+  .lrf-page-tarifs-pro #grid-tarifs.pro-packed>.pro-bathroom-group {grid-column-end:auto}
+  .lrf-page-tarifs-pro #grid-tarifs.pro-packed .pro-bathroom-cards {grid-template-columns:minmax(0,1fr)}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-bathroom-summary {padding:clamp(.8rem,2vw,1.25rem)}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-bathroom-content {padding-inline:clamp(.6rem,1.5vw,1rem)}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-bathroom-brands {gap:.28rem;overflow-wrap:anywhere}
+  .lrf-page-tarifs-pro #grid-tarifs [hidden],.lrf-page-tarifs-pro #pro-no-brands[hidden] {display:none!important}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-manufacturer {display:flex;min-width:0;align-self:start;justify-content:flex-start;flex-direction:column;gap:.72rem;position:relative;padding:clamp(.8rem,2vw,1.25rem);background:var(--pro-paper);border:1px solid var(--pro-line);border-radius:1rem;color:var(--pro-ink);box-shadow:0 4px 18px #3a3b2209;scroll-margin-top:110px}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-manufacturer:hover {transform:none}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-manufacturer.pro-locked-card {opacity:1}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-brand-title-row {display:grid;grid-template-columns:minmax(0,1fr) clamp(3.1rem,8vw,5.1rem);gap:.5rem;align-items:start}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-brand-logo {height:2.55rem;background-repeat:no-repeat;background-position:right center;background-size:contain;pointer-events:none}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-brand-country {display:block;margin:0 0 .2rem;color:#596850;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;font-weight:750}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-manufacturer h3 {margin:0;color:var(--pro-ink);font:600 clamp(1.2rem,2vw,1.55rem)/1.12 Georgia,serif;overflow-wrap:anywhere}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-brand-intro {margin:0;color:var(--pro-muted);font-size:.87rem;line-height:1.5}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-brand-resources {display:grid;min-width:0;gap:.5rem;align-content:start}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-access-badge {margin-top:.34rem}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-access-badge.admin {background:#e8f5ed;color:#17623a;border-color:#b8dec6}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-info-row {min-width:0;padding:.6rem .65rem;background:#f7f5ee;border:1px solid #e8e1d0;border-radius:.64rem;align-items:start;gap:.5rem;flex-wrap:wrap;justify-content:space-between}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-info-row>div:first-child {min-width:min(100%,11rem);flex:1}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-info-row strong,.lrf-page-tarifs-pro #grid-tarifs .pro-info-row p,.lrf-page-tarifs-pro #grid-tarifs .pro-info-row span {overflow-wrap:anywhere}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-doc-name {display:block;font-size:.88rem;color:var(--pro-ink)}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-doc-desc,.lrf-page-tarifs-pro #grid-tarifs .pro-info-row p {display:block;margin:.16rem 0 0;font-size:.81rem;color:var(--pro-muted);line-height:1.4}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-info-row a:not(.contact-link):not([href^="tel:"]):not([href^="mailto:"]),.lrf-page-tarifs-pro #grid-tarifs .pro-info-row a.btn,.lrf-page-tarifs-pro #grid-tarifs .pro-info-row a.bt-main {display:inline-flex;align-items:center;justify-content:center;min-height:38px;max-width:100%;border-radius:.55rem;border:1px solid #b8c8b8;color:#234635;background:#eef3e8;padding:.35rem .62rem;font-size:.8rem;font-weight:750;line-height:1.2;text-align:center;text-decoration:none;white-space:normal}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-info-row a.pro-locked-btn {background:#f1eee8!important;border-color:#cfc8bc!important;color:#625b50!important}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-info-row a:not(.pro-locked-btn):hover {text-decoration:underline}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-info-row.condition-row {background:#faf7ed;border-color:#e4d7b8}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-info-row.contact-row {background:#f4f7f1;border-color:#dbe5d8}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-contact-links a {color:#244d3b;text-decoration:underline;text-underline-offset:.14em;overflow-wrap:anywhere}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-conditions-list {padding-inline-start:1rem;margin:.25rem 0 0;font-size:.81rem;line-height:1.42}
+  .lrf-page-tarifs-pro #grid-tarifs .pro-bathroom-cards {align-items:start}
+  @media(max-width:680px) {
+    .lrf-page-tarifs-pro .pro-toolbar {grid-template-columns:1fr;align-items:start}
+    .lrf-page-tarifs-pro #grid-tarifs {grid-template-columns:minmax(0,1fr)}
+    .lrf-page-tarifs-pro .pro-filter {min-height:44px}
+    .lrf-page-tarifs-pro #grid-tarifs .pro-info-row a.btn,.lrf-page-tarifs-pro #grid-tarifs .pro-info-row a.bt-main {min-height:44px}
+    .lrf-page-tarifs-pro #login-section .pro-login-grid {grid-template-columns:1fr}
+  }
+</style>
 </head>
 <body class="lrf-premium-v2 lrf-page-tarifs-pro lrf-light-page">
   <header>
@@ -89,12 +149,27 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
 
   <main style="padding-bottom:4rem;">
     <section class="hero-banner"><div class="container"><h1>Accès Partenaires PRO</h1><p>Consultez les grilles tarifaires, conditions commerciales et contacts d'usine officiels.</p></div></section>
-    <div class="container" style="margin-top:3rem;">
+    <div class="container pro-surface">
       <div id="login-section" style="max-width:500px;margin:3rem auto;background:#fff;padding:2.5rem;border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.08);text-align:center;border:1px solid rgba(212,175,55,.25);">
         <h2 style="font-size:1.75rem;margin-bottom:.6rem;color:#1A2530">Accès professionnel</h2>
         <p style="color:#666;font-size:.95rem">Chargement du contrôle sécurisé…</p>
       </div>
-      <div id="pro-content" style="display:none;"><div id="grid-tarifs" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:2rem;"></div></div>
+      <div id="pro-content" style="display:none;">
+        <section class="pro-toolbar" aria-labelledby="pro-list-heading">
+          <div><h2 id="pro-list-heading">Fabricants &amp; documents</h2><p>Choisissez une famille ou recherchez un fabricant.</p></div>
+          <label class="pro-search-label" for="pro-brand-search">Rechercher un fabricant<input id="pro-brand-search" type="search" placeholder="Ex. Elios, Neobath, BILT" autocomplete="off"></label>
+          <div class="pro-filters" role="group" aria-label="Familles de produits">
+            <button type="button" class="pro-filter" data-pro-filter="tous" aria-pressed="true">Tous</button>
+            <button type="button" class="pro-filter" data-pro-filter="carrelage" aria-pressed="false">Carrelage &amp; mosaïque</button>
+            <button type="button" class="pro-filter" data-pro-filter="exception" aria-pressed="false">Carrelage d’exception</button>
+            <button type="button" class="pro-filter" data-pro-filter="bain" aria-pressed="false">Meubles, miroirs &amp; sanitaire</button>
+            <button type="button" class="pro-filter" data-pro-filter="pose" aria-pressed="false">Outillage &amp; colles</button>
+          </div>
+          <p id="pro-results" role="status" aria-live="polite"></p>
+        </section>
+        <div id="pro-no-brands" hidden>Aucun fabricant ne correspond. <button id="pro-clear-search" class="pro-filter" type="button">Réinitialiser la recherche</button></div>
+        <div id="grid-tarifs"></div>
+      </div>
     </div>
   </main>
 
@@ -128,11 +203,11 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
       if(file.parcoursSaxso) return `<div class="pro-info-row saxso-pro-main"><div><strong>${file.titre}</strong><p>${file.desc}</p></div><a href="${file.lien}" data-pro-same-tab class="btn saxso-pro-button">${file.bouton}</a></div>`;
       if(file.netPropamsa) return `<div class="pro-info-row"><div><strong>${file.titre}</strong><p>${file.desc}</p></div><a href="#" data-open-propamsa-net class="btn btn-outline">Voir les tarifs nets</a></div>`;
       if(file.secureId) return `<div class="pro-info-row"${file.agentOnly ? ' data-tariff-agent-only' : ''}><div><strong>${file.titre}</strong><p>${file.desc}</p></div><a href="#" data-secure-tariff-id="${file.secureId}" class="btn btn-outline">${file.bouton}</a></div>`;
-      const openLink = `<a href="${file.lien}" target="_blank" rel="noopener" class="btn btn-outline" style="font-size:.75rem;padding:.4rem .8rem;white-space:nowrap">${file.bouton||'Tarifs'}</a>`;
+      const openLink = `<a href="${file.lien}" target="_blank" rel="noopener" class="btn btn-outline">${file.bouton||'Tarifs'}</a>`;
       const actions = file.impressionPortrait
         ? `<div class="pro-print-actions">${openLink}<a href="${file.lien}" data-tariff-print class="btn btn-outline" aria-label="Imprimer le tarif Elios en A4 portrait">Imprimer</a></div>`
         : openLink;
-      return `<div class="pro-info-row${file.impressionPortrait ? ' pro-print-row' : ''}"><div><strong style="display:block;font-size:.85rem;color:#1A2530">${file.titre}</strong><span style="font-size:.75rem;color:#666">${file.desc}</span></div>${actions}</div>`;
+      return `<div class="pro-info-row${file.impressionPortrait ? ' pro-print-row' : ''}"><div><strong class="pro-doc-name">${file.titre}</strong><span class="pro-doc-desc">${file.desc}</span></div>${actions}</div>`;
     }
     function renderTarifs(){
       const grid=document.getElementById('grid-tarifs');
@@ -142,10 +217,100 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
         const logoStyle=logoFile?`background-image:url('${(n.includes('saxso')||n.includes('propamsa'))?'assets/img/'+logoFile:'https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/'+logoFile}');`:'';
         const contacts=(fab.contacts||[]).filter(c=>c.nom&&(c.email||c.tel));
         const contactRow=contacts.length?`<div class="pro-info-row contact-row"><div style="width:100%"><strong style="display:block;font-size:.85rem;color:#1A2530;margin-bottom:.25rem">Contacts usine</strong>${contacts.map(c=>`<div class="contact-person"><strong>${c.nom}</strong>${c.role?` — <span class="contact-role">${c.role}</span>`:''}${c.email?`<br><a href="mailto:${c.email}" class="contact-link">✉ ${c.email}</a>`:''}${c.tel?`<br><a href="tel:${c.tel.replace(/[^+\d]/g,'')}" class="contact-link">☎ ${c.tel}</a>`:''}</div>`).join('')}</div></div>`:'';
-        return `<div ${n === 'bilt' ? 'id="bilt"' : n.includes('propamsa') ? 'id="propamsa"' : n === 'saxso' ? 'id="saxso"' : n === 'elios ceramica' ? 'id="elios"' : n === 'la fenice' ? 'id="lafenice"' : ''} class="card-premium" style="padding:2rem;display:flex;flex-direction:column;justify-content:space-between;position:relative;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:18px;box-shadow:0 4px 20px rgba(0,0,0,.03)"><div style="position:absolute;top:1.5rem;right:1.5rem;width:110px;height:50px;${logoStyle}background-repeat:no-repeat;background-position:right top;background-size:contain;pointer-events:none"></div><div style="padding-right:90px"><span style="font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:#708273;font-weight:600">${fab.pays}</span><h3 style="font-size:1.25rem;margin:.5rem 0 1rem;color:#1A2530">${fab.nom}</h3><p style="font-size:.9rem;color:#555;margin-bottom:1.5rem">${fab.presentation}</p></div><div style="display:flex;flex-direction:column;gap:.75rem">${n==='elios ceramica'?'<p class="pro-info-row">'+ 'Taxe énergétique en sus des tarifs : actuellement 1,20 €/m² pour les carreaux de 10 mm d’épaisseur.' +'</p>':''}${fab.fichiers.filter(file=>!file.documentSaxso).map(renderTariffRow).join('')}${n==='saxso'?`<details class="saxso-pro-docs"><summary>Document complémentaire</summary>${fab.fichiers.filter(file=>file.documentSaxso).map(renderTariffRow).join('')}</details>`:''}<div class="pro-info-row condition-row"><div><strong style="display:block;font-size:.85rem;color:#1A2530">Conditions</strong>${fab.conditionsListe?`<ul class="pro-conditions-list">${fab.conditionsListe.map(condition=>`<li>${condition}</li>`).join('')}</ul>`:`<span style="font-size:.78rem;color:#444">${fab.conditions}</span>`}</div></div>${contactRow}</div></div>`;
+        return `<div ${n === 'bilt' ? 'id="bilt"' : n.includes('propamsa') ? 'id="propamsa"' : n === 'saxso' ? 'id="saxso"' : n === 'elios ceramica' ? 'id="elios"' : n === 'la fenice' ? 'id="lafenice"' : ''} class="card-premium pro-manufacturer"><div class="pro-brand-title-row"><div><span class="pro-brand-country">${fab.pays}</span><h3>${fab.nom}</h3></div><div class="pro-brand-logo" aria-hidden="true" style="${logoStyle}"></div></div><p class="pro-brand-intro">${fab.presentation}</p><div class="pro-brand-resources">${n==='elios ceramica'?'<p class="pro-info-row">'+ 'Taxe énergétique en sus des tarifs : actuellement 1,20 €/m² pour les carreaux de 10 mm d’épaisseur.' +'</p>':''}${fab.fichiers.filter(file=>!file.documentSaxso).map(renderTariffRow).join('')}${n==='saxso'?`<details class="saxso-pro-docs"><summary>Document complémentaire</summary>${fab.fichiers.filter(file=>file.documentSaxso).map(renderTariffRow).join('')}</details>`:''}${fab.conditions||fab.conditionsListe?.length?`<div class="pro-info-row condition-row"><div><strong style="display:block;font-size:.85rem;color:#1A2530">Conditions</strong>${fab.conditionsListe?`<ul class="pro-conditions-list">${fab.conditionsListe.map(condition=>`<li>${condition}</li>`).join('')}</ul>`:`<span style="font-size:.78rem;color:#444">${fab.conditions}</span>`}</div></div>`:''}${contactRow}</div></div>`;
       }).join('');
     }
     window.renderTarifs=renderTarifs;
+  </script>
+  <script id="lrf-pro-presentation-behavior">
+    (() => {
+      const grid=document.getElementById('grid-tarifs');
+      const search=document.getElementById('pro-brand-search');
+      const status=document.getElementById('pro-results');
+      const empty=document.getElementById('pro-no-brands');
+      const buttons=[...document.querySelectorAll('.pro-filter')];
+      const wide=window.matchMedia('(min-width:901px)');
+      let category='tous', layout=0, rememberedGroupState=null;
+      const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      const names={
+        'elios ceramica':'carrelage','life ceramica':'carrelage','view ceramica':'carrelage','la fenice':'carrelage','reviglass':'carrelage',
+        'saxso':'exception','biopietra':'exception','petracer s':'exception','pecchioli firenze':'exception','bulbo':'exception',
+        'randal pro':'bain','neobath':'bain','koibath':'bain','aquahome':'bain','opal':'bain','reitano rubinetteria':'bain',
+        'molins propamsa':'pose','bilt':'pose'
+      };
+      const categoryOf=card=>names[normalize(card.querySelector('h3')?.textContent)]||'autres';
+      const scheduleLayout=()=>{
+        if(layout)cancelAnimationFrame(layout);
+        layout=requestAnimationFrame(()=>{
+          layout=0;
+          const pack=wide.matches&&grid.offsetWidth>=710&&Boolean(window.ResizeObserver);
+          grid.classList.toggle('pro-packed',pack);
+          const tiles=[...grid.children];
+          const visible=tiles.filter(tile=>!tile.hidden);
+          if(!pack||!visible.length){
+            grid.classList.remove('pro-packed');
+            tiles.forEach(tile=>{tile.style.gridRowStart='';tile.style.gridRowEnd='';tile.style.gridColumnStart=''});
+            return;
+          }
+          const columns=Math.min(3,visible.length,Math.floor((grid.offsetWidth+16)/354));
+          grid.style.setProperty('--pro-columns',columns);
+          const ends=Array(columns).fill(1);
+          // First assign each track, so the former bathroom group is measured at card width.
+          visible.forEach(tile=>{if(!tile.style.gridColumnStart)tile.style.gridColumnStart='1'});
+          const heights=visible.map(tile=>tile.getBoundingClientRect().height);
+          visible.forEach((tile,i)=>{
+            const col=ends.indexOf(Math.min(...ends));
+            const span=Math.ceil((heights[i]+16)/8);
+            tile.style.gridColumnStart=String(col+1);
+            tile.style.gridRowStart=String(ends[col]);
+            tile.style.gridRowEnd='span '+span;
+            ends[col]+=span;
+          });
+        });
+      };
+      const watch=window.ResizeObserver?new ResizeObserver(scheduleLayout):null;
+      const observed=new Set();
+      function connectTiles(){
+        if(!watch)return;
+        const now=new Set(grid.children);
+        observed.forEach(tile=>{if(!now.has(tile)){watch.unobserve(tile);observed.delete(tile)}});
+        now.forEach(tile=>{if(!observed.has(tile)){watch.observe(tile);observed.add(tile)}});
+      }
+      function showMatches(){
+        const query=normalize(search.value);
+        const cards=[...grid.querySelectorAll('.pro-manufacturer')];
+        let count=0;
+        cards.forEach(card=>{
+          const name=normalize(card.querySelector('h3')?.textContent);
+          const match=(category==='tous'||categoryOf(card)===category)&&(!query||name.includes(query)||(name.startsWith('bilt')&&query==='talox'));
+          card.hidden=!match;
+          if(match)count++;
+        });
+        const group=grid.querySelector('#pro-bathroom-group');
+        if(group){
+          const groupMatches=[...group.querySelectorAll('.pro-manufacturer')].some(card=>!card.hidden);
+          group.hidden=!groupMatches;
+          if(query&&groupMatches){
+            if(rememberedGroupState===null)rememberedGroupState=group.open;
+            group.open=true;
+          }else if(!query&&rememberedGroupState!==null){
+            group.open=rememberedGroupState;
+            rememberedGroupState=null;
+          }
+        }
+        status.textContent=count===1?'1 fabricant affiché':count+' fabricants affichés';
+        empty.hidden=count>0;
+        buttons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.proFilter===category)));
+        connectTiles();
+        scheduleLayout();
+      }
+      buttons.forEach(button=>button.addEventListener('click',()=>{category=button.dataset.proFilter;showMatches()}));
+      search.addEventListener('input',showMatches);
+      document.getElementById('pro-clear-search').addEventListener('click',()=>{search.value='';category='tous';showMatches();search.focus()});
+      grid.addEventListener('toggle',scheduleLayout,true);
+      window.addEventListener('resize',scheduleLayout,{passive:true});
+      new MutationObserver(showMatches).observe(grid,{childList:true});
+    })();
   </script>
   <script id="lrf-tarifs-search-bridge" defer src="assets/js/tarifs-search-bridge.js?v=20261217-direct1"></script>
   <script defer src="assets/js/pecchioli-access.js?v=20261101-pecchioli1"></script>
