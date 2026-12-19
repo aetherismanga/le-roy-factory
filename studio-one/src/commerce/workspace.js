@@ -103,6 +103,26 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  .lrf-adviser-project-directory .lrf-project-actions{align-items:center}
  .lrf-adviser-project-directory .lrf-project-actions>.primary{min-height:44px}
  .lrf-adviser-tools .lrf-dialog-actions{justify-content:flex-start;margin:5px 0}
+ .lrf-project-dialog[data-randal-adviser]{background:#fffdfa;color:#292722;border-color:#d8d0c0}
+ .lrf-project-dialog[data-randal-adviser] h2{color:#25231f;margin-bottom:8px}.lrf-project-dialog[data-randal-adviser] h3,.lrf-project-dialog[data-randal-adviser] .lrf-adviser-account,.lrf-project-dialog[data-randal-adviser] .lrf-adviser-project-status{color:#3f382f}
+ .lrf-project-dialog[data-randal-adviser] p,.lrf-project-dialog[data-randal-adviser] small,.lrf-project-dialog[data-randal-adviser] summary{color:#554b40}
+ .lrf-adviser-directory-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+ .lrf-adviser-directory-head .lrf-adviser-account{margin:0;min-width:0;font:700 14px/1.45 Arial,sans-serif}
+ .lrf-adviser-directory-head .lrf-adviser-account span{display:inline-block;margin-left:4px;padding:2px 6px;border:1px solid #d5c7ae;border-radius:4px;color:#62513a;font-weight:600}
+ .lrf-adviser-directory-head .lrf-adviser-create{gap:7px;flex-wrap:wrap;margin:0}
+ .lrf-project-dialog[data-randal-adviser] button,.lrf-project-dialog[data-randal-adviser] .file-button,.lrf-project-dialog[data-randal-adviser] input,.lrf-project-dialog[data-randal-adviser] select{background:#fffdf9;color:#292722;border-color:#d5c8b3}
+ .lrf-project-dialog[data-randal-adviser] button.primary,.lrf-project-dialog[data-randal-adviser] .lrf-adviser-views button[aria-pressed=true]{background:#292722;color:#fffdfa;border-color:#292722}
+ .lrf-project-dialog[data-randal-adviser] :is(button,input,select,summary):focus-visible{outline:2px solid #987641;outline-offset:3px}
+ .lrf-project-dialog[data-randal-adviser] .lrf-project-row{background:#f8f5ee;border-color:#ddd3bf;border-left-color:#ac8b52}
+ .lrf-project-dialog[data-randal-adviser] .lrf-project-row.validated{background:#f5f2eb;border-color:#d9cebb;border-left-color:#726453}
+ .lrf-project-dialog[data-randal-adviser] .lrf-project-visual{background:#eee9df}
+ .lrf-project-dialog[data-randal-adviser] .lrf-project-status,.lrf-project-dialog[data-randal-adviser] .lrf-project-status.is-validated{background:#eee5d5;color:#5a472d}
+ .lrf-adviser-project-origin{display:inline-block;width:fit-content;margin-top:8px;padding:3px 7px;border-radius:4px;border:1px solid #d9cdb7;color:#62513a;background:#fffdfa;font:650 11px/1.2 Arial,sans-serif}
+ .lrf-adviser-project-summary{grid-template-columns:minmax(0,1fr) auto}
+ .lrf-adviser-project-sync{margin:12px 0;padding:7px 10px;background:#f8f4ec;border:1px solid #e6dece;border-radius:6px}
+ .lrf-project-dialog[data-randal-adviser] .lrf-adviser-project-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
+ @media(max-width:620px){.lrf-project-dialog[data-randal-adviser] .lrf-adviser-project-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.lrf-adviser-directory-head,.lrf-adviser-directory-head .lrf-adviser-create{width:100%}.lrf-adviser-directory-head .lrf-adviser-create .primary{width:auto;flex:1}.lrf-adviser-project-summary .lrf-project-actions{grid-column:1/-1}}
+
  @media(max-width:620px){.lrf-adviser-project-directory .lrf-project-actions>.primary{flex:1}.lrf-adviser-project-directory .lrf-project-row{margin:5px 0}}
  @media(max-width:620px){.lrf-adviser-project-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.lrf-adviser-project-controls label:first-child{grid-column:1/-1}}
  @media(max-width:420px){.lrf-project-dialog .lrf-adviser-candidate{flex-wrap:wrap;gap:5px}}
@@ -116,7 +136,7 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
   if(!dialog.open)dialog.replaceChildren();
  }
  dialog.addEventListener('cancel',e=>{e.preventDefault();closeModal();});
- function modal(title,content){if(dialog.open)closeModal();modalVersion++;dialog.innerHTML='<button class="lrf-project-close" aria-label="Fermer">×</button><h2>'+esc(title)+'</h2>'+content+'<p class="lrf-dialog-message" role="status" aria-live="polite"></p>';dialog.querySelector('.lrf-project-close').onclick=closeModal;dialog.showModal();}
+ function modal(title,content){if(dialog.open)closeModal();modalVersion++;delete dialog.dataset.randalAdviser;dialog.innerHTML='<button class="lrf-project-close" aria-label="Fermer">×</button><h2>'+esc(title)+'</h2>'+content+'<p class="lrf-dialog-message" role="status" aria-live="polite"></p>';dialog.querySelector('.lrf-project-close').onclick=closeModal;dialog.showModal();}
  function message(s){dialog.querySelector('.lrf-dialog-message').textContent=s;}
  function fields(record,importing=false){if(randalProjectTools&&kind==='bathroom'&&record.kind!=='house')return bathroomProjectFields(record,esc,{importing,privateEnabled:ready()});return '<label>Nom du projet<input name="title" maxlength="120" required value="'+esc(record.title||'Mon projet RANDAL')+'"></label><div class="lrf-project-fields"><label>Nom du client / chantier<input name="name" maxlength="160" '+(importing?'':'required')+' value="'+esc(record.customer?.name||'')+'"></label><label>E-mail du client<input name="email" type="email" maxlength="254" value="'+esc(record.customer?.email||'')+'"></label><label>Téléphone<input name="telephone" type="tel" maxlength="40" value="'+esc(record.customer?.telephone||'')+'"></label><label>Référence chantier<input name="site" maxlength="200" value="'+esc(record.customer?.site||record.data?.siteReference||'')+'"></label></div>';}
  function editDetails(record,{importing=false}={}){return new Promise(resolve=>{modal(importing?'Nommer le projet à importer':'Enregistrer le projet','<p>'+ (importing?'Une nouvelle copie sera créée. Le projet d’origine reste conservé.':'Le même dossier suit votre composition, de la sélection à l’atelier 3D.')+'</p><form>'+fields(record,importing)+'<div class="lrf-dialog-actions"><button type="button" data-cancel>Annuler</button><button class="primary" type="submit">'+(importing?'Importer ce projet':'Enregistrer')+'</button></div></form>');cancelModal=()=>resolve(null);dialog.querySelector('[data-cancel]').onclick=closeModal;const form=dialog.querySelector('form');form.addEventListener('invalid',e=>{const panel=e.target.closest('details');if(panel)panel.open=true;},true);form.onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),result=randalProjectTools&&kind==='bathroom'&&record.kind!=='house'?readBathroomProjectDetails(record,f):{...record,title:String(f.get('title')||'').trim(),customer:Object.fromEntries(['name','email','telephone','site'].map(k=>[k,String(f.get(k)||'').trim()]))};if(!result?.title)return;cancelModal=null;dialog.close();resolve(result);};});}
@@ -142,87 +162,135 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  async function showAdviserProjects(refresh){
   if(!ready()||!scope.adviser||!target)return;
   const epoch=scope;
-  modal('Projets du client',`<p class="lrf-adviser-account" translate="no">${esc(target.store)} · ${esc(target.code)}</p>
-   ${onNewProject?'<div class="lrf-adviser-create"><button type="button" class="primary" data-adviser-new-project>Nouveau projet</button></div>':''}
-   <div><button type="button" data-adviser-shared>Historique des deux configurateurs</button></div>
+  modal('Projets du client',`<div class="lrf-adviser-directory-head"><p class="lrf-adviser-account" translate="no">${esc(target.store)} <span>${esc(target.code)}</span></p>
+   <div class="lrf-adviser-create">${onNewProject?'<button type="button" class="primary" data-adviser-new-project>Nouveau projet</button>':''}<button type="button" data-adviser-refresh>Actualiser</button></div></div>
+   <p class="lrf-adviser-project-sync" data-adviser-sync role="status" aria-live="polite"></p>
    <div class="lrf-adviser-views" aria-label="État des projets"><button type="button" data-adviser-view="" aria-pressed="true" autofocus>Tous</button><button type="button" data-adviser-view="draft" aria-pressed="false">En cours</button><button type="button" data-adviser-view="validated" aria-pressed="false">Validés</button></div>
-   <p class="lrf-adviser-project-status" data-adviser-project-status role="status" aria-live="polite"></p><div class="lrf-adviser-project-directory" data-adviser-project-directory></div>
-   <details class="lrf-adviser-tools"><summary>Rechercher ou trier</summary><div class="lrf-adviser-project-controls">
-    <label>Rechercher un projet<input data-adviser-project-search type="search" placeholder="Nom, numéro ou chantier" autocomplete="off"></label>
+   <details class="lrf-adviser-tools"><summary>Rechercher ou trier</summary><form class="lrf-adviser-project-controls">
+    <label>Rechercher un projet<input data-adviser-project-search type="search" placeholder="Réf. chantier, numéro ou ancien titre" maxlength="160" autocomplete="off"></label>
+    <label>Suivi par<input data-adviser-followed-by type="search" maxlength="120" autocomplete="off"></label>
+    <label>Client final<input data-adviser-final-customer type="search" maxlength="120" autocomplete="off"></label>
+    <label>Source<select data-adviser-source><option value="">Tous les configurateurs</option><option value="studio-one">STUDIO ONE</option><option value="randal-general">Catalogue général</option></select></label>
     <label>Trier par date<select data-adviser-project-sort><option value="desc">Plus récents</option><option value="asc">Plus anciens</option></select></label>
-   </div></details>
-   <details class="lrf-adviser-tools"><summary>Autres actions</summary><div class="lrf-dialog-actions"><label class="file-button">Importer un projet<input type="file" accept=".json" hidden data-adviser-import></label><button type="button" data-adviser-public>Composition Le Roy FACTORY</button><button type="button" data-adviser-refresh>Actualiser</button></div><p>Un brouillon non synchronisé se récupère sur l’appareil d’origine, depuis le compte du client.</p></details>
+    <button type="submit">Appliquer les filtres</button>
+   </form></details>
+   <p class="lrf-adviser-project-status" data-adviser-project-status role="status" aria-live="polite"></p>
+   <div class="lrf-adviser-project-directory" data-adviser-project-directory></div>
+   <div class="lrf-dialog-actions"><button type="button" data-adviser-more hidden>Afficher la suite</button></div>
+   <details class="lrf-adviser-tools"><summary>Autres actions</summary><div class="lrf-dialog-actions"><label class="file-button">Importer un projet<input type="file" accept=".json" hidden data-adviser-import></label></div><p>Un brouillon non synchronisé se récupère sur l’appareil d’origine, depuis le compte du client.</p></details>
    <div class="lrf-dialog-actions"><button type="button" data-adviser-exit>Quitter le dossier client</button></div>`);
-  const version=modalVersion,search=dialog.querySelector('[data-adviser-project-search]'),sort=dialog.querySelector('[data-adviser-project-sort]'),list=dialog.querySelector('[data-adviser-project-directory]'),summary=dialog.querySelector('[data-adviser-project-status]'),refreshBtn=dialog.querySelector('[data-adviser-refresh]'),views=[...dialog.querySelectorAll('[data-adviser-view]')];
+  dialog.dataset.randalAdviser='true';
+  const version=modalVersion,$=selector=>dialog.querySelector(selector);
+  const search=$('[data-adviser-project-search]'),sort=$('[data-adviser-project-sort]'),source=$('[data-adviser-source]'),
+   followedBy=$('[data-adviser-followed-by]'),finalCustomer=$('[data-adviser-final-customer]'),list=$('[data-adviser-project-directory]'),
+   summary=$('[data-adviser-project-status]'),refreshBtn=$('[data-adviser-refresh]'),sync=$('[data-adviser-sync]'),more=$('[data-adviser-more]'),
+   views=[...dialog.querySelectorAll('[data-adviser-view]')];
   const current=()=>dialog.open&&modalVersion===version&&scope===epoch&&ready()&&!!scope.adviser;
-  const newProject=dialog.querySelector('[data-adviser-new-project]');
+  const newProject=$('[data-adviser-new-project]');
   if(newProject)newProject.onclick=async()=>{
    const actor=adviserActor, identityEpoch=adviserIdentityEpoch;
    const canStart=()=>current()&&adviserReady()&&target?.code===epoch.adviser&&actor===adviserActor&&identityEpoch===adviserIdentityEpoch;
    if(!canStart()||newProject.disabled)return;
    newProject.disabled=true;
-   try{
-    await finish();
-    if(!canStart())return;
-    closeModal();
-    suspended=false;
-    lastFingerprint='';
-    onNewProject();
-    lock();
-   }catch(error){if(current())message(error.message||'Impossible de démarrer le projet.');else status(error.message||'Impossible de démarrer le projet.');}
+   try{await finish();if(!canStart())return;closeModal();suspended=false;lastFingerprint='';onNewProject();lock();}
+   catch(error){if(current())message(error.message||'Impossible de démarrer le projet.');else status(error.message||'Impossible de démarrer le projet.');}
    finally{newProject.disabled=false;}
   };
-  let loaded=!refresh,statusKey='',loadFailed=false;
+  const labels={'studio-one':'STUDIO ONE','randal-general':'Catalogue général'};
+  let loaded=false,statusKey='',pageCursor='',busy=false,requestId=0;
+  let liveFilter={},sharedRows=new Map();
+  const isValidated=row=>row.status==='validated';
   function paintProjects(){
    if(!current())return;
    const q=projectSearchText(search.value),seeking=q.split(' ').filter(Boolean);
-   const scoped=all();
-   const isValidated=row=>row.status==='validated';
-   const rows=scoped.filter(row=>!statusKey||(statusKey==='validated'?isValidated(row):!isValidated(row))).filter(row=>{
+   const scoped=new Map(sharedRows);
+   for(const row of all()){const key=verifiedProjectKey({id:row.id,variant:VARIANT});if(key)scoped.set(key,{...row,variant:VARIANT,inWorkspace:true});}
+   const advisorFilter=projectSearchText(followedBy.value),contactFilter=projectSearchText(finalCustomer.value);
+   const rows=[...scoped.values()].filter(row=>{
+    if((statusKey&&(statusKey==='validated'? !isValidated(row):isValidated(row)))||(source.value&&source.value!==row.variant))return false;
+    const tracker=row.projectDetails?.followedBy||row.followedBy||'', contact=finalCustomerName(row)||row.finalCustomerName||row.customer?.name||'';
+    if(advisorFilter&&!projectSearchText(tracker).includes(advisorFilter)||contactFilter&&!projectSearchText(contact).includes(contactFilter))return false;
     if(!q)return true;
-    const fields=[row.title,row.number,row.customer?.name,row.customer?.site,row.data?.siteReference,row.data?.client,row.data?.name,row.projectDetails?.followedBy,finalCustomerName(row)].map(projectSearchText);
+    const fields=[row.title,row.number,row.siteReference,row.customer?.name,row.customer?.site,row.data?.siteReference,row.data?.client,row.data?.name,tracker,contact].map(projectSearchText);
     const details=fields.join(' ');
     return seeking.every(token=>details.includes(token))||fields[1].replace(/ /g,'').includes(q.replace(/ /g,''));
    }).sort((a,b)=>Number(isValidated(a))-Number(isValidated(b))||(projectDate(a)-projectDate(b))*(sort.value==='asc'?1:-1)||String(a.title).localeCompare(String(b.title),'fr'));
    list.replaceChildren();
-   summary.textContent=rows.length?rows.length+' projet'+(rows.length===1?'':'s'):!loaded?'Chargement des projets…':loadFailed?'Projets indisponibles pour le moment.':q?'Aucun projet ne correspond à la recherche.':!scoped.length?'Aucun projet synchronisé sur ce compte.':statusKey==='draft'?'Aucun projet en cours.':'Aucun projet validé.';
+   summary.textContent=rows.length?rows.length+' projet'+(rows.length===1?'':'s')+' affiché'+(rows.length===1?'':'s'):!loaded?'Chargement des projets…':q||advisorFilter||contactFilter||source.value?'Aucun projet ne correspond à la recherche.':!scoped.size?'Aucun projet synchronisé sur ce compte.':statusKey==='draft'?'Aucun projet en cours.':'Aucun projet validé.';
    let lastGroup;
    for(const row of rows){
     const group=isValidated(row)?'Validés':'En cours';
     if(group!==lastGroup){const heading=document.createElement('h3');heading.textContent=group;list.append(heading);lastGroup=group;}
     const card=document.createElement('article');
     card.className='lrf-project-row '+(row.status==='validated'?'validated':'');
-    card.innerHTML=projectCardMarkup({...row,date:row.updatedAt||row.date||row.createdAt});
-    const site=[row.customer?.site,row.data?.siteReference].find(value=>typeof value==='string'&&value.trim());
-    if(site){const city=document.createElement('small');city.textContent='Chantier : '+site;card.querySelector('.lrf-project-information').append(city);}
-    const actions=card.querySelector('.lrf-project-actions');
-    const add=(parent,label,action,style='')=>{const button=document.createElement('button');button.type='button';button.className=style;button.textContent=label;button.onclick=()=>{if(current())void action();};parent.append(button);};
-    add(actions,row.status==='validated'||row.status==='sending'?'Consulter':'Reprendre',()=>open(row),'primary');
-    if(row.conflict&&row.serverCopy)add(actions,'Ouvrir la version du compte',()=>{
-     const latest={...row.serverCopy,remote:true,dirty:false,ownerKey:owner()};
-     const copy={...row,id:uid(),number:'LOCAL-'+crypto.randomUUID().slice(0,8).toUpperCase(),title:row.title+' · copie locale',remote:false,dirty:false,revision:0,conflict:false,serverCopy:undefined};
-     writeProject(copy);writeProject(latest);return open(latest);
-    });
-    const more=document.createElement('details');more.className='lrf-adviser-card-tools';more.innerHTML='<summary>Plus</summary><div></div>';actions.append(more);
-    add(more.lastElementChild,'Dupliquer',()=>duplicate(row));
-    add(more.lastElementChild,'Exporter',()=>download(row));
+    if(row.inWorkspace&&row.variant===VARIANT){
+     card.innerHTML=projectCardMarkup({...row,date:row.updatedAt||row.date||row.createdAt});
+     const sourceBadge=document.createElement('span');sourceBadge.className='lrf-adviser-project-origin';sourceBadge.textContent=labels[row.variant];card.querySelector('.lrf-project-information').append(sourceBadge);
+    }else{
+     card.classList.add('lrf-adviser-project-summary');
+     const ref=row.siteReference||row.title, status=group==='Validés'?'Projet validé':'Projet en cours';
+     card.innerHTML='<div class="lrf-project-information"><span class="lrf-project-status">'+esc(status)+'</span><strong translate="no">'+esc(ref)+'</strong><small>'+esc(row.number||'Projet existant')+(row.title&&row.title!==ref?' · '+esc(row.title):'')+'</small>'+(row.followedBy?'<small>Suivi par : '+esc(row.followedBy)+'</small>':'')+(row.finalCustomerName?'<small>Client final : '+esc(row.finalCustomerName)+'</small>':'')+'<span class="lrf-adviser-project-origin">'+esc(labels[row.variant])+'</span></div><div class="lrf-project-actions"></div>';
+    }
+    const actions=card.querySelector('.lrf-project-actions'), action=document.createElement('button');
+    action.type='button';action.className='primary';
+    action.textContent=row.inWorkspace?(isValidated(row)?'Consulter':'Reprendre'):'Ouvrir';
+    if(!row.inWorkspace)action.setAttribute('aria-label','Ouvrir '+(row.siteReference||row.title||'le projet')+' dans '+labels[row.variant]);
+    action.onclick=async()=>{
+     if(!current()||action.disabled)return;
+     action.disabled=true;
+     try{
+      if(row.inWorkspace){await open(row);return;}
+      if(row.variant===VARIANT){await openSharedRecord(row,epoch);return;}
+      if(!officialParent){message('Ouvrez ce configurateur depuis le site Le Roy Factory pour passer à l’autre atelier.');return;}
+      await finish();
+      if(!current())return;
+      message('Ouverture du configurateur d’origine…');
+      parent.postMessage({type:'lrf-open-randal-project',variant:row.variant,id:row.id,adviserCode:epoch.adviser},officialParent);
+     }catch{if(current())message('Ce projet ne peut pas être ouvert pour le moment.');}
+     finally{if(current())action.disabled=false;}
+    };
+    actions.append(action);
+    if(row.inWorkspace){
+     const details=document.createElement('details');details.className='lrf-adviser-card-tools';
+     const tools=document.createElement('summary');tools.textContent='Actions';details.append(tools);
+     const secondary=document.createElement('div');details.append(secondary);
+     for(const [label,operation] of [['Dupliquer',()=>duplicate(row)],['Exporter',()=>download(row)]]){
+      const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{if(current())operation();};secondary.append(button);
+     }
+     actions.append(details);
+    }
     list.append(card);
    }
+   more.hidden=!pageCursor;more.disabled=busy;
   }
-  async function load(){
-   if(!current())return;
-   refreshBtn.disabled=true;const ok=await cloud.refresh();
-   if(!current())return;
-   loaded=true;loadFailed=!ok;refreshBtn.disabled=false;paintProjects();
-   message(ok?'':'Impossible d’actualiser le compte pour le moment. Les projets déjà synchronisés restent affichés.');
+  async function load(reset=true,{own=true}={}){
+   if(!current()||(!reset&&busy))return;
+   const turn=++requestId;
+   if(reset)pageCursor='';
+   refreshBtn.disabled=true;busy=true;more.disabled=true;
+   sync.textContent=reset?'Synchronisation de STUDIO ONE et Catalogue général…':'Chargement de la suite…';
+   const [local,remote]=await Promise.allSettled([own?cloud.refresh():Promise.resolve(true),
+    projectCall('list-shared',{...liveFilter,limit:40,...(pageCursor?{cursor:pageCursor}:{})},epoch)]);
+   if(!current()||turn!==requestId)return;
+   loaded=true;refreshBtn.disabled=false;busy=false;
+   const available=remote.status==='fulfilled'&&Array.isArray(remote.value?.projects);
+   if(available){
+    if(reset)sharedRows=new Map();
+    for(const row of remote.value.projects){const key=verifiedProjectKey(row);if(key&&row.kind!=='house')sharedRows.set(key,row);}
+    pageCursor=typeof remote.value.nextCursor==='string'?remote.value.nextCursor:'';
+   }
+   sync.textContent=available?(pageCursor?'Les deux configurateurs sont synchronisés. D’autres projets sont disponibles plus bas.':'Historique synchronisé · STUDIO ONE et Catalogue général.'):
+    'Historique des deux configurateurs indisponible. Les projets déjà chargés restent affichés.';
+   if((local.status!=='fulfilled'||local.value===false)&&available&&own)sync.textContent+=' Les brouillons locaux n’ont pas été actualisés.';
+   paintProjects();
   }
-  search.oninput=sort.onchange=paintProjects;
+  search.oninput=followedBy.oninput=finalCustomer.oninput=sort.onchange=source.onchange=paintProjects;
   for(const view of views)view.onclick=()=>{statusKey=view.dataset.adviserView;for(const peer of views)peer.setAttribute('aria-pressed',String(peer===view));paintProjects();};
-  refreshBtn.onclick=load;dialog.querySelector('[data-adviser-exit]').onclick=endAdviser;
-  dialog.querySelector('[data-adviser-shared]').onclick=()=>{if(current())showSharedProjects();};
-  dialog.querySelector('[data-adviser-import]').onchange=event=>{if(current())void importFile(event.target.files?.[0]);};
-  dialog.querySelector('[data-adviser-public]').onclick=()=>{if(current()){closeModal();onPublicCompositions?.();}};
-  paintProjects();if(refresh)void load();
+  dialog.querySelector('.lrf-adviser-project-controls').onsubmit=event=>{event.preventDefault();liveFilter={query:search.value.trim(),filters:{variant:source.value,followedBy:followedBy.value.trim(),finalCustomer:finalCustomer.value.trim()}};void load(true,{own:false});};
+  refreshBtn.onclick=()=>load(true);more.onclick=()=>load(false,{own:false});
+  $('[data-adviser-exit]').onclick=endAdviser;
+  $('[data-adviser-import]').onchange=event=>{if(current())void importFile(event.target.files?.[0]);};
+  paintProjects();void load(true,{own:refresh});
  }
  async function openSharedRecord(row,epoch) {
   if(scope!==epoch||!ready()||!verifiedProjectKey(row)||row.variant!==VARIANT)throw Error('Le dossier a changé.');

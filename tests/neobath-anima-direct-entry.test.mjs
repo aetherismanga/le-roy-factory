@@ -10,9 +10,14 @@ import {restoreAnimaProjectEntry} from '../assets/js/neobath-anima-project-entry
 function handler(id){
  const raw=readFileSync(new URL('../studio-one/src/commerce/home.js',import.meta.url),'utf8');
  const source=transformCommonStudioSource(transformHomeSource(raw),'commerce/home.js');
- const expression=parse(source,{ecmaVersion:'latest',sourceType:'module'}).body.find(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'&&node.expression.left.object?.callee?.name==='$'&&node.expression.left.object.arguments[0]?.value===id)?.expression;
+ const body=parse(source,{ecmaVersion:'latest',sourceType:'module'}).body;
+ const expression=body.find(node=>node.type==='ExpressionStatement'&&node.expression.type==='AssignmentExpression'&&node.expression.left.object?.callee?.name==='$'&&node.expression.left.object.arguments[0]?.value===id)?.expression;
  assert.ok(expression,'Original Studio One control '+id+' is present');
- return source.slice(expression.right.start,expression.right.end);
+ const action=source.slice(expression.right.start,expression.right.end);
+ if(id!=='#new-project')return action;
+ const reset=body.find(node=>node.type==='FunctionDeclaration'&&node.id?.name==='resetNewProject');
+ assert.ok(reset,'The original new-project reset helper is present');
+ return '()=>{'+source.slice(reset.start,reset.end)+';('+action+')();}';
 }
 function fixture(){
  const values=new Map([['draft','old draft'],['current','old current'],['saved','saved projects'],['active','previous identity']]);
