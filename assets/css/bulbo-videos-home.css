@@ -1,4 +1,4 @@
-/* Accueil : bandeau pleine largeur sur mobile et entrées d’offres inchangées. */
+/* Accueil : vignette dans l’en-tête mobile ; bandeau de bureau inchangé. */
 .lrf-mobile-banner-rail,.lrf-video-banner--mobile,.lrf-video-banner--desktop{display:none}
 .lrf-video-banner{appearance:none;box-sizing:border-box;position:relative;overflow:hidden;isolation:isolate;min-width:0;margin:0;
   border:1px solid #d5b869;border-radius:16px;background:radial-gradient(ellipse at 86% 30%,#64744880,transparent 58%),linear-gradient(125deg,#20382e,#263c31 64%,#182e26);
@@ -9,7 +9,6 @@
 .lrf-video-banner-copy>span{font-size:.76rem;font-weight:700;color:#e8d9b7}
 .lrf-video-banner img{position:relative;z-index:0;display:block;width:100%;height:auto;max-height:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
 .lrf-video-banner:hover{box-shadow:0 12px 26px #1622196b}
-.lrf-mobile-video-feature{display:none}
 .lrf-video-banner-copy>small{font-size:.77rem;line-height:1.15;font-weight:650;color:#fff4d8}
 .lrf-video-banner-copy>small>b{font-size:1.04em;margin-left:.1em;color:#e8c874}
 @media(min-width:901px){
@@ -18,14 +17,20 @@
     align-items:center;min-height:80px;width:100%;padding:10px 15px;flex-shrink:0}
 }
 @media(max-width:900px){
-  .lrf-mobile-video-feature{display:block;width:min(calc(100% - 18px),420px);margin:7px auto 10px}
-  .lrf-mobile-video-feature>.lrf-video-banner--mobile{
-    display:grid;grid-template-columns:minmax(0,1fr) 34%;gap:9px;align-items:center;
-    width:100%;height:auto;aspect-ratio:5 / 2;padding:8px clamp(11px,3vw,16px);
-    border-radius:17px}
-  .lrf-mobile-video-feature .lrf-video-banner-copy{gap:4px}
-  .lrf-mobile-video-feature .lrf-video-banner-copy strong{font-size:clamp(1.45rem,6.3vw,2.1rem)}
-  .lrf-mobile-video-feature .lrf-video-banner-copy>span{font-size:clamp(.85rem,3.8vw,1.08rem)}
+  body.lrf-page-index header .home-header-promos>.lrf-video-banner--mobile{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(27px,9vw,42px);gap:3px;align-items:center;
+    grid-area:1 / 3;box-sizing:border-box;width:100%;min-width:0;min-height:44px;height:58px;
+    padding:4px 3px 4px 6px;border-radius:12px}
+  .lrf-video-banner--mobile .lrf-video-banner-copy{gap:3px}
+  .lrf-video-banner--mobile .lrf-video-banner-copy strong{font-size:clamp(.79rem,3vw,1.08rem)}
+  .lrf-video-banner--mobile .lrf-video-banner-copy>span{font-size:clamp(.57rem,1.85vw,.72rem);line-height:1.04}
+  .lrf-video-banner--mobile img{border-radius:5px}
+}
+@media(max-width:365px){
+  html body.lrf-page-index.lrf-premium-v2 header .home-header-promos{max-width:calc(100vw - 8px)!important}
+}
+@media(min-width:411px) and (max-width:900px){
+  body.lrf-page-index header .home-header-promos>.lrf-video-banner--mobile{height:64px}
 }
 /* Galerie : fond graphique net, aucun diaporama ou média chargé en arrière-plan. */
 body.lrf-videos-open{overflow:hidden}
