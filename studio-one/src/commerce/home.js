@@ -191,8 +191,9 @@ function openSaved(projectData,id=null){try{project=checkedProject(projectData);
 function downloadProject(p){const blob=new Blob([JSON.stringify(checkedProject(p),null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='studio-one-projet.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
 function showProjects(){return projectWorkspace.showProjects();}
 
-function startNewProject(){for(const key of [DRAFT_KEY,TRANSFER_KEY,CURRENT_KEY,QUOTE_KEY,QUOTE_CONTEXT,FLOW_KEY,ACTIVE_ID])localStorage.removeItem(key);draft=initialDraft();project=null;projectTitle=t('Ma salle de bains');siteReference='';guest=null;quoteMode='guided';switchView('wizard',0);}
-$('#new-project').onclick=()=>projectNavigation.request(startNewProject,'new');
+function resetNewProject(){for(const key of [DRAFT_KEY,TRANSFER_KEY,CURRENT_KEY,QUOTE_KEY,QUOTE_CONTEXT,FLOW_KEY,ACTIVE_ID])localStorage.removeItem(key);draft=initialDraft();project=null;projectTitle=t('Ma salle de bains');siteReference='';guest=null;quoteMode='guided';}
+function startNewProject(){resetNewProject();switchView('wizard',0);}
+$('#new-project').onclick=()=>projectNavigation.request(()=>{resetNewProject();switchView('wizard',0);},'new');
 $('#resume-project').onclick=()=>{const previous=resumeStudioEntry(localStorage);if(previous){launch(previous);return;}const flow=read(FLOW_KEY,{view:'wizard',step:0});if(flow.view==='wizard'){project=null;switchView('wizard',flow.step);return;}const data=read(CURRENT_KEY)||read(QUOTE_KEY);if(data){if(flow.view==='atelier'){launch(data);return;}try{project=checkedProject(data);quoteMode=read(QUOTE_CONTEXT,{mode:'scene'}).mode;switchView('quote');return;}catch{}}switchView('wizard',0);};
 $('#saved-projects').onclick=showProjects;
 $('#direct-atelier').onclick=async()=>{await identity.load();if(isRandalPresentation(identity.state))return;try{localStorage.setItem(FLOW_KEY,JSON.stringify({view:'atelier',step}));}catch{}location.href=demoRoute('atelier.html');};

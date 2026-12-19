@@ -32,7 +32,7 @@ export function readBathroomProjectDetails(record,form){
    customer:{...record.customer,site},...(form.has('followedBy')?{projectDetails}:{})};
 }
 export function projectDisplayTitle(record){
- return record.kind==='house'?record.title:record.customer?.site||record.data?.siteReference||record.title;
+ return record.kind==='house'||globalThis.ANIMA_PROJECT_COMPOSITION_ONLY===true?record.title:record.customer?.site||record.data?.siteReference||record.title;
 }
 export function finalCustomerName(record){
  const c=record.projectDetails?.finalCustomer;
