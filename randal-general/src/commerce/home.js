@@ -1,3 +1,4 @@
+import {itemDimensions,isFloorItem} from '../composition.js';
 import {PAIRED_FIXING_NOTE} from '../../../shared/lrf-3d/paired-basin-placement.js';
 import {mountTileComposition} from '../../../shared/lrf-3d/tile-composition-ui.js';
 import {getSessionCredential} from './client.js';
@@ -206,12 +207,51 @@ $('#admin-form').onsubmit=async e=>{e.preventDefault();const b=e.target.querySel
 $('#logout').onclick=async()=>{try{await identity.logout();guest=null;renderAccount();$('#login-status').textContent='Vous êtes déconnecté.';}catch(e){$('#login-status').textContent=e.message;}};
 $('#bevel-illustration').innerHTML=bevelSection();$('#bevel-open').onclick=()=>$('#bevel-dialog').showModal();$('#bevel-close').onclick=()=>$('#bevel-dialog').close();
 function documentData(){return {client:documentClient(),proHT:session?.proHT,privateCode:session?.privateCode,isAdmin:session?.isAdmin,...(documentGuest()||{}),siteReference:project.siteReference};}
+let generatingRandalDocument=false;
+async function exportRandalCommercial(purpose){
+ if(generatingRandalDocument)return;
+ if(!$('#quote-site').reportValidity())return;
+ const initialContext=quoteProjectContext(),initialProject=project,reference=$('#quote-site').value.trim(),finalCustomer={};
+  if(initialContext.enabled){
+   const form=document.querySelector('.lrf-quote-project-details');
+   for(const field of ['firstName','lastName','company','address','postcode','city','email','telephone']){
+    const el=form?.elements['final_'+field];
+    if(el?.willValidate&&!el.checkValidity()){form.querySelector('details').open=true;el.reportValidity();return;}
+    finalCustomer[field]=el?.value?.trim()||'';
+   }
+  }
+
+ generatingRandalDocument=true;
+ const buttons=[$('#print-quote'),$('#download-quote')];
+ for(const button of buttons)button.disabled=true;
+ try{
+  if(identity.state.client){await identity.refresh();if(!identity.state.client)throw Error('Votre session a expiré. Identifiez à nouveau le compte LRF.');}
+  const [{buildRandalTechnicalPlans},{printRandalCommercialDocument,downloadRandalCommercialDocument}]=await Promise.all([
+   import('../../../shared/lrf-3d/commerce/randal-technical-plans.js'),
+   import('../../../shared/lrf-3d/commerce/randal-commercial-document.js')
+  ]);
+  const context=quoteProjectContext();
+  if(initialProject!==project||initialContext.key!==context.key||initialContext.enabled!==context.enabled)throw Error('Le dossier a changé. Relancez la préparation du document.');
+  const q=quoteProject(project);
+  const record=projectWorkspace.active;
+  const docs={brand:'CATALOGUE GÉNÉRAL',siteReference:reference,number:record?.remote?record.number:null,
+   negoce:context.adviser||(!session?.isAdmin&&session?.client)||{},finalCustomer,guest:session?.client?{}:documentGuest()||{},
+   rows:q.rows.map(row=>({name:row.name,reference:row.ref,detail:row.detail+drawerDescription(project,q.rows,row),note:row.note,quantity:1,total:Number.isInteger(row.publicTTC)?row.publicTTC/100:null})),
+   subtotal:q.subtotal/100,total:Number.isInteger(q.publicTTC)?q.publicTTC/100:null,
+   plans:buildRandalTechnicalPlans(project,{itemDimensions,isFloorItem})
+  };
+  if(purpose==='download')await downloadRandalCommercialDocument(docs);else printRandalCommercialDocument(docs);
+  error('','#quote-status');
+ }catch(cause){error(cause.message||'Le devis ne peut pas être préparé.','#quote-status');}
+ finally{generatingRandalDocument=false;for(const button of buttons)button.disabled=false;}
+}
 async function printDocument(){
+ if(quoteProjectFields&&!tileComposition.isTiles&&orderPurpose!=='send')return exportRandalCommercial(orderPurpose);
  if(tileComposition.isTiles){try{await tileComposition.ensureQuote({allowUnpriced:true});if(orderPurpose==='download'){await tileComposition.download();return;}$('#quote-render').hidden=true;translateDOM(document);window.print();}catch(cause){error(cause.message,'#quote-status');}return;}
  const img=$('#quote-render');let snapshot='';try{snapshot=await preview?.snapshot();if(snapshot){img.src=snapshot;img.hidden=false;await img.decode();}}catch(cause){error('L’image de la composition n’a pas pu être préparée.','#quote-status');return;}
  renderAccount();if(orderPurpose==='download'){try{const {downloadCompositionPDF}=await import('../../../shared/lrf-3d/composition-document.js');await downloadCompositionPDF({...furnitureDocument(),kind:'furniture',snapshot});}catch(cause){error(cause.message,'#quote-status');}return;}translateDOM(document);window.print();
 }
-async function beginDocument(purpose){try{persistQuote();if(tileComposition.isTiles)await tileComposition.ensureQuote({allowUnpriced:true});if(identity.state.client){await identity.refresh();if(!identity.state.client)throw Error('Votre session a expiré. Identifiez à nouveau le compte LRF.');}orderPurpose=purpose;if(purpose!=='send'&&session?.client&&['email','telephone','codePostal','ville'].every(k=>documentClient()?.[k])){if(!$('#quote-site').reportValidity())return;printDocument();return;}if(purpose!=='send'&&documentGuest()&&!session?.client){if(!$('#quote-site').reportValidity())return;printDocument();return;}const form=$('#order-form'),c=documentClient()||documentGuest()||{};for(const key of ['name','email','telephone','adresse','codePostal','ville'])form.elements[key].value=c[key]||(key==='name'?c.societe||c.contact||'':'');form.elements.siteReference.value=project.siteReference||'';form.elements.consent.required=purpose==='send'&&!session?.client;form.elements.consent.closest('label').hidden=purpose!=='send'||!!session?.client;for(const key of ['telephone','codePostal','ville'])form.elements[key].required=!session?.client||purpose!=='send';$('#order-dialog h2').textContent=session?.client?'Envoyer ma composition':purpose!=='send'?'Coordonnées du projet':'Être recontacté pour mon projet';$('#order-dialog .muted').textContent=purpose!=='send'?'Ces informations apparaîtront sur votre document.':'Votre demande sera préparée pour Jérôme et Coryne. Vérifiez puis envoyez-la dans votre messagerie.';$('#order-to').textContent='Destinataires : '+ORDER_TO.join(' · ');updateOrderPreview();$('#order-dialog').showModal();}catch(e){error(e.message,'#quote-status');}}
+async function beginDocument(purpose){if(quoteProjectFields&&purpose!=='send'&&!tileComposition.isTiles&&(identity.state.client||documentGuest()))return exportRandalCommercial(purpose);try{persistQuote();if(tileComposition.isTiles)await tileComposition.ensureQuote({allowUnpriced:true});if(identity.state.client){await identity.refresh();if(!identity.state.client)throw Error('Votre session a expiré. Identifiez à nouveau le compte LRF.');}orderPurpose=purpose;if(purpose!=='send'&&session?.client&&['email','telephone','codePostal','ville'].every(k=>documentClient()?.[k])){if(!$('#quote-site').reportValidity())return;printDocument();return;}if(purpose!=='send'&&documentGuest()&&!session?.client){if(!$('#quote-site').reportValidity())return;printDocument();return;}const form=$('#order-form'),c=documentClient()||documentGuest()||{};for(const key of ['name','email','telephone','adresse','codePostal','ville'])form.elements[key].value=c[key]||(key==='name'?c.societe||c.contact||'':'');form.elements.siteReference.value=project.siteReference||'';form.elements.consent.required=purpose==='send'&&!session?.client;form.elements.consent.closest('label').hidden=purpose!=='send'||!!session?.client;for(const key of ['telephone','codePostal','ville'])form.elements[key].required=!session?.client||purpose!=='send';$('#order-dialog h2').textContent=session?.client?'Envoyer ma composition':purpose!=='send'?'Coordonnées du projet':'Être recontacté pour mon projet';$('#order-dialog .muted').textContent=purpose!=='send'?'Ces informations apparaîtront sur votre document.':'Votre demande sera préparée pour Jérôme et Coryne. Vérifiez puis envoyez-la dans votre messagerie.';$('#order-to').textContent='Destinataires : '+ORDER_TO.join(' · ');updateOrderPreview();$('#order-dialog').showModal();}catch(e){error(e.message,'#quote-status');}}
 function updateOrderPreview(){const form=$('#order-form'),data=Object.fromEntries(new FormData(form));$('#order-body').value=tileComposition.isTiles?tileComposition.orderText({...documentData(),...data,kind:session?.client?'order':'callback'}):orderText(project,{...documentData(),...data,kind:session?.client?'order':'callback'});$('#compose-options').hidden=true;$('#order-prepare').hidden=false;$('#order-prepare').textContent=orderPurpose==='download'?'Télécharger le PDF':orderPurpose==='print'?'Imprimer mon projet':'Préparer l’envoi';$('#order-status').textContent='';}
 $('#prepare-order').onclick=()=>beginDocument('send');$('#order-close').onclick=()=>$('#order-dialog').close();$('#order-form').addEventListener('input',e=>{if(e.target.id!=='order-body')updateOrderPreview();});
 $('#order-form').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));siteReference=data.siteReference.trim();project.siteReference=siteReference;$('#quote-site').value=siteReference;guest={...data,forClient:session?.client?(session.client.codeClient||session.client.email):null};persistQuote();renderAccount();if(orderPurpose!=='send'){$('#order-dialog').close();printDocument();return;}const links=composeLinks($('#order-body').value,(session?.client?'Demande de commande':'Demande de rappel')+' RANDAL GÉNÉRAL — '+siteReference);$('#order-gmail').href=links.gmail;$('#order-outlook').href=links.outlook;$('#order-mailto').href=links.mailto;$('#compose-options').hidden=false;$('#order-prepare').hidden=true;$('#order-status').textContent='Choisissez votre messagerie, puis vérifiez et envoyez le message.';};
