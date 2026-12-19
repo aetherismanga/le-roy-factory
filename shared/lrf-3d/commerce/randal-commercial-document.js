@@ -65,6 +65,72 @@ export function printRandalCommercialDocument(input,{doc=document,view=window}={
  view.addEventListener('afterprint',cleanup,{once:true});
  try{view.print();}catch(e){view.removeEventListener('afterprint',cleanup);cleanup();throw e;}
 }
+
+const previewCSS=`
+#lrf-randal-print-preview{box-sizing:border-box;position:fixed;inset:0;width:min(1080px,calc(100% - 24px));max-width:none;height:min(890px,calc(100% - 28px));height:min(890px,calc(100dvh - 28px));max-height:none;margin:auto;padding:0;overflow:hidden;border:1px solid #d6cec0;border-radius:16px;background:#eeeae2;color:#293330;color-scheme:light}
+#lrf-randal-print-preview[open]{display:flex;flex-direction:column}
+#lrf-randal-print-preview::backdrop{background:#1d2526a8}
+#lrf-randal-print-preview .lrf-preview-top{position:static;display:flex;justify-content:space-between;align-items:center;gap:4px 16px;flex-shrink:0;box-sizing:border-box;padding:10px 12px 10px 16px;background:#fff;border-bottom:1px solid #d6cec0}
+#lrf-randal-print-preview .lrf-preview-heading{margin:0;font:700 clamp(1rem,3.8vw,1.3rem)/1.2 Arial,sans-serif;color:#292d2a;text-transform:none;letter-spacing:0}
+#lrf-randal-print-preview .lrf-preview-actions{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-shrink:0;padding:9px 14px;background:#fff;border-bottom:1px solid #d6cec0}
+#lrf-randal-print-preview :is(.lrf-preview-back,.lrf-preview-close,.lrf-preview-print){display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #c9c1b2;border-radius:8px;background:#fff;color:#292d2a;cursor:pointer;font:700 .88rem/1.12 Arial,sans-serif;padding:5px 13px;text-transform:none;letter-spacing:0}
+#lrf-randal-print-preview .lrf-preview-close{font:400 1.65rem/1 Arial,sans-serif;width:44px;padding:0}
+#lrf-randal-print-preview .lrf-preview-print{background:#2a322e;color:#fff;border-color:#2a322e}
+#lrf-randal-print-preview button:focus-visible{outline:2px solid #584618;outline-offset:2px}
+#lrf-randal-print-preview .lrf-preview-scroll{padding:clamp(8px,2.4vw,25px);overflow:auto;overscroll-behavior:contain}
+#lrf-randal-print-preview .lrf-randal-document-paper{box-sizing:border-box;max-width:820px;margin:auto;background:#fff;padding:clamp(10px,4vw,35px);color:#293330;font:10pt/1.42 Arial,sans-serif;box-shadow:0 6px 21px #312f2d23}
+#lrf-randal-print-preview .lrf-doc-annex{border-top:1px solid #d6cec0;padding-top:20px;margin-top:24px}
+@media(max-width:550px){
+ #lrf-randal-print-preview{width:calc(100% - 12px);height:calc(100dvh - 12px);border-radius:11px}
+ #lrf-randal-print-preview .lrf-preview-top{padding:6px 7px 6px 10px}#lrf-randal-print-preview .lrf-preview-actions{padding:5px 7px}
+ #lrf-randal-print-preview .lrf-randal-document-paper h1{font-size:clamp(1.15rem,6vw,1.65rem)}
+ #lrf-randal-print-preview .lrf-randal-document-paper .lrf-doc-meta{display:grid;gap:4px;font-size:8.5pt}
+ #lrf-randal-print-preview .lrf-randal-document-paper .lrf-doc-meta span{text-align:left}
+ #lrf-randal-print-preview .lrf-randal-document-paper .lrf-doc-parties{gap:4px;margin-bottom:10px}
+ #lrf-randal-print-preview .lrf-randal-document-paper .lrf-doc-parties section{padding:6px;font-size:.73rem}
+ #lrf-randal-print-preview .lrf-randal-document-paper table{font-size:7.8pt}
+ #lrf-randal-print-preview .lrf-randal-document-paper :is(th,td){padding:4px 2px}
+ #lrf-randal-print-preview .lrf-randal-document-paper th:first-child{width:43%}
+ #lrf-randal-print-preview .lrf-randal-document-paper th:nth-child(2){width:25%}
+ #lrf-randal-print-preview .lrf-randal-document-paper th:nth-child(3){width:8%}
+ #lrf-randal-print-preview .lrf-randal-document-paper .lrf-doc-totals strong{font-size:11pt}
+ #lrf-randal-print-preview .lrf-randal-document-paper .lrf-doc-drawing svg{max-width:none}
+ #lrf-randal-print-preview .lrf-preview-draw-scroll{overflow:auto;overscroll-behavior-inline:contain}
+ #lrf-randal-print-preview .lrf-preview-draw-scroll svg{min-width:500px;max-height:none}
+}
+@media print{body.lrf-randal-commercial-print>#lrf-randal-print-preview{display:none!important}}
+`;
+const previewPaper=printCSS.slice(printCSS.indexOf(' #lrf-randal-print *{'),printCSS.lastIndexOf('}'))
+ .replaceAll('#lrf-randal-print','#lrf-randal-print-preview .lrf-randal-document-paper');
+export function previewRandalCommercialDocument(input,{doc=document,view=window,returnFocus=doc.activeElement,canPrint=()=>true}={}){
+ const previous=doc.getElementById('lrf-randal-print-preview');if(previous?.open){previous.querySelector('.lrf-preview-close')?.focus();return;}
+ const scroller=doc.querySelector('#quote-panel'),originalTop=scroller?.scrollTop,originalX=view.scrollX,originalY=view.scrollY;
+ const dialog=doc.createElement('dialog');dialog.id='lrf-randal-print-preview';dialog.setAttribute('aria-labelledby','lrf-randal-print-preview-heading');
+ dialog.innerHTML='<style>'+previewPaper+previewCSS+'</style><header class="lrf-preview-top"><h2 class="lrf-preview-heading" id="lrf-randal-print-preview-heading">Aperçu avant impression</h2><button type="button" class="lrf-preview-close" aria-label="Fermer l’aperçu d’impression">×</button></header><nav class="lrf-preview-actions" aria-label="Actions de l’aperçu"><button type="button" class="lrf-preview-back">Retour au devis</button><button type="button" class="lrf-preview-print">Imprimer</button></nav><div class="lrf-preview-scroll"><article class="lrf-randal-document-paper">'+randalCommercialMarkup(input)+'</article></div>';
+ doc.body.append(dialog);
+ for(const drawing of dialog.querySelectorAll('.lrf-doc-drawing')){
+  drawing.classList.add('lrf-preview-draw-scroll');drawing.tabIndex=0;
+  drawing.setAttribute('aria-label','Plan technique, faire défiler horizontalement si nécessaire');
+ }
+ const close=()=>dialog.close(),checkContext=()=>{if(!canPrint()&&dialog.open)close();};
+ dialog.querySelector('.lrf-preview-back').addEventListener('click',close);
+ dialog.querySelector('.lrf-preview-close').addEventListener('click',close);
+ dialog.querySelector('.lrf-preview-print').addEventListener('click',()=>{
+  if(!canPrint()){close();return;}
+  printRandalCommercialDocument(input,{doc,view});
+ });
+ dialog.addEventListener('close',()=>{
+  view.removeEventListener('lrf-identity',checkContext);
+  dialog.remove();
+  if(scroller&&Number.isFinite(originalTop)&&scroller.scrollTop!==originalTop)scroller.scrollTop=originalTop;
+  if(view.scrollX!==originalX||view.scrollY!==originalY)view.scrollTo(originalX,originalY);
+  if(returnFocus?.isConnected&&!returnFocus.disabled)returnFocus.focus({preventScroll:true});
+ },{once:true});
+ view.addEventListener('lrf-identity',checkContext);
+ try{dialog.showModal();dialog.querySelector('.lrf-preview-close').focus({preventScroll:true});}
+ catch(e){view.removeEventListener('lrf-identity',checkContext);dialog.remove();throw e;}
+}
+
 async function raster(svg){
  const u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})), im=new Image();
  try{im.src=u;await im.decode();const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h)throw Error('Plan technique non lisible.');const c=document.createElement('canvas'),s=1800/Math.max(w,h);c.width=Math.round(w*s);c.height=Math.round(h*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return {data:c.toDataURL('image/png'),width:c.width,height:c.height};}finally{URL.revokeObjectURL(u);}

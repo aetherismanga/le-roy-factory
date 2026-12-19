@@ -226,7 +226,7 @@ async function exportRandalCommercial(purpose){
  for(const button of buttons)button.disabled=true;
  try{
   if(identity.state.client){await identity.refresh();if(!identity.state.client)throw Error('Votre session a expiré. Identifiez à nouveau le compte LRF.');}
-  const [{buildRandalTechnicalPlans},{printRandalCommercialDocument,downloadRandalCommercialDocument}]=await Promise.all([
+  const [{buildRandalTechnicalPlans},{previewRandalCommercialDocument,downloadRandalCommercialDocument}]=await Promise.all([
    import('../../../shared/lrf-3d/commerce/randal-technical-plans.js'),
    import('../../../shared/lrf-3d/commerce/randal-commercial-document.js')
   ]);
@@ -240,7 +240,10 @@ async function exportRandalCommercial(purpose){
    subtotal:q.subtotal/100,total:Number.isInteger(q.publicTTC)?q.publicTTC/100:null,
    plans:buildRandalTechnicalPlans(project,{itemDimensions,isFloorItem})
   };
-  if(purpose==='download')await downloadRandalCommercialDocument(docs);else printRandalCommercialDocument(docs);
+  if(purpose==='download')await downloadRandalCommercialDocument(docs);else previewRandalCommercialDocument(docs,{returnFocus:$('#print-quote'),canPrint:()=>{
+   const current=quoteProjectContext();
+   return project===initialProject&&current.key===initialContext.key&&current.enabled===initialContext.enabled;
+  }});
   error('','#quote-status');
  }catch(cause){error(cause.message||'Le devis ne peut pas être préparé.','#quote-status');}
  finally{generatingRandalDocument=false;for(const button of buttons)button.disabled=false;}
