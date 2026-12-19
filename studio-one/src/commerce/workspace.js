@@ -13,7 +13,7 @@ export function putProject(record,storage=localStorage){const all=readProjects(s
 function checked(data,kind){if(kind==='house'){if(data?.schema!==2||!data.rooms||!data.layout||!data.exterior)throw Error('Fichier de maison incompatible.');return clone(data);}return checkedProject(data);}
 export function portableProject(record){const {ownerKey,account,serverCopy,legacyId,conflict,deletedOnAccount,pendingSync,...portable}=clone(record);return {format:'lrf-project',version:1,variant:VARIANT,record:{...portable,status:'draft',revision:0,remote:false,dirty:true}};}
 const VARIANT='studio-one';
-export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=()=>{},status=()=>{},kind='bathroom',getThumbnail=()=>null,onDeletedActive=()=>{},readonly=()=>false,onPublicCompositions=null,getOrderRows=null,getOrderSnapshot=null}){
+export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=()=>{},status=()=>{},kind='bathroom',getThumbnail=()=>null,onDeletedActive=()=>{},readonly=()=>false,onPublicCompositions=null,onNewProject=null,getOrderRows=null,getOrderSnapshot=null}){
  let account=globalThis.LRF_VERIFIED_IDENTITY||null,lastFingerprint='',starting=false,disposed=false,suspended=false;
  let scope={owner:'',id:0,adviser:''}, target=null, canAdvise=false, cloudTimer;
  const owner=()=>scope.owner;
@@ -54,6 +54,8 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  .lrf-adviser-project-directory{display:grid;gap:1px}
  .lrf-project-dialog:has([data-adviser-project-directory]) h2{margin-bottom:5px}
  .lrf-adviser-account{margin:0 0 14px;color:#516258;overflow-wrap:anywhere}
+ .lrf-adviser-create{display:flex;margin:0 0 12px}.lrf-project-dialog .lrf-adviser-create button{min-height:44px}
+ @media(max-width:620px){.lrf-adviser-create button{width:100%}}
  .lrf-adviser-views{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
  .lrf-project-dialog .lrf-adviser-views button[aria-pressed=true]{background:#28493f;color:white;border-color:#28493f}
  .lrf-adviser-tools{border-top:1px solid #e3ded2;margin-top:12px;padding-top:8px}
@@ -98,6 +100,7 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
   if(!ready()||!scope.adviser||!target)return;
   const epoch=scope;
   modal('Projets du client',`<p class="lrf-adviser-account" translate="no">${esc(target.store)} · ${esc(target.code)}</p>
+   ${onNewProject?'<div class="lrf-adviser-create"><button type="button" class="primary" data-adviser-new-project>Nouveau projet</button></div>':''}
    <div class="lrf-adviser-views" aria-label="État des projets"><button type="button" data-adviser-view="" aria-pressed="true" autofocus>Tous</button><button type="button" data-adviser-view="draft" aria-pressed="false">En cours</button><button type="button" data-adviser-view="validated" aria-pressed="false">Validés</button></div>
    <p class="lrf-adviser-project-status" data-adviser-project-status role="status" aria-live="polite"></p><div class="lrf-adviser-project-directory" data-adviser-project-directory></div>
    <details class="lrf-adviser-tools"><summary>Rechercher ou trier</summary><div class="lrf-adviser-project-controls">
@@ -108,6 +111,23 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
    <div class="lrf-dialog-actions"><button type="button" data-adviser-exit>Quitter le dossier client</button></div>`);
   const version=modalVersion,search=dialog.querySelector('[data-adviser-project-search]'),sort=dialog.querySelector('[data-adviser-project-sort]'),list=dialog.querySelector('[data-adviser-project-directory]'),summary=dialog.querySelector('[data-adviser-project-status]'),refreshBtn=dialog.querySelector('[data-adviser-refresh]'),views=[...dialog.querySelectorAll('[data-adviser-view]')];
   const current=()=>dialog.open&&modalVersion===version&&scope===epoch&&ready()&&!!scope.adviser;
+  const newProject=dialog.querySelector('[data-adviser-new-project]');
+  if(newProject)newProject.onclick=async()=>{
+   const actor=adviserActor, identityEpoch=adviserIdentityEpoch;
+   const canStart=()=>current()&&adviserReady()&&target?.code===epoch.adviser&&actor===adviserActor&&identityEpoch===adviserIdentityEpoch;
+   if(!canStart()||newProject.disabled)return;
+   newProject.disabled=true;
+   try{
+    await finish();
+    if(!canStart())return;
+    closeModal();
+    suspended=false;
+    lastFingerprint='';
+    onNewProject();
+    lock();
+   }catch(error){if(current())message(error.message||'Impossible de démarrer le projet.');else status(error.message||'Impossible de démarrer le projet.');}
+   finally{newProject.disabled=false;}
+  };
   let loaded=!refresh,statusKey='',loadFailed=false;
   function paintProjects(){
    if(!current())return;

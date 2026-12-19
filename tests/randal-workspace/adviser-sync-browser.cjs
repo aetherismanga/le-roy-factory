@@ -9,8 +9,10 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
   const dist=path.join(repo,variant,'dist');
   const {initialDraft,draftProject}=await import(path.join(repo,variant,'src/commerce/guided.js'));
   const original=draftProject(initialDraft());
+  const writes=[];
   assert.ok(original?.items?.length);
   const stores={
+   'LRF-00003':new Map(),
    'LRF-00001':new Map([
     ['project-fixture001',{id:'project-fixture001',title:'Meuble de recette A',kind:'bathroom',customer:{name:'Chantier A',site:'Résidence Érables'},data:original,number:'LRF-RECETTE-01',variant,status:'draft',revision:1,updatedAt:'2026-12-15T10:00:00Z'}],
     ['project-fixture002',{id:'project-fixture002',title:'Projet validé antérieur',kind:'bathroom',customer:{name:'Chantier B'},data:original,number:'LRF-VALID-02',variant,status:'validated',revision:1,updatedAt:'2026-11-15T10:00:00Z'}]
@@ -31,6 +33,7 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
      const b=r.request().postDataJSON();if(role==='adviser')console.log('admin projects',b.action);if(b.action==='adviser-access')return r.fulfill({status:role==='adviser'?200:403,json:{adviser:role==='adviser'}});
      if(b.action==='adviser-lookup'&&role==='adviser'){
       const client={code:'LRF-00001',store:'Mondial Carrelage',city:'Vendargues',randalAllowed:true};
+      if(b.query==='LRF-00003')return r.fulfill({json:{success:true,client:{code:'LRF-00003',store:'Dossier vide de recette',city:'Montpellier',randalAllowed:true}}});
       if(b.query==='LRF-00001')return r.fulfill({json:{success:true,client}});
       if(b.query==='Mondial')return r.fulfill({json:{success:true,clients:[client,{code:'LRF-00002',store:'Mondial Bains',city:'Lunel',randalAllowed:false,email:'must-not-render@example.invalid'}]}});
       return r.fulfill({status:404,json:{error:'Aucun dossier client trouvé.'}});
@@ -38,7 +41,7 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
      const id=role==='adviser'?b.adviserClientCode:code,docs=stores[id];
      if(!docs)return r.fulfill({status:403,json:{error:'Compte non autorisé'}});
      if(b.action==='list')return r.fulfill({json:{projects:[...docs.values()],deletedIds:[]}});
-     if(b.action==='save'){const before=docs.get(b.record.id);const record={...b.record,variant,number:before?.number||'LRF-RECETTE-NEW',status:'draft',revision:(before?.revision||0)+1,createdAt:before?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};docs.set(record.id,record);return r.fulfill({json:{success:true,record}});}
+     if(b.action==='save'){writes.push({role,code:id,id:b.record.id});const before=docs.get(b.record.id);const record={...b.record,variant,number:before?.number||'LRF-RECETTE-NEW',status:'draft',revision:(before?.revision||0)+1,createdAt:before?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};docs.set(record.id,record);return r.fulfill({json:{success:true,record}});}
      if(/order|email|administrator/.test(b.action))externalOrders++;
      return r.fulfill({status:403,json:{error:'Action non disponible dans cette recette'}});
     }
@@ -86,6 +89,7 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
    await dialog.getByRole('heading',{name:'Projets du client',exact:true}).waitFor();
    const searchProject=dialog.getByRole('searchbox',{name:'Rechercher un projet'}), sort=dialog.getByRole('combobox',{name:'Trier par date'});
    assert.equal(await dialog.locator('.lrf-project-row').count(),2);
+   assert.equal(await dialog.getByRole('button',{name:'Nouveau projet',exact:true}).isVisible(),true);
    assert.equal(await searchProject.isVisible(),false);
    assert.match(await dialog.locator('.lrf-project-row').first().innerText(),/Meuble de recette A.*Reprendre/s);
    assert.match(await dialog.locator('.lrf-project-row').last().innerText(),/Projet validé antérieur.*Consulter/s);
@@ -108,6 +112,44 @@ const {chromium,devices}=require(path.join(repo,'node_modules','playwright'));
   await adviserMobile.p.locator('#lrf-project-workspace').getByRole('button',{name:'Quitter le dossier client',exact:true}).click();
   await adviserMobile.p.locator('#landing #lrf-adviser-start').waitFor();
   await adviserMobile.ctx.close();await other.ctx.close();
+  for(const mobile of [false,true]){
+   stores['LRF-00003'].clear();
+   const fresh=await context('adviser',mobile), workspace=fresh.p.locator('#lrf-project-workspace');
+   const launch=fresh.p.locator('#landing #lrf-adviser-start');
+   await launch.click();
+   await workspace.getByRole('textbox',{name:'Nom du négoce ou code LRF'}).fill('LRF-00003');
+   await workspace.getByRole('button',{name:'Rechercher',exact:true}).click();
+   await workspace.getByRole('button',{name:/Dossier vide de recette.*LRF-00003/}).click();
+   await workspace.getByText('Aucun projet synchronisé sur ce compte.',{exact:true}).waitFor();
+   const create=workspace.getByRole('button',{name:'Nouveau projet',exact:true});
+   const box=await create.boundingBox();
+   assert.ok(box?.height>=44);
+   assert.equal(stores['LRF-00003'].size,0);
+   await workspace.getByRole('button',{name:'Fermer',exact:true}).click();
+   await fresh.p.locator('#lrf-adviser-rail').getByRole('button',{name:'Projets',exact:true}).click();
+   await create.click();
+   assert.equal(await workspace.isVisible(),false);
+   assert.match(await fresh.p.locator('#lrf-adviser-rail').innerText(),/LRF-00003/);
+   if(variant==='randal-general')await fresh.p.locator('#collections [data-collection]:visible').first().click();
+   await fresh.p.locator('#next').waitFor();
+   assert.equal(stores['LRF-00003'].size,0);
+   await fresh.p.locator('#next').click();
+   await fresh.p.getByRole('button',{name:'Projets',exact:true}).click();
+   await workspace.getByRole('heading',{name:'Projets du client',exact:true}).waitFor();
+   await workspace.getByRole('button',{name:'Reprendre',exact:true}).click();
+   await fresh.p.locator('#save-composition').click({timeout:35000});
+   await workspace.getByRole('textbox',{name:'Nom du projet',exact:true}).fill('Nouveau pour le client vide');
+   await workspace.getByRole('textbox',{name:'Nom du client / chantier',exact:true}).fill('Chantier de recette');
+   await workspace.getByRole('button',{name:'Enregistrer',exact:true}).click();
+   await fresh.p.waitForFunction(()=>document.body.textContent.includes('Projet enregistré sur votre compte LRF.'),null,{timeout:13000});
+   assert.equal(stores['LRF-00003'].size,1);
+   const id=[...stores['LRF-00003'].keys()][0];
+   assert.equal(stores['LRF-00003'].get(id).title,'Nouveau pour le client vide');
+   assert.ok(writes.some(row=>row.code==='LRF-00003'&&row.role==='adviser'&&row.id===id));
+   assert.ok(writes.filter(row=>row.id===id).every(row=>row.code==='LRF-00003'));
+   assert.equal([...stores['LRF-00001'].values(),...stores['LRF-00002'].values()].some(row=>row.id===id),false);
+   await fresh.ctx.close();
+  }
   assert.equal(await adviser.p.getByRole('button',{name:'Transférer par e-mail',exact:true}).count(),0);
   assert.equal(await adviser.p.getByRole('button',{name:'Supprimer',exact:true}).count(),0);
   await adviser.p.locator('.lrf-project-row').filter({hasText:'Meuble de recette A'}).getByRole('button',{name:'Reprendre',exact:true}).click();
