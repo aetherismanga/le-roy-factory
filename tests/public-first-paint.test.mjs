@@ -95,14 +95,13 @@ test('the Christmas switch restores the normal background and remembers its stat
   assert.doesNotMatch(read('assets/js/premium-public-theme.js'), /heroLogo\.src\s*=/);
 });
 
-test('the mobile promotion rail has one video trigger between VIEW and Elios', () => {
+test('the mobile video banner is a wide main feature separate from the compact offers', () => {
   const page = read('index.html');
   assert.equal((page.match(/data-lrf-video-open/g) || []).length, 2);
   assert.doesNotMatch(page,/bulbo-mobile-trigger/);
-  const rail = page.match(/<div class="lrf-mobile-banner-rail"[^>]*>([\s\S]*?)<\/div>/)?.[1];
-  assert.ok(rail);
-  assert.match(rail,/viewlots26-header[\s\S]*?lrf-video-banner--mobile[\s\S]*?elios-rentree-mobile/);
-  assert.match(rail,/aria-label="Vidéos Le Roy Factory"[^>]*aria-haspopup="dialog"/);
+  const feature = page.match(/<section class="lrf-mobile-video-feature"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(feature);
+  assert.match(feature,/lrf-video-banner--mobile[^>]*aria-label="Vidéos Le Roy Factory"[^>]*aria-haspopup="dialog"/);
 });
 
 test('the home hero, news rail and mobile promotion row are parsed with their final controls',()=>{
