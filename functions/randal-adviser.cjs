@@ -5,7 +5,7 @@ const {eligibleProClient, depFromCp} = require('./pro-client-access.cjs');
 const {failure, text, keyFor} = require('./configurator-projects-core');
 
 const CODE = /^LRF-\d{5}$/;
-const ADVISER_PROJECT_ACTIONS = new Set(['list', 'save']);
+const ADVISER_PROJECT_ACTIONS = new Set(['list', 'list-shared', 'get', 'save']);
 
 function adviserIdentity(agent) {
   if (!agent?.uid || agent.token?.uid !== agent.uid || !verifiedAgentClaims(agent.token)

@@ -9,14 +9,17 @@ function harness(){
  const snapshot=k=>({id:k.split('/').pop(),exists:documents.has(k),data:()=>documents.get(k)&&structuredClone(documents.get(k))});
  const ref=k=>({key:k,get:async()=>snapshot(k),create:async v=>{if(documents.has(k))throw Object.assign(Error('Already exists'),{code:6}); documents.set(k,structuredClone(v));},set:async v=>documents.set(k,structuredClone(v)),delete:async()=>documents.delete(k),update:async v=>{const next={...documents.get(k)};for(const [key,value]of Object.entries(v))if(value==='DELETE_FIELD')delete next[key];else next[key]=value;documents.set(k,next);}});
  const queries=[];
- const query=(name,conditions=[],fields=null,max=9999)=>({
-  where:(field,op,value)=>query(name,[...conditions,[field,value]],fields,max),
-  select:(...keys)=>query(name,conditions,keys,max),
-  limit:n=>query(name,conditions,fields,n),
+ const query=(name,conditions=[],fields=null,max=9999,sortById=false,after='')=>({
+  where:(field,op,value)=>query(name,[...conditions,[field,value]],fields,max,sortById,after),
+  select:(...keys)=>query(name,conditions,keys,max,sortById,after),
+  limit:n=>query(name,conditions,fields,n,sortById,after),
+  orderBy:field=>{assert.equal(field,'__name__');return query(name,conditions,fields,max,true,after);},
+  startAfter:key=>{assert.ok(sortById);return query(name,conditions,fields,max,sortById,key);},
   get:async()=>{
-   queries.push({name,conditions,fields,max});
-   return {docs:[...documents].filter(([k,v])=>k.startsWith(name+'/')&&conditions.every(([key,value])=>v[key]===value))
-    .slice(0,max).map(([k])=>{const doc=snapshot(k);return fields?{...doc,data:()=>Object.fromEntries(Object.entries(doc.data()).filter(([key])=>fields.includes(key)))}:doc;})};
+   queries.push({name,conditions,fields,max,sortById,after});
+   let rows=[...documents].filter(([k,v])=>k.startsWith(name+'/')&&conditions.every(([key,value])=>v[key]===value));
+   if(sortById)rows=rows.sort(([a],[b])=>a<b?-1:a>b?1:0).filter(([k])=>!after||k.split('/').pop()>after);
+   return {docs:rows.slice(0,max).map(([k])=>{const doc=snapshot(k);return fields?{...doc,data:()=>Object.fromEntries(Object.entries(doc.data()).filter(([key])=>fields.includes(key)))}:doc;})};
   }
  });
  const db={
@@ -31,7 +34,7 @@ function harness(){
    pending=run.catch(()=>{});return run;
   }
  };
- const firestore=()=>db;firestore.FieldValue={delete:()=> 'DELETE_FIELD'};firestore.Timestamp={fromMillis:ms=>ms};
+ const firestore=()=>db;firestore.FieldValue={delete:()=> 'DELETE_FIELD'};firestore.Timestamp={fromMillis:ms=>ms};firestore.FieldPath={documentId:()=>'__name__'};
  const app={exports:{}};
  const fakeAgent=token=>{
   const [name,mode]=token.split('.');
@@ -284,4 +287,117 @@ test('adviser save audits each revision atomically; target and variants are isol
  assert.equal((await op('list')).status,403);
  assert.equal((await op('save',{record:saved.record})).status,403);
  assert.equal((await op('list',{adviserClientCode:null})).status,400);
+});
+
+const detailsFixture={followedBy:'Élodie',referenceAsTitle:true,finalCustomer:{firstName:'Test',lastName:'Maquette',company:'Entreprise fictive',address:'12 rue Exemple',postcode:'00000',city:'Ville Démo',telephone:'0102030405',email:'fiction@example.net'}};
+test('private project details are validated, preserved for legacy saves and cleared explicitly',async()=>{
+ const h=harness(),input={...record(),customer:{site:'CHANTIER-A'},projectDetails:detailsFixture};
+ const first=await h.call({action:'save',detailsVersion:1,record:{...input,projectDetails:{...detailsFixture,ignored:'never save'}}});
+ assert.equal(first.status,200);assert.deepEqual(first.record.projectDetails,detailsFixture);
+ assert.equal((await h.call({action:'list'})).projects[0].projectDetails,undefined);
+ assert.deepEqual((await h.call({action:'list',detailsVersion:1})).projects[0].projectDetails,detailsFixture);
+ const {projectDetails,...oldPayload}=input;
+ const legacy=await h.call({action:'save',record:{...oldPayload,revision:1,title:'Titre historique modifié',projectDetails:{followedBy:'cannot overwrite from legacy'}}});
+ assert.equal(legacy.record.title,'Titre historique modifié');
+ assert.equal(legacy.record.projectDetails,undefined);
+ assert.deepEqual((await h.call({action:'get',id:input.id})).record.projectDetails,detailsFixture);
+ const sparse=await h.call({action:'save',detailsVersion:1,record:{...oldPayload,revision:2,projectDetails:{followedBy:'',finalCustomer:{city:'Autre Ville'}}}});
+ assert.equal(sparse.record.projectDetails.followedBy,undefined);
+ assert.equal(sparse.record.projectDetails.finalCustomer.email,detailsFixture.finalCustomer.email);
+ assert.equal(sparse.record.projectDetails.finalCustomer.city,'Autre Ville');
+ assert.equal(sparse.record.projectDetails.referenceAsTitle,true);
+ const get=await h.call({action:'get',id:input.id});assert.deepEqual(get.record.projectDetails,sparse.record.projectDetails);
+ assert.equal((await h.call({action:'get',id:input.id},'valid-b')).status,404);
+ assert.equal((await h.call({action:'get',variant:'randal-general',id:input.id})).status,404);
+ assert.equal((await h.call({action:'get',id:input.id},'fake')).status,401);
+ const bad=await h.call({action:'save',detailsVersion:1,record:{...oldPayload,revision:3,projectDetails:{finalCustomer:{email:'bad@example.net\\r\\nBcc:spam@example.net'}}}});
+ assert.equal(bad.status,422);
+ assert.equal((await h.call({action:'save',detailsVersion:1,record:{...oldPayload,revision:3,projectDetails:{referenceAsTitle:'true'}}})).status,422);
+ assert.equal((await h.call({action:'save',detailsVersion:1,record:{...oldPayload,revision:3,projectDetails:{followedBy:'x'.repeat(121)}}})).status,422);
+ assert.equal((await h.call({action:'save',detailsVersion:1,record:{...oldPayload,revision:3,projectDetails:{}}})).record.projectDetails,undefined);
+ const house={...record(),id:'project-example-house',kind:'house',data:{schema:2,layout:{},rooms:[],exterior:{}},projectDetails:detailsFixture};
+ assert.equal((await h.call({action:'save',detailsVersion:1,record:house})).record.projectDetails,undefined);
+});
+test('both workshop lists share owner-only summaries with stable pagination and safe searching',async()=>{
+ const h=harness();
+ const data=[['studio-one','project-example-shared','Alpha','CHANTIER-A'],['randal-general','project-example-shared','Bêta','CHANTIER-B'],['studio-one','project-example-third','Gamma','CHANTIER-C']];
+ await Promise.all(data.map(([variant,id,title,site])=>h.call({action:'save',variant,detailsVersion:1,record:{...record(),id,title,customer:{site},projectDetails:detailsFixture}})));
+ await h.call({action:'save',variant:'randal-general',record:{...record(),id:'project-other-owner',title:'Autre compte',projectDetails:detailsFixture}},'valid-b');
+ assert.equal((await h.call({action:'list'})).projects.length,2);
+ assert.equal((await h.call({action:'list',variant:'randal-general'})).projects.length,1);
+ async function collect(query='',filters){
+  let cursor=null;const rows=[];
+  for(let i=0;i<8;i++){
+   const p=await h.call({action:'list-shared',variant:'randal-general',cursor,limit:1,query,filters,owner:'client:valid-b'});
+   assert.equal(p.status,200);assert.ok(p.projects.length<=1);rows.push(...p.projects);
+   if(p.nextCursor===null)return rows;
+   assert.notEqual(p.nextCursor,cursor);cursor=p.nextCursor;
+  }
+  assert.fail('pagination did not terminate');
+ }
+ const rows=await collect();
+ assert.equal(rows.length,3);assert.equal(new Set(rows.map(r=>r.variant+'/'+r.id)).size,3);
+ assert.deepEqual(rows.map(r=>r.title).sort(),['Alpha','Bêta','Gamma']);
+ assert.deepEqual(Object.keys(rows[0]).sort(),['id','variant','kind','number','title','status','revision','updatedAt','siteReference','followedBy','finalCustomerName'].sort());
+ assert.equal(rows[0].followedBy,'Élodie');assert.equal(rows[0].finalCustomerName,'Test Maquette');
+ assert.deepEqual((await collect('  beta  éLODIE ')).map(r=>r.siteReference),['CHANTIER-B']);
+ assert.deepEqual(await collect('fiction@example.net'),[]);
+ assert.deepEqual((await collect('',{variant:'randal-general',followedBy:'ELODIE',finalCustomer:'maquette'})).map(r=>r.siteReference),['CHANTIER-B']);
+ assert.deepEqual(await collect('',{finalCustomer:'Autre personne'}),[]);
+ assert.equal((await h.call({action:'list-shared',filters:{variant:'other'}})).status,422);
+ assert.equal((await h.call({action:'list-shared',filters:{followedBy:'x'.repeat(121)}})).status,422);
+ assert.equal((await h.call({action:'list-shared',filters:[]})).status,422);
+ assert.ok(h.queries.filter(q=>q.sortById).every(q=>q.max===2&&q.conditions.some(([key,val])=>key==='owner'&&val==='client:valid-a')));
+ assert.equal((await h.call({action:'list-shared',limit:51})).status,422);
+ assert.equal((await h.call({action:'list-shared',cursor:'invalid'})).status,422);
+ assert.equal((await h.call({action:'list-shared',query:{} } )).status,422);
+ assert.equal((await h.call({action:'list-shared',adviserClientCode:'LRF-00004'})).status,403);
+ assert.equal((await h.call({action:'list-shared'},'fake')).status,401);
+});
+test('adviser shared list and get stay in the verified eligible customer scope',async()=>{
+ const h=harness();
+ h.documents.set('clients/valid-a',{societe:'Magasin test',codeClient:'LRF-00003',departement:'34',partenaires:['Randal'],actif:true});
+ h.documents.set('clients/valid-b',{societe:'Sans droit Randal',codeClient:'LRF-00004',departement:'83',partenaires:[],actif:true});
+ const saved=await h.call({action:'save',variant:'randal-general',detailsVersion:1,record:{...record(),projectDetails:detailsFixture}});
+ const summary=await h.call({action:'list-shared',adviserClientCode:'LRF-00003'},'jerome.adviser');assert.equal(summary.status,200);
+ assert.deepEqual(summary.projects.map(r=>r.number),[saved.record.number]);
+ const scoped=await h.call({action:'get',variant:'randal-general',id:saved.record.id,adviserClientCode:'LRF-00003'},'jerome.adviser');assert.equal(scoped.status,200);assert.deepEqual(scoped.record.projectDetails,detailsFixture);
+ assert.equal((await h.call({action:'get',id:saved.record.id,adviserClientCode:'LRF-00003'},'jerome.adviser')).status,404);
+ assert.equal((await h.call({action:'list-shared',adviserClientCode:'LRF-00004'},'jerome.adviser')).status,403);
+ assert.equal((await h.call({action:'list-shared',adviserClientCode:'LRF-00003'},'external.adviser')).status,401);
+ assert.equal((await h.call({action:'delete',variant:'randal-general',id:saved.record.id,adviserClientCode:'LRF-00003'},'jerome.adviser')).status,403);
+ assert.equal((await h.call({action:'administrator',variant:'randal-general',id:saved.record.id,adviserClientCode:'LRF-00003'},'jerome.adviser')).status,403);
+});
+test('delete never reuses a number; metadata is absent from mail and project attachments',async()=>{
+ const h=harness(),inputs=[['studio-one','project-paired-first'],['randal-general','project-paired-second']];
+ const saved=await Promise.all(inputs.map(([variant,id])=>h.call({action:'save',variant,detailsVersion:1,record:{...record(),id,customer:{site:'CHANTIER EXEMPLE'},projectDetails:detailsFixture}})));
+ const number=r=>Number(r.record.number.split('-').at(-1));
+ assert.equal(number(saved[1]),number(saved[0])+1);
+ const del=await h.call({action:'delete',id:saved[0].record.id,revision:saved[0].record.revision});assert.equal(del.status,200);
+ assert.equal((await h.call({action:'save',record:{...record(),id:saved[0].record.id}})).status,410);
+ const next=await h.call({action:'save',record:{...record(),id:'project-paired-third'}});assert.ok(number(next)>number(saved[1]));
+ assert.equal((await h.call({action:'get',id:saved[0].record.id})).status,404);
+ const order=await h.call({action:'order',variant:'randal-general',id:saved[1].record.id,revision:saved[1].record.revision});
+ assert.equal(order.status,200);assert.equal(order.record.projectDetails,undefined);assert.match(h.messages[0].text,/CHANTIER EXEMPLE/);assert.doesNotMatch(h.messages[0].text,/fiction@example.net|Élodie|rue Exemple/);
+ assert.equal(JSON.parse(h.messages[0].attachments[0].content).record.projectDetails,undefined);
+ const local=await h.call({action:'local-order',record:{...record(),id:'project-local-site-only',customer:{site:'LOCAL CHANTIER'},projectDetails:detailsFixture}});
+ assert.equal(local.status,200);assert.equal(JSON.parse(h.messages[1].attachments[0].content).record.projectDetails,undefined);
+});
+test('shared pagination reaches beyond 100 existing projects and deletion removes it from the directory',async()=>{
+ const h=harness();
+ for(let i=0;i<111;i++){
+   const variant=i%2?'studio-one':'randal-general', id='project-bulk-'+String(i).padStart(6,'0');
+   const r=await h.call({action:'save',variant,record:{...record(),id,title:'Projet fictif '+i}});
+   assert.equal(r.status,200);
+ }
+ const removed='project-bulk-000012';
+ assert.equal((await h.call({action:'delete',variant:'randal-general',id:removed,revision:1})).status,200);
+ let cursor,all=[];
+ for(let i=0;i<3;i++){
+   const page=await h.call({action:'list-shared',limit:50,cursor});assert.equal(page.status,200);
+   all=all.concat(page.projects);cursor=page.nextCursor;
+   assert.equal(!!cursor,i!==2);
+ }
+ assert.equal(all.length,110);assert.equal(new Set(all.map(r=>r.id)).size,110);
+ assert.ok(!all.some(r=>r.id===removed));
 });

@@ -5,7 +5,7 @@ const crypto = require('node:crypto');
 const nodemailer = require('nodemailer');
 const {clientFromSessionToken} = require('./pro-session');
 const {getAgentFromRequest} = require('./auth');
-const {VERSION, RANDAL_VARIANTS, text, failure, checkedOrderComment, checkedInput, assertEditable, assertRevision, keyFor, publicRecord} = require('./configurator-projects-core');
+const {VERSION, RANDAL_VARIANTS, text, failure, checkedOrderComment, checkedInput, assertEditable, assertRevision, keyFor, publicRecord, mergeProjectDetails, sharedProjectSummary, sharedProjectMatches, encodeSharedCursor, checkedSharedList, portableRecord} = require('./configurator-projects-core');
 const {orderDocument} = require('./configurator-projects-document.cjs');
 const {recordOrder} = require('./client-order-history-core.cjs');
 const db = admin.firestore(), COLLECTION = 'configurator_projects', TO = 'jerome@leroyfactory.fr';
@@ -29,8 +29,11 @@ function projectRef(a, variant, id) {
   if (!/^project-[a-zA-Z0-9-]{6,80}$/.test(id || '')) throw failure('Projet non reconnu.');
   return db.collection(COLLECTION).doc(keyFor(a.owner, variant, id));
 }
-async function savedProject(a, variant, input) {
-  const raw = checkedInput(input), ref = projectRef(a, variant, raw.id), year = new Date().getUTCFullYear();
+const recordForClient = (record, includeDetails) => includeDetails ? publicRecord(record) : portableRecord(record);
+async function savedProject(a, variant, input, includeDetails) {
+  // Older bundles use an open-ended spread for local export. They cannot receive (or overwrite) the private fields.
+  const source = includeDetails ? input : input && {...input, projectDetails: undefined};
+  const raw = checkedInput(source), ref = projectRef(a, variant, raw.id), year = new Date().getUTCFullYear();
   return db.runTransaction(async tx => {
     await verifyWriteScope(db, tx, a);
     const snap = await tx.get(ref), tombstone = await tx.get(db.collection('configurator_project_tombstones').doc(keyFor(a.owner, variant, raw.id))), old = snap.exists ? snap.data() : null;
@@ -39,8 +42,10 @@ async function savedProject(a, variant, input) {
     let number = old?.number;
     if (!number) { const counter = db.collection('configurator_counters').doc(String(year)), c = await tx.get(counter), n = (c.data()?.value || 0) + 1; number = 'LRF-' + year + '-' + String(n).padStart(6, '0'); tx.set(counter, {value: n}); }
     const now = new Date().toISOString();
-    const record = {...raw, thumbnail: raw.thumbnail || old?.thumbnail || null, variant, owner: a.owner, account: {store: a.store, code: a.code}, number, status: 'draft', revision: (old?.revision || 0) + 1, createdAt: old?.createdAt || now, date: now, updatedAt: now};
-    tx.set(ref, record); auditSave(db, tx, a, variant, record, old?.revision || 0); return publicRecord(record);
+    const {projectDetails: patch, ...saved} = raw;
+    const projectDetails = raw.kind === 'bathroom' ? mergeProjectDetails(old?.projectDetails, patch) : null;
+    const record = {...saved, ...(projectDetails ? {projectDetails} : {}), thumbnail: raw.thumbnail || old?.thumbnail || null, variant, owner: a.owner, account: {store: a.store, code: a.code}, number, status: 'draft', revision: (old?.revision || 0) + 1, createdAt: old?.createdAt || now, date: now, updatedAt: now};
+    tx.set(ref, record); auditSave(db, tx, a, variant, record, old?.revision || 0); return recordForClient(record, includeDetails);
   });
 }
 function transport() {
@@ -50,13 +55,13 @@ function transport() {
 async function prepareMail(record, a, recipient, {order = false, summary, comment} = {}) {
   const title = text(record.title, 100).replace(/[\r\n]/g, ' '), store = a.store.replace(/[\r\n]/g, ' '), code = a.code || 'ADMIN';
   const subject = `${store} · ${code} — ${order ? 'COMMANDE' : 'PROJET'} ${record.number} — ${title}`;
-  const envelope = {format: 'lrf-project', version: 1, variant: record.variant, record: {...publicRecord(record), status: 'draft', revision: 0}};
+  const envelope = {format: 'lrf-project', version: 1, variant: record.variant, record: {...portableRecord(record), status: 'draft', revision: 0}};
   const json = {filename: record.number + '.lrf3d.json', content: JSON.stringify(envelope, null, 2), contentType: 'application/json'};
   const body = order ? ['Bonjour,', '', 'Merci de prendre en compte cette commande.', ''] : [];
   const commentLines = order && comment ? ['', 'Commentaire client', comment] : [];
   const mail = {from: {name: 'Projets RANDAL · LE ROY FACTORY', address: TO}, to: recipient, ...(a.email ? {replyTo: a.email} : {}), subject};
   if (summary !== undefined) {
-    const {rows, attachment} = await orderDocument(record, a, summary, order, order ? comment : '');
+    const {rows, attachment} = await orderDocument(portableRecord(record), a, summary, order, order ? comment : '');
     body.push(...[
       `${order ? 'Commande' : 'Projet'} RANDAL — ${RANDAL_VARIANTS[record.variant].title}`,
       `Magasin  ${a.store} · ${code}`,
@@ -71,7 +76,7 @@ async function prepareMail(record, a, recipient, {order = false, summary, commen
       'Le fichier de configuration permet de reprendre le projet dans Mes projets → Importer.');
     return {...mail, text: body.join('\n'), attachments: [attachment, json]};
   }
-  body.push(`MAGASIN : ${a.store}`, `NUMÉRO LRF : ${code}`, `PROJET : ${record.number}`, `NOM : ${record.title}`, `CLIENT / CHANTIER : ${record.customer.name || 'À renseigner'}`, `E-MAIL CLIENT : ${record.customer.email || 'Non renseigné'}`, `TÉLÉPHONE : ${record.customer.telephone || 'Non renseigné'}`, `RÉFÉRENCE CHANTIER : ${record.customer.site || ''}`, ...commentLines, '', order ? 'Commande transmise par le compte LRF vérifié. Le projet est désormais verrouillé ; une duplication reste possible.' : 'Copie du projet en pièce jointe. Pour la reprendre sur un autre poste : Mes projets → Importer, puis nommer la copie.', '', 'Les références, tarifs et disponibilités restent à contrôler dans le dossier commercial LRF. Le fichier contient la configuration et ne contient aucun identifiant de connexion.');
+  body.push(`MAGASIN : ${a.store}`, `NUMÉRO LRF : ${code}`, `PROJET : ${record.number}`, `NOM : ${record.title}`, `CLIENT / CHANTIER : ${record.customer.name || record.customer.site || 'À renseigner'}`, `E-MAIL CLIENT : ${record.customer.email || 'Non renseigné'}`, `TÉLÉPHONE : ${record.customer.telephone || 'Non renseigné'}`, `RÉFÉRENCE CHANTIER : ${record.customer.site || ''}`, ...commentLines, '', order ? 'Commande transmise par le compte LRF vérifié. Le projet est désormais verrouillé ; une duplication reste possible.' : 'Copie du projet en pièce jointe. Pour la reprendre sur un autre poste : Mes projets → Importer, puis nommer la copie.', '', 'Les références, tarifs et disponibilités restent à contrôler dans le dossier commercial LRF. Le fichier contient la configuration et ne contient aucun identifiant de connexion.');
   return {...mail, text: body.join('\n'), attachments: [json]};
 }
 async function deliver(mail) {
@@ -146,7 +151,7 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
   try {
     const identity = await authentication(req), b = req.body || {}, variant = b.variant;
     if (typeof variant !== 'string' || !Object.hasOwn(RANDAL_VARIANTS, variant)) throw failure('Configurateur inconnu.');
-    const scope = scopeFor(b, identity.agent);
+    const scope = scopeFor(b, identity.agent), includeDetails = b.detailsVersion === 1;
     if (scope === 'adviser-access') return res.json({success: true, adviser: true});
     if (scope === 'adviser-lookup') {
       return res.json({success: true, ...await lookupTargets(db, b.query)});
@@ -160,12 +165,12 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
     // limiting and SMTP delivery stay server-side, and the attached project is
     // validated before it is forwarded to its recipient.
     if (requiresDocument || ['local-administrator', 'local-email', 'local-order'].includes(b.action)) {
-      const raw = checkedInput(b.record);
+      const raw = checkedInput(b.record && {...b.record, projectDetails: undefined});
       const order = requiresDocument || b.action === 'local-order';
       const suggestedNumber = text(b.record?.number, 60);
       const number = /^(?:LOCAL-[a-zA-Z0-9-]{6,54}|LRF-[0-9]{4}-[0-9]{6})$/.test(suggestedNumber)
         ? suggestedNumber : 'LOCAL-' + raw.id.slice(8, 20).toUpperCase();
-      if (order && !raw.customer.name) throw failure('Renseignez le client avant de finaliser la commande.');
+      if (order && !raw.customer.name && !raw.customer.site) throw failure('Renseignez le client ou la référence chantier avant de finaliser la commande.');
       const recipient = b.action === 'local-email' ? text(b.recipient, 254) : TO;
       if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(recipient)) throw failure('Adresse e-mail du destinataire invalide.');
       const record = {...raw, number, variant, account: {store: a.store, code: a.code}, date: new Date().toISOString(), status: 'draft'};
@@ -180,9 +185,20 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
     if (b.action === 'list') {
       const snap = await db.collection(COLLECTION).where('owner', '==', a.owner).limit(100).get();
       const deleted = await db.collection('configurator_project_tombstones').where('owner', '==', a.owner).limit(1000).get();
-      return res.json({success: true, projects: snap.docs.map(d => d.data()).filter(p => p.variant === variant).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)).map(publicRecord), deletedIds: deleted.docs.map(d => d.data()).filter(p => p.variant === variant).map(p => p.id)});
+      return res.json({success: true, projects: snap.docs.map(d => d.data()).filter(p => p.variant === variant).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)).map(record => recordForClient(record, includeDetails)), deletedIds: deleted.docs.map(d => d.data()).filter(p => p.variant === variant).map(p => p.id)});
     }
-    if (b.action === 'save') return res.json({success: true, record: await savedProject(a, variant, b.record)});
+    if (b.action === 'list-shared') {
+      const {limit, query, after, filters} = checkedSharedList(b);
+      // The authenticated owner scope remains a server-side equality constraint.
+      // Document keys only carry the stable walk position across the two workshops.
+      let page = db.collection(COLLECTION).where('owner', '==', a.owner).orderBy(admin.firestore.FieldPath.documentId());
+      if (after) page = page.startAfter(after);
+      const snap = await page.limit(limit + 1).get(), docs = snap.docs.slice(0, limit);
+      const projects = docs.map(d => d.data()).filter(r => Object.hasOwn(RANDAL_VARIANTS, r.variant))
+        .map(sharedProjectSummary).filter(r => sharedProjectMatches(r, query, filters));
+      return res.json({success: true, projects, nextCursor: snap.docs.length > limit ? encodeSharedCursor(docs[docs.length - 1].id) : null});
+    }
+    if (b.action === 'save') return res.json({success: true, record: await savedProject(a, variant, b.record, includeDetails)});
     const ref = projectRef(a, variant, b.id);
     if (b.action === 'delete') {
       await db.runTransaction(async tx => {const current = (await tx.get(ref)).data(); if (current) {assertEditable(current); assertRevision(current, b.revision);} tx.delete(ref); tx.set(db.collection('configurator_project_tombstones').doc(keyFor(a.owner, variant, b.id)), {id: b.id, owner: a.owner, variant, deletedAt: new Date().toISOString()});});
@@ -191,17 +207,18 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
     const snap = await ref.get();
     if (!snap.exists) throw failure('Projet introuvable sur votre compte.', 404);
     const record = snap.data();
+    if (b.action === 'get') return res.json({success: true, record: publicRecord(record)});
     if (b.action === 'email' || b.action === 'administrator') {
       const recipient = b.action === 'administrator' ? TO : text(b.recipient, 254);
       if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(recipient)) throw failure('Adresse e-mail du destinataire invalide.');
       if (recipient.toLowerCase() === TO) {
-        if (record.status === 'validated') return res.json({...deliverableReceipt({number: record.number, documentAttached: record.orderDocumentAttached}, 'order'), record: publicRecord(record)});
+        if (record.status === 'validated') return res.json({...deliverableReceipt({number: record.number, documentAttached: record.orderDocumentAttached}, 'order'), record: recordForClient(record, includeDetails)});
         assertEditable(record);
-        return res.json({...await sendLocalToAdministrator(record, a, {summary: b.orderSummary}), record: publicRecord(record)});
+        return res.json({...await sendLocalToAdministrator(record, a, {summary: b.orderSummary}), record: recordForClient(record, includeDetails)});
       }
       await db.runTransaction(tx => reserveMailQuota(tx, a));
       await deliver(await prepareMail(record, a, recipient));
-      return res.json({success: true, record: publicRecord(record), delivered: true});
+      return res.json({success: true, record: recordForClient(record, includeDetails), delivered: true});
     }
     if (b.action === 'order') {
       const mail = record.status === 'validated' ? null : await prepareMail(record, a, TO, {
@@ -213,10 +230,10 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
         if (!r) throw failure('Projet introuvable sur votre compte.', 404);
         if (r.status === 'validated') return r;
         assertEditable(r); assertRevision(r, b.revision); assertRevision(r, record.revision);
-        if (!r.customer?.name) throw failure('Renseignez le client avant de finaliser la commande.');
+        if (!r.customer?.name && !r.customer?.site) throw failure('Renseignez le client ou la référence chantier avant de finaliser la commande.');
         const sending = {...r, status: 'sending', sendOperation: op, sendStartedAt: new Date().toISOString()}; tx.set(ref, sending); return sending;
       });
-      if (current.status === 'validated') return res.json({success: true, record: publicRecord(current), delivered: true, documentAttached: current.orderDocumentAttached === true});
+      if (current.status === 'validated') return res.json({success: true, record: recordForClient(current, includeDetails), delivered: true, documentAttached: current.orderDocumentAttached === true});
       let messageId;
       try { messageId = await deliver(mail); }
       catch (e) {
@@ -229,7 +246,7 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
       // If recording the accepted send fails, keep 'sending' protected for administrator review.
       const documentAttached = mail.attachments[0].contentType === 'application/pdf';
       const final = {...current, status: 'validated', revision: current.revision + 1, validatedAt: new Date().toISOString(), updatedAt: new Date().toISOString(), orderMessageId: messageId, orderDocumentAttached: documentAttached}; delete final.sendOperation; delete final.sendStartedAt;
-      await ref.set(final); return res.json({success: true, record: publicRecord(final), delivered: true, documentAttached});
+      await ref.set(final); return res.json({success: true, record: recordForClient(final, includeDetails), delivered: true, documentAttached});
     }
     throw failure('Action inconnue.');
   } catch (e) { console.warn('RANDAL project operation:', e.status || 503, e.code || 'request-failed'); return res.status(e.status || 503).json({success: false, error: e.status ? e.message : 'Le service projets LRF est indisponible. Votre copie locale est conservée.'}); }
