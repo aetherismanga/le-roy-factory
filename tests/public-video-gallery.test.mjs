@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import vm from 'node:vm';
 const read = p => readFileSync(new URL('../'+p,import.meta.url), 'utf8');
-test('the three mobile banners share one rail and size rule', () => {
+test('the mobile video feature is wide and the two existing offers remain intact', () => {
   const html=read('index.html'), css=read('assets/css/bulbo-videos-home.css');
-  assert.match(html,/lrf-mobile-banner-rail[^>]*>\s*<a class="viewlots26-header"[\s\S]*?lrf-video-banner--mobile[\s\S]*?elios-rentree-mobile/);
-  assert.match(css,/lrf-mobile-banner-rail\{[\s\S]*?grid-template-columns:minmax\(0,1fr\)/);
-  assert.match(css,/:is\(\.viewlots26-header,\.lrf-video-banner--mobile,\.elios-rentree-mobile\)\{[\s\S]*?height:52px!important/);
+  assert.match(html,/lrf-mobile-video-feature[^>]*>\s*<button[^>]*lrf-video-banner--mobile/);
+  assert.match(css,/lrf-mobile-video-feature\{[\s\S]*?width:min\(calc\(100% - 18px\),420px\)/);
+  assert.match(css,/lrf-video-banner--mobile\{[\s\S]*?aspect-ratio:5 \/ 2/);
+  assert.match(html,/class="viewlots26-header"/);
+  assert.match(html,/class="elios-rentree-mobile"/);
   assert.match(html,/lrf-desktop-promo-stack[^>]*>\s*<button[^>]*lrf-video-banner--desktop/);
   assert.doesNotMatch(html,/data-bilt-black-friday|actualite-cersaie\.html/);
 });
