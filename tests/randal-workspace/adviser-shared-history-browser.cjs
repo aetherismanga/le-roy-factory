@@ -46,7 +46,7 @@ const specs={
      const query=String(b.query||'').toLowerCase(), f=b.filters||{};
      const first=[fixture['studio-one']],second=[fixture['randal-general']];
      const rows=(b.cursor?second:first).filter(p=>(!f.variant||f.variant===p.variant)&&(!f.followedBy||p.projectDetails.followedBy===f.followedBy)&&(!f.finalCustomer||'Camille Recette'.includes(f.finalCustomer))&&(!query||[p.title,p.number,p.customer.site].join(' ').toLowerCase().includes(query)));
-     return r.fulfill({json:{projects:rows.map(p=>({id:p.id,variant:p.variant,title:p.title,siteReference:p.customer.site,kind:p.kind,number:p.number,status:p.status,followedBy:p.projectDetails.followedBy,finalCustomerName:'Camille Recette'})),nextCursor:b.cursor?null:'fixture-page-2'}});
+     return r.fulfill({json:{projects:rows.map(p=>({id:p.id,variant:p.variant,title:p.title,siteReference:p.customer.site,kind:p.kind,number:p.number,status:p.status,followedBy:p.projectDetails.followedBy,finalCustomerName:'Camille Recette',...(p.variant==='randal-general'?{previewRoomOutline:[[0,0],[2,0],[2,2],[0,2]]}:{})})),nextCursor:b.cursor?null:'fixture-page-2'}});
     }
     if(b.action==='save'&&b.record?.id===fixture[variant].id){fixture[variant]={...fixture[variant],...b.record,revision:fixture[variant].revision+1};return r.fulfill({json:{record:fixture[variant]}});}
     if(b.action==='get'&&b.id===fixture[variant].id)return r.fulfill({json:{record:fixture[variant]}});
@@ -81,6 +81,7 @@ const specs={
   const target=history.getByRole('button',{name:'Ouvrir Projet Silex dans Catalogue général',exact:true});
   await target.waitFor({state:'attached'});
   assert.match(await history.textContent(),/Projet Silex.*LRF-2026-765433.*Suivi par : Sam.*Client final : Camille Recette.*Catalogue général/s);
+  assert.equal(await history.locator('img[alt="Plan schématique de Projet Silex"]').count(),1);
   await target.evaluate(button=>button.click());
   await page.waitForURL('https://leroyfactory.fr'+specs['randal-general'].wrapper);
   const dst=page.frameLocator('#randal-general');
@@ -110,9 +111,9 @@ const specs={
   assert.equal(write.record.customer.site,'Projet Silex');
   assert.equal(await dst.locator('body').evaluate((node,email)=>Object.values(localStorage).some(v=>v.includes(email)),editedEmail),false);
   await dst.locator('#lrf-adviser-rail button').first().evaluate(e=>e.click());
-  const reopen=dst.getByRole('button',{name:'Ouvrir Projet Silex dans Catalogue général',exact:true});
-  // The fake cursor returns the target on its second page even in the originating app.
-  if(!(await reopen.count()))await dst.locator('[data-adviser-more]').evaluate(e=>e.click());
+  const reopenedCard=dst.locator('#lrf-project-workspace .lrf-project-row').filter({hasText:'Projet Silex'});
+  await reopenedCard.waitFor({state:'attached'});
+  const reopen=reopenedCard.getByRole('button',{name:'Reprendre',exact:true});
   await reopen.evaluate(e=>e.click());
   await dst.locator('#lrf-project-workspace').waitFor({state:'hidden'});
   assert.equal(await dst.locator('.lrf-quote-project-details input[name=final_email]').inputValue(),editedEmail);
