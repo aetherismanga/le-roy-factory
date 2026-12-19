@@ -1,0 +1,51 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const script=fs.readFileSync('assets/js/randal-project-handoff.js','utf8');
+const uuid='00000000-0000-4000-8000-000000000022';
+const hosts={'studio-one':'https://studio-one-beta-test-v2.vercel.app','randal-general':'https://randal-catalogue-general-3d.vercel.app'};
+function wrapper(variant,href,shared=new Map()){
+ const sent=[],navigations=[],historyChanges=[],events=new Map(),frameEvents=new Map();
+ const frame={dataset:{configuratorOrigin:hosts[variant]},src:hosts[variant]+'/',contentWindow:{postMessage:(data,origin)=>sent.push({data,origin})},addEventListener:(name,fn)=>frameEvents.set(name,fn)};
+ const location=new URL(href);location.assign=path=>navigations.push(path);
+ const sessionStorage={setItem:(k,v)=>shared.set(k,v),getItem:k=>shared.get(k),removeItem:k=>shared.delete(k)};
+ vm.runInNewContext(script,{window:{addEventListener:(name,fn)=>events.set(name,fn)},document:{getElementById:id=>id===variant?frame:null},history:{replaceState:(state,title,target)=>historyChanges.push(String(target))},location,sessionStorage,crypto:{randomUUID:()=>uuid},URL,Date});
+ return {sent,navigations,historyChanges,shared,frame,frameEvents,send:(data,origin=hosts[variant],source=frame.contentWindow)=>events.get('message')({origin,source,data})};
+}
+test('exact child origin/source: move advisor context without placing client or project in URL',()=>{
+ const first=wrapper('studio-one','https://leroyfactory.fr/studio-one-configurateur.html?lang=es');
+ const message={type:'lrf-open-randal-project',variant:'randal-general',id:'project-fixture1',adviserCode:'LRF-00003'};
+ first.send(message,'https://unrelated.example.invalid');
+ first.send(message,hosts['studio-one'],{});
+ first.send({...message,id:'../inject'});
+ assert.equal(first.shared.size,0);
+ first.send(message);
+ assert.equal(first.navigations.length,1);
+ const url=new URL(first.navigations[0]);
+ assert.equal(url.pathname,'/randal-configurateur.html');
+ assert.deepEqual([...url.searchParams],[['lang','es'],['ouvrir',uuid]]);
+ assert.ok(!url.href.includes(message.id)&&!url.href.includes(message.adviserCode));
+ const target=wrapper('randal-general',url.href,first.shared);
+ assert.equal(first.shared.size,0);
+ assert.equal(target.historyChanges[0],'https://leroyfactory.fr/randal-configurateur.html?lang=es');
+ target.send({type:'lrf-project-handoff-ready',variant:'randal-general'});
+ assert.equal(target.sent.length,1);
+ assert.equal(target.sent[0].origin,hosts['randal-general']);
+ assert.equal(target.sent[0].data.id,message.id);
+ assert.equal(target.sent[0].data.adviserCode,message.adviserCode);
+ target.send({type:'lrf-project-handoff-received',variant:'randal-general'});
+ target.frameEvents.get('load')();
+ assert.equal(target.sent.length,1);
+ const replay=wrapper('randal-general',url.href,first.shared);
+ replay.send({type:'lrf-project-handoff-ready',variant:'randal-general'});
+ assert.equal(replay.sent.length,0);
+});
+test('expired or wrong-origin data never reach the editor',()=>{
+ const stale=new Map([['lrf-randal-project-handoff-v1:'+uuid,JSON.stringify({variant:'randal-general',id:'project-fixture2',until:Date.now()-1})]]);
+ const target=wrapper('randal-general','https://leroyfactory.fr/randal-configurateur.html?ouvrir='+uuid,stale);
+ target.send({type:'lrf-project-handoff-ready',variant:'randal-general'},hosts['studio-one']);
+ target.send({type:'lrf-project-handoff-ready',variant:'randal-general'});
+ assert.equal(target.sent.length,0);
+ assert.equal(stale.size,0);
+});
