@@ -5,7 +5,7 @@ function ordered(value) {
  return value;
 }
 export async function projectSignature(record) {
- const data=JSON.stringify(ordered({title:record.title,customer:record.customer||{},data:record.data}));
+ const data=JSON.stringify(ordered({title:record.title,customer:record.customer||{},projectDetails:record.projectDetails,data:record.data}));
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data));
  return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('');
 }
@@ -18,7 +18,7 @@ export async function reconcileProject(local,remote,ownerKey) {
  // belongs to this draft, so acknowledging it must not manufacture a conflict.
  const ownReceipt=local.pendingSync?.signature===remoteSignature;
  if(same)return clean;
- if(ownReceipt)return {...clean,data:local.data,title:local.title,customer:local.customer,date:local.date,updatedAt:local.updatedAt,dirty:true};
+ if(ownReceipt)return {...clean,data:local.data,title:local.title,customer:local.customer,projectDetails:local.projectDetails,date:local.date,updatedAt:local.updatedAt,dirty:true};
  if((local.revision||0)===(remote.revision||0))return {...local,remote:true,ownerKey,conflict:false};
  return {...local,remote:true,ownerKey,conflict:true,serverCopy:remote};
 }
