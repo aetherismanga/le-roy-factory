@@ -123,6 +123,7 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
+      .lrf-desktop-promo-stack>.lrf-video-banner--desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         position:relative!important;
         top:auto!important;
@@ -213,6 +214,7 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
+      .lrf-desktop-promo-stack>.lrf-video-banner--desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         width:auto!important;
         min-width:0!important;
@@ -224,6 +226,7 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       }
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
+      .lrf-desktop-promo-stack>.lrf-video-banner--desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         grid-template-columns:minmax(0,1fr) 54px!important;
         gap:9px!important;
@@ -263,6 +266,7 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
+      .lrf-desktop-promo-stack>.lrf-video-banner--desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         height:92px!important;
         min-height:92px!important;
@@ -286,6 +290,7 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       }
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
+      .lrf-desktop-promo-stack>.lrf-video-banner--desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         grid-template-columns:minmax(0,1fr) clamp(56px,5vw,72px)!important;
       }
@@ -312,6 +317,7 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
+      .lrf-desktop-promo-stack>.lrf-video-banner--desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         height:clamp(145px,17.5vh,170px)!important;
         min-height:clamp(145px,17.5vh,170px)!important;
@@ -319,6 +325,7 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       }
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
+      .lrf-desktop-promo-stack>.lrf-video-banner--desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         grid-template-columns:minmax(0,1fr) 94px!important;
       }
@@ -334,6 +341,7 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
+      .lrf-desktop-promo-stack>.lrf-video-banner--desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         height:104px!important;
         min-height:104px!important;
