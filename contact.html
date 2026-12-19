@@ -51,20 +51,8 @@
 
     .contact-intro{max-width:850px;margin:.8rem auto 0;text-align:center;font-size:1.02rem;line-height:1.65;color:#5f584f}
     .contact-zone{display:inline-flex;align-items:center;gap:.45rem;margin-top:1rem;padding:.55rem 1rem;border:1px solid rgba(182,128,24,.35);border-radius:999px;background:rgba(255,255,255,.64);color:#785515;font-size:.88rem;font-weight:800;letter-spacing:.025em}
-    .contact-layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,.85fr);gap:2.25rem;align-items:start}
-    .contact-form-card{display:flex;flex-direction:column;gap:1.25rem;background:rgba(255,255,255,.94);padding:2.25rem;border-radius:18px;box-shadow:0 12px 34px rgba(67,48,24,.08);border:1px solid rgba(190,145,62,.18)}
-    .contact-form-card label{display:block;font-weight:700;margin-bottom:.5rem;color:#252b33}
-    .contact-form-card input,.contact-form-card select,.contact-form-card textarea{width:100%;padding:.82rem .9rem;border:1px solid #d9cbb5;border-radius:10px;background:#fff;color:#1A2530;font:inherit}
-    .contact-form-card textarea{resize:vertical;min-height:140px}
-    .contact-form-card input:focus,.contact-form-card select:focus,.contact-form-card textarea:focus{outline:none;border-color:#d1a52f;box-shadow:0 0 0 3px rgba(209,165,47,.12)}
-    .contact-type{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
-    .contact-type label{margin:0;cursor:pointer}
-    .contact-type input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;margin:0;padding:0}
-    .contact-type span{display:flex;align-items:center;justify-content:center;min-height:52px;padding:.75rem 1rem;border:1px solid #d9cbb5;border-radius:12px;background:#fbfaf7;font-weight:800;transition:.2s ease}
-    .contact-type input:checked+span{background:linear-gradient(135deg,#eaf1e8,#dce7da);color:#314237;border-color:#b9c9b6;box-shadow:0 5px 16px rgba(72,101,77,.10)}
-    .contact-guidance{padding:1rem 1.1rem;border-radius:12px;background:#f7f4ee;border-left:3px solid #b9c9b6;color:#544f47;line-height:1.5;font-size:.92rem}
-    .contact-guidance strong{display:block;color:#526456;margin-bottom:.25rem}
-    .agent-stack{display:flex;flex-direction:column;gap:1rem}
+    .agent-stack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+    .agent-stack>.team-card{grid-column:1/-1}
     .agent-info-card{background:rgba(255,255,255,.94);padding:1.45rem 1.55rem;border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.05);border:1px solid rgba(190,145,62,.14);border-left:4px solid #1A2530}
     .agent-info-card.gold{border-left-color:#d4af37}
     .agent-info-card h3{margin:0 0 .3rem;color:#1A2530;font-size:1.2rem}
@@ -73,8 +61,6 @@
     .agent-info-card a:hover{text-decoration:underline}
     .team-card{background:linear-gradient(145deg,#f6f1e8,#eef3ec);color:#39443b;padding:1.5rem;border-radius:16px;border:1px solid #d8d8c9;box-shadow:0 10px 26px rgba(67,78,68,.08)}
     .team-card strong{display:block;color:#526456;font-size:1.05rem;margin-bottom:.35rem}.team-card p{margin:0;color:#5f655f;line-height:1.55;font-size:.9rem}
-    .contact-submit{background:linear-gradient(135deg,#dfe8dc,#cfdccf);color:#314237;padding:.86rem 1.6rem;border:1px solid #b9c9b6;border-radius:999px;font-weight:800;cursor:pointer;align-self:flex-start;box-shadow:0 7px 18px rgba(72,101,77,.10)}
-    .contact-submit:hover{transform:translateY(-1px);background:linear-gradient(135deg,#d7e3d4,#c5d5c4);box-shadow:0 9px 22px rgba(72,101,77,.14)}
 
     /* Contact : Coryne reprend exactement le même gabarit d'avatar que Jérôme. */
     body.lrf-page-contact .agent-stack>.agent-info-card.gold{padding-right:6.8rem!important;min-height:7.2rem!important}
@@ -95,8 +81,7 @@
     .agent-avatar-close{position:absolute;top:-12px;right:-12px;width:46px;height:46px;border:1px solid rgba(255,255,255,.45);border-radius:50%;background:#fff;color:#1A2530;font-size:1.7rem;font-weight:800;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28)}
     body.avatar-modal-open{overflow:hidden!important}
 
-    @media(max-width:900px){.contact-layout{grid-template-columns:1fr}.agent-stack{display:grid;grid-template-columns:1fr 1fr}.team-card{grid-column:1/-1}}
-    @media(max-width:600px){.contact-type{grid-template-columns:1fr}.contact-form-card{padding:1.35rem}.agent-stack{display:flex}.contact-submit{width:100%;text-align:center}.contact-intro{font-size:.93rem}.contact-zone{font-size:.8rem}body.lrf-page-contact .agent-stack>.agent-info-card{padding-right:7.6rem!important;min-height:8.4rem!important}.agent-avatar-button{width:5.6rem;height:5.6rem;top:1rem;right:1rem}.agent-avatar-large{width:min(82vw,420px);height:min(82vw,420px)}.agent-avatar-modal{padding:18px}.agent-avatar-close{top:-8px;right:-4px}}
+    @media(max-width:600px){.agent-stack{grid-template-columns:minmax(0,1fr)}.contact-intro{font-size:.93rem}.contact-zone{font-size:.8rem}body.lrf-page-contact .agent-stack>.agent-info-card{padding-right:7.6rem!important;min-height:8.4rem!important}.agent-avatar-button{width:5.6rem;height:5.6rem;top:1rem;right:1rem}.agent-avatar-large{width:min(82vw,420px);height:min(82vw,420px)}.agent-avatar-modal{padding:18px}.agent-avatar-close{top:-8px;right:-4px}}
   </style>
   <link rel="stylesheet" href="assets/css/lrf-sage-bars.css?v=20260918-sage-mobile1">
 <style id="lrf-promo-no-frame-v4">
@@ -155,63 +140,10 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
     </section>
 
     <div class="container" style="margin-top:2.5rem;max-width:1120px;">
-      <div class="contact-layout">
-        <form id="contact-form" class="contact-form-card">
-          <div>
-            <label>Vous êtes :</label>
-            <div class="contact-type">
-              <label><input type="radio" name="contact-type" value="particulier" id="type-particulier"><span>🏠 Un particulier</span></label>
-              <label><input type="radio" name="contact-type" value="professionnel" id="type-professionnel" checked><span>🏢 Un professionnel</span></label>
-            </div>
-          </div>
-
-          <div id="contact-guidance" class="contact-guidance"><strong>Vous êtes professionnel ?</strong>Besoin d'un catalogue, d'un échantillon, d'une disponibilité produit, d'une prise de rendez-vous ou d'un accompagnement sur un projet ? Expliquez-nous votre besoin, nous revenons vers vous rapidement.</div>
-
-          <div>
-            <label for="agent-select">Qui souhaitez-vous contacter ?</label>
-            <select id="agent-select" required>
-              <option value="deux" selected>Coryne &amp; Jérôme</option>
-              <option value="coryne">Coryne</option>
-              <option value="jerome">Jérôme</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="contact-name" id="name-label">Nom / Société</label>
-            <input type="text" id="contact-name" required>
-          </div>
-
-          <div id="location-field" style="display:none;">
-            <label for="contact-location">Ville / Code postal</label>
-            <input type="text" id="contact-location" placeholder="Ex. Montpellier 34000">
-          </div>
-
-          <div>
-            <label for="contact-email">Adresse e-mail</label>
-            <input type="email" id="contact-email" required>
-          </div>
-
-          <div>
-            <label for="contact-message" id="message-label">Votre demande</label>
-            <textarea id="contact-message" rows="5" required placeholder="Décrivez votre projet ou votre besoin..."></textarea>
-          </div>
-
-          <button type="submit" class="contact-submit">Envoyer le message</button>
-        </form>
-
         <div class="agent-stack">
           <div class="team-card">
             <strong>LE ROY FACTORY à vos côtés</strong>
             <p>Nous accompagnons ensemble nos clients sur le Languedoc, la région PACA et la Corse. Un seul objectif : vous orienter rapidement vers la bonne solution et le bon interlocuteur.</p>
-          </div>
-          <div class="team-card contact-network-card">
-<nav class="lrf-network-strip" aria-label="Rejoignez-nous sur les réseaux">
-  <span class="lrf-network-title">Rejoignez-nous sur les réseaux</span>
-  <div class="lrf-network-links">
-    <a class="lrf-network-link" href="https://www.facebook.com/people/Le-Roy-Factory/61597065497721/" target="_blank" rel="noopener noreferrer"><svg class="lrf-network-logo lrf-network-logo--fb" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M24 12a12 12 0 1 0-13.875 11.854v-8.385H7.078V12h3.047V9.356c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953h-1.513c-1.49 0-1.955.925-1.955 1.874V12h3.328l-.532 3.469h-2.796v8.385A12.003 12.003 0 0 0 24 12Z"/></svg><span>Facebook</span></a>
-    <a class="lrf-network-link" href="https://www.instagram.com/leroyfactory/" target="_blank" rel="noopener noreferrer"><svg class="lrf-network-logo lrf-network-logo--ig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
-  </div>
-</nav>
           </div>
           <div class="agent-info-card gold">
             <button type="button" class="agent-avatar-button" data-avatar-src="https://storage.googleapis.com/le-roy-factory.firebasestorage.app/public-site-assets/le-roy-factory/064a2492b7c0/assets/img/corynelogo.png?v=20260918-contact-avatar1" data-avatar-name="Coryne Le Roy" aria-label="Agrandir la photo de Coryne Le Roy">
@@ -231,8 +163,16 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
             <a href="mailto:jerome@leroyfactory.fr">✉ jerome@leroyfactory.fr</a>
             <br><a href="tel:+33766040361" aria-label="Appeler Jérôme Hugol au 07 66 04 03 61">☎ 07 66 04 03 61</a>
           </div>
+          <div class="team-card contact-network-card">
+<nav class="lrf-network-strip" aria-label="Rejoignez-nous sur les réseaux">
+  <span class="lrf-network-title">Rejoignez-nous sur les réseaux</span>
+  <div class="lrf-network-links">
+    <a class="lrf-network-link" href="https://www.facebook.com/people/Le-Roy-Factory/61597065497721/" target="_blank" rel="noopener noreferrer"><svg class="lrf-network-logo lrf-network-logo--fb" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M24 12a12 12 0 1 0-13.875 11.854v-8.385H7.078V12h3.047V9.356c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953h-1.513c-1.49 0-1.955.925-1.955 1.874V12h3.328l-.532 3.469h-2.796v8.385A12.003 12.003 0 0 0 24 12Z"/></svg><span>Facebook</span></a>
+    <a class="lrf-network-link" href="https://www.instagram.com/leroyfactory/" target="_blank" rel="noopener noreferrer"><svg class="lrf-network-logo lrf-network-logo--ig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
+  </div>
+</nav>
+          </div>
         </div>
-      </div>
     </div>
   <section class="seo-overview" aria-labelledby="contact-secteurs"><h2 id="contact-secteurs">Préparer votre rendez-vous avec l'agence</h2><p>Indiquez votre commune, votre activité et les fabricants ou outils qui vous intéressent. Pour une présentation à un négoce, un architecte ou un professionnel de la salle de bains, précisez les besoins du projet et les collections à examiner.</p><p><a href="agence-carrelage-languedoc-paca.html">Consulter les secteurs Languedoc et PACA</a> · <a href="fabricants-carrelage-salle-de-bain.html">Découvrir les fabricants</a> · <a href="configurateur-salle-de-bain-3d.html">Préparer une démonstration 3D</a></p></section></main>
 
@@ -247,51 +187,6 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
   <footer><div class="container" style="text-align:center;padding:2rem 0;"><p>&copy; 2026 LE ROY FACTORY. Tous droits réservés.</p></div></footer>
 
   <script>
-    const guidance=document.getElementById('contact-guidance');
-    const locationField=document.getElementById('location-field');
-    const locationInput=document.getElementById('contact-location');
-    const nameLabel=document.getElementById('name-label');
-    const messageLabel=document.getElementById('message-label');
-    const messageInput=document.getElementById('contact-message');
-
-    function updateContactType(){
-      const type=document.querySelector('input[name="contact-type"]:checked')?.value || 'professionnel';
-      if(type==='particulier'){
-        guidance.innerHTML='<strong>Vous êtes particulier ?</strong>Vous recherchez une référence, un coloris ou un produit dans votre secteur ? Indiquez-nous ce que vous cherchez et votre ville ou code postal : nous vous dirigerons vers le négoce partenaire le plus proche de chez vous.';
-        locationField.style.display='block';
-        locationInput.required=true;
-        nameLabel.textContent='Nom / Prénom';
-        messageLabel.textContent='Référence ou produit recherché';
-        messageInput.placeholder='Ex. référence du carrelage, nom de collection, coloris, photo ou description du produit recherché...';
-      }else{
-        guidance.innerHTML='<strong>Vous êtes professionnel ?</strong>Besoin d\'un catalogue, d\'un échantillon, d\'une disponibilité produit, d\'une prise de rendez-vous ou d\'un accompagnement sur un projet ? Expliquez-nous votre besoin, nous revenons vers vous rapidement.';
-        locationField.style.display='none';
-        locationInput.required=false;
-        nameLabel.textContent='Nom / Société';
-        messageLabel.textContent='Votre demande';
-        messageInput.placeholder='Décrivez votre projet ou votre besoin...';
-      }
-    }
-    document.querySelectorAll('input[name="contact-type"]').forEach(el=>el.addEventListener('change',updateContactType));
-    updateContactType();
-
-    document.getElementById('contact-form').addEventListener('submit',function(e){
-      e.preventDefault();
-      const type=document.querySelector('input[name="contact-type"]:checked')?.value || 'professionnel';
-      const agentChoice=document.getElementById('agent-select').value;
-      const name=document.getElementById('contact-name').value;
-      const email=document.getElementById('contact-email').value;
-      const location=document.getElementById('contact-location').value;
-      const message=document.getElementById('contact-message').value;
-      let targetEmail='';
-      if(agentChoice==='jerome')targetEmail='jerome@leroyfactory.fr';
-      else if(agentChoice==='coryne')targetEmail='coryne@leroyfactory.fr';
-      else targetEmail='jerome@leroyfactory.fr,coryne@leroyfactory.fr';
-      const subject=encodeURIComponent(`${type==='particulier'?'Demande particulier':'Demande professionnelle'} - ${name} (LE ROY FACTORY)`);
-      const body=encodeURIComponent(`Type : ${type==='particulier'?'Particulier':'Professionnel'}\nNom / Société : ${name}\nEmail : ${email}${location?`\nVille / Code postal : ${location}`:''}\n\nDemande :\n${message}`);
-      window.location.href=`mailto:${targetEmail}?subject=${subject}&body=${body}`;
-    });
-
     const avatarModal=document.getElementById('agent-avatar-modal');
     const avatarLarge=document.getElementById('agent-avatar-large');
     const avatarCaption=document.getElementById('agent-avatar-caption');
@@ -324,7 +219,7 @@ html body:not(.crm-body) header .main-nav>li>a.lrf-promo-cersaie-tab:focus{
     avatarModal.addEventListener('click',e=>{if(e.target===avatarModal)closeAvatarModal();});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&avatarModal.classList.contains('open'))closeAvatarModal();});
   </script>
-  <script src="assets/js/app.js?v=20261216-mobile-drawer1"></script>
+  <script src="assets/js/app.js?v=20261219-contact-direct"></script>
   <script src="assets/js/jarvis-web.js?v=20260819-0300"></script>
 </body>
 </html>

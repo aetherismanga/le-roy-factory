@@ -45,7 +45,7 @@
     'index.html','partenaires.html','univers.html','realisations.html',
     'catalogues.html','configurateurs.html','configurateur-elios-pose.html',
     'configurateur-croisillons.html','configurateur-plots.html',
-    'tarifs-pro.html','contact.html','agent.html','ouverture-compte.html','promo-cersaie.html','actualite-cersaie.html'
+    'tarifs-pro.html','contact.html','agent.html','ouverture-compte.html','promo-cersaie.html'
   ]);
   if (!allowed.has(page)) return;
 
@@ -238,21 +238,6 @@
     }).observe(target,{childList:true,subtree:true});
   };
 
-  const installContactProfessionalCopy = () => {
-    if (page !== 'contact.html' || window.__LRF_CONTACT_PRO_COPY__) return;
-    window.__LRF_CONTACT_PRO_COPY__ = true;
-    const guidance = document.getElementById('contact-guidance');
-    if (!guidance) return;
-    const apply = () => {
-      const type = document.querySelector('input[name="contact-type"]:checked')?.value || 'professionnel';
-      if (type === 'professionnel') {
-        guidance.innerHTML = '<strong>Vous êtes professionnel ?</strong>Besoin d\'un catalogue, d\'un échantillon, d\'une disponibilité produit, d\'une prise de rendez-vous ou d\'un accompagnement sur un projet ? Expliquez-nous votre besoin, nous revenons vers vous rapidement.';
-      }
-    };
-    document.querySelectorAll('input[name="contact-type"]').forEach(el => el.addEventListener('change', apply));
-    apply();
-  };
-
   const enforceHeaderLogo = () => {
     const logoLink = document.querySelector('header .logo');
     if (!logoLink) return;
@@ -339,7 +324,6 @@
     }
 
     installProContactsAccordion();
-    installContactProfessionalCopy();
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setBrand, {once:true});

@@ -30,7 +30,6 @@ PAGES = [
     ('logiciel-calepinage-carrelage.html', '2026-10-31'),
     ('guide-projet-carrelage.html', '2026-10-31'),
     ('bilt-talox-kit.html', '2026-10-31'),
-    ('actualite-cersaie.html', '2026-10-31'),
     ('mentions-legales.html', None),
     ('politique-confidentialite.html', None),
     ('reviglass-lyon-2026.html', '2026-11-06'),

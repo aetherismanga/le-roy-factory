@@ -265,15 +265,6 @@ function installContactPriority() {
     const intro = document.querySelector('.contact-intro');
     if (intro) intro.textContent = intro.textContent.replace('Jérôme et Coryne', 'Coryne et Jérôme');
 
-    const select = document.getElementById('agent-select');
-    if (select) {
-        const both = [...select.options].find(o => o.value === 'deux');
-        const jerome = [...select.options].find(o => o.value === 'jerome');
-        const coryne = [...select.options].find(o => o.value === 'coryne');
-        if (both) both.textContent = 'Coryne & Jérôme';
-        if (coryne && jerome) select.insertBefore(coryne, jerome);
-    }
-
     const stack = document.querySelector('.agent-stack');
     if (stack) {
         const cards = [...stack.querySelectorAll('.agent-info-card')];

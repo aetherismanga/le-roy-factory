@@ -1,4 +1,4 @@
-const CACHE='lrf-pwa-v21-public-menu-20261217';
+const CACHE='lrf-pwa-v22-public-clean-20261219';
 const LIVE_TARIFF_PAGES = new Set([
   '/view-lots-septembre-2026.html','/view-lots-demande.html','/elios-rentree-r11-2026.html',
   '/promo-cersaie.html','/promo-fenice-participation.html','/commande-bilt.html','/tarifs-pro.html'
@@ -48,6 +48,10 @@ self.addEventListener('fetch',event=>{
   // Never replay the former public PLAN & POSE entry, even when offline.
   if(url.origin===location.origin && url.pathname==='/assets/js/lrf-plan-pose/app.mjs'){
     event.respondWith(Promise.resolve(new Response('',{status:404})));return;
+  }
+  // Une actualité retirée ne doit pas revenir depuis un ancien cache.
+  if(url.origin===location.origin && url.pathname==='/actualite-cersaie.html'){
+    event.respondWith(fetch(event.request,{cache:'no-store'}).catch(()=>new Response('',{status:404})));return;
   }
   // No offline fallback for tariff pages, including copies cached by an older release.
   if(url.origin===location.origin && LIVE_TARIFF_PAGES.has(url.pathname)){

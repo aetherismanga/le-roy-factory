@@ -70,16 +70,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
 .aq-lisboa-add{display:block;margin-top:12px;width:100%;border:0;border-radius:10px;background:#8d1647;color:#fff;font-weight:800;padding:12px;cursor:pointer}.aq-lisboa-cartbar{position:sticky;bottom:-16px;z-index:3;background:#fff;border-top:1px solid #ead9df;padding:12px;display:flex;justify-content:center}.aq-lisboa-cartbar button{width:100%;max-width:420px}.aq-lisboa-recap[hidden],.aq-lisboa-products[hidden]{display:none!important}.aq-lisboa-recap{padding:12px}.aq-lisboa-table{width:100%;border-collapse:collapse;font-size:.85rem}.aq-lisboa-table th,.aq-lisboa-table td{padding:10px 5px;border-bottom:1px solid #ead9df;text-align:left}.aq-lisboa-table input{width:60px!important}.aq-lisboa-total{text-align:right;font-size:1.3rem;color:#94194c;font-weight:900}.aq-lisboa-recap-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.aq-lisboa-recap-actions button{flex:1}.aq-lisboa-muted{font-size:.8rem;color:#6a6065}
 @media(prefers-reduced-motion:reduce){.aq-lisboa-desktop,.aq-lisboa-mobile,.aq-lisboa-desktop:before,.aq-lisboa-mobile:before{animation:none!important}}
 
-/* Existing presentation from bilt-talox-home.js; loaded before paint. */
-.bilt-talox-desktop{position:absolute;right:clamp(28px,6vw,110px);top:38%;z-index:21;width:360px;height:150px;padding:18px 18px 18px 20px;border-radius:28px;overflow:hidden;text-decoration:none;color:#fff;border:1px solid rgba(148,198,153,.90);background:radial-gradient(circle at 88% 12%,rgba(199,235,188,.22),transparent 32%),linear-gradient(145deg,#0f4f2e,#16703f 58%,#0b3e24);box-shadow:0 0 22px rgba(44,138,74,.24),0 16px 38px rgba(0,0,0,.24);display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:12px;align-items:center;transition:transform .2s,box-shadow .2s;isolation:isolate}
-    .bilt-talox-desktop:before{content:"";position:absolute;inset:-80% -40%;background:linear-gradient(112deg,transparent 43%,rgba(226,246,220,.20) 49%,transparent 56%);animation:biltTaloxSweep 8s ease-in-out infinite;pointer-events:none}
-    .bilt-talox-desktop:hover{transform:scale(1.015);box-shadow:0 0 32px rgba(56,153,82,.34),0 20px 44px rgba(0,0,0,.28)}
-    @keyframes biltTaloxSweep{0%,24%{transform:translateX(-30%);opacity:0}48%{opacity:.65}72%,100%{transform:translateX(30%);opacity:0}}
-    .bilt-talox-copy{position:relative;z-index:2;min-width:0}.bilt-talox-kicker{font-size:.62rem;text-transform:uppercase;letter-spacing:.12em;color:#cfe8c8;font-weight:950}.bilt-talox-title{font:900 1.42rem Georgia,serif;line-height:1;color:#fff;margin:4px 0}.bilt-talox-sub{font-size:.68rem;line-height:1.22;color:#eef8ea}.bilt-talox-price{display:inline-flex;margin-top:7px;padding:5px 8px;border-radius:999px;background:#eef8ea;color:#16542d;font-size:.61rem;font-weight:950}.bilt-talox-fair{display:block;margin-top:4px;color:#dfeeda;font-size:.57rem;font-weight:850}
-    .bilt-talox-visual{position:relative;z-index:2;height:104px;border-radius:14px;overflow:hidden;background:#fff;border:1px solid rgba(255,255,255,.7);box-shadow:0 8px 20px rgba(0,0,0,.16)}.bilt-talox-visual img.product{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .22s ease}.bilt-talox-logo{position:absolute;left:7px;top:7px;width:34px;height:16px;object-fit:contain;background:rgba(255,255,255,.94);border-radius:5px;padding:2px;box-shadow:0 2px 7px rgba(0,0,0,.12);z-index:3}.bilt-talox-dots{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;gap:4px;z-index:3}.bilt-talox-dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 1px 3px rgba(0,0,0,.2)}.bilt-talox-dots i.active{background:#fff}
-    @media(max-width:900px){.bilt-talox-desktop{display:none!important}}
-    @media(prefers-reduced-motion:reduce){.bilt-talox-desktop:before{animation:none}}
-
 /* Existing presentation from elios-rentree-2026-home.js; loaded before paint. */
 @keyframes eliosRentreeSweep{0%,20%{transform:translateX(-38%);opacity:0}48%{opacity:.55}78%,100%{transform:translateX(38%);opacity:0}}
     @keyframes eliosRentreeGlow{0%,100%{box-shadow:0 0 12px rgba(222,181,84,.18),0 12px 30px rgba(0,0,0,.24)}50%{box-shadow:0 0 26px rgba(222,181,84,.34),0 16px 38px rgba(0,0,0,.3)}}
@@ -132,7 +122,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
 
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
-      .lrf-desktop-promo-stack>.bilt-talox-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         position:relative!important;
@@ -195,7 +184,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
         animation:lrfDesktopPromoSway 5.4s ease-in-out infinite,eliosRentreeGlow 4.8s ease-in-out infinite!important;
       }
       .lrf-desktop-promo-stack>.viewlots26-desktop>*,
-      .lrf-desktop-promo-stack>.bilt-talox-desktop>*,
       .lrf-desktop-promo-stack>.cersaie26-desktop>*,
       .lrf-desktop-promo-stack>.elios-rentree-desktop>*{
         opacity:1!important;
@@ -224,7 +212,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       }
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
-      .lrf-desktop-promo-stack>.bilt-talox-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         width:auto!important;
@@ -237,7 +224,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       }
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
-      .lrf-desktop-promo-stack>.bilt-talox-desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         grid-template-columns:minmax(0,1fr) 54px!important;
         gap:9px!important;
@@ -276,7 +262,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       .lrf-desktop-promo-stack{bottom:9px!important;gap:7px!important}
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
-      .lrf-desktop-promo-stack>.bilt-talox-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         height:92px!important;
@@ -301,7 +286,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       }
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
-      .lrf-desktop-promo-stack>.bilt-talox-desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         grid-template-columns:minmax(0,1fr) clamp(56px,5vw,72px)!important;
       }
@@ -327,7 +311,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       .lrf-desktop-promo-stack{gap:16px}
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
-      .lrf-desktop-promo-stack>.bilt-talox-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         height:clamp(145px,17.5vh,170px)!important;
@@ -336,7 +319,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       }
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
-      .lrf-desktop-promo-stack>.bilt-talox-desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         grid-template-columns:minmax(0,1fr) 94px!important;
       }
@@ -351,7 +333,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       .lrf-desktop-promo-stack{gap:8px!important}
       .lrf-desktop-promo-stack>.viewlots26-desktop,
       .lrf-desktop-promo-stack>.aq-lisboa-desktop,
-      .lrf-desktop-promo-stack>.bilt-talox-desktop,
       .lrf-desktop-promo-stack>.cersaie26-desktop,
       .lrf-desktop-promo-stack>.elios-rentree-desktop{
         height:104px!important;
@@ -373,40 +354,6 @@ outline-color:#a01951!important;color-scheme:light!important;opacity:1!important
       .lrf-desktop-promo-stack{display:none!important}
     }
 
-    @media (min-width:901px){
-      .lrf-desktop-promo-stack>.bilt-talox-desktop{
-        position:relative!important;top:auto!important;right:auto!important;left:auto!important;bottom:auto!important;
-        width:100%!important;height:clamp(108px,17.5vh,150px)!important;min-height:clamp(108px,17.5vh,150px)!important;
-        flex:0 0 clamp(108px,17.5vh,150px)!important;margin:0!important;box-sizing:border-box!important;
-        -webkit-backdrop-filter:blur(5px) saturate(1.06)!important;backdrop-filter:blur(5px) saturate(1.06)!important;
-      }
-    }
-    @media (min-width:901px) and (max-width:1199px){
-      .lrf-desktop-promo-stack>.bilt-talox-desktop{width:auto!important;min-width:0!important;height:110px!important;min-height:110px!important;flex:1 1 0!important;padding:13px 14px!important;border-radius:18px!important;grid-template-columns:minmax(0,1fr) 62px!important;gap:8px!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-title{font-size:1rem!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-sub{font-size:.56rem!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-visual{height:68px!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-price{font-size:.5rem!important}
-    }
-    @media (min-width:901px) and (max-width:1199px) and (max-height:700px){
-      .lrf-desktop-promo-stack>.bilt-talox-desktop{height:92px!important;min-height:92px!important;padding:10px 12px!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-sub{display:none!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-visual{height:60px!important}
-    }
-    @media (min-width:1200px) and (max-width:1499px){
-      .lrf-desktop-promo-stack>.bilt-talox-desktop{grid-template-columns:minmax(0,1fr) clamp(72px,6vw,96px)!important;padding:clamp(14px,2vh,20px) clamp(16px,1.6vw,22px)!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-title{font-size:clamp(1.05rem,1.3vw,1.28rem)!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-visual{height:clamp(72px,10vh,94px)!important}
-    }
-    @media (min-width:1500px){
-      .lrf-desktop-promo-stack>.bilt-talox-desktop{height:clamp(145px,17.5vh,170px)!important;min-height:clamp(145px,17.5vh,170px)!important;flex-basis:clamp(145px,17.5vh,170px)!important;grid-template-columns:minmax(0,1fr) 118px!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-visual{height:112px!important}
-    }
-    @media (min-width:1200px) and (max-height:720px){
-      .lrf-desktop-promo-stack>.bilt-talox-desktop{height:104px!important;min-height:104px!important;flex-basis:104px!important;padding-top:11px!important;padding-bottom:11px!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-sub{display:none!important}
-      .lrf-desktop-promo-stack>.bilt-talox-desktop .bilt-talox-visual{height:72px!important}
-    }
 
     @media(prefers-reduced-motion:reduce){
       .lrf-desktop-promo-stack>.elios-rentree-desktop{animation:none!important;translate:0 0!important}
