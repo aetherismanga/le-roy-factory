@@ -5,7 +5,7 @@ import {projectRequest} from './client.js';
 import {projectSignature,reconcileProject} from './project-sync.js';
 import {createProjectAccountSync} from '../../../shared/lrf-3d/commerce/project-account-sync.js';
 import {normalizeProjectOwner} from '../../../shared/lrf-3d/commerce/project-storage.js';
-import {projectCardMarkup,validThumbnail} from './project-card.js';
+import {projectCardMarkup,projectPlan,validThumbnail} from './project-card.js';
 import {bathroomProjectFields,readBathroomProjectDetails,projectDisplayTitle,finalCustomerName} from '../../../shared/lrf-3d/commerce/randal-project-details.js';
 import {mountSharedProjectHistory,sharedProjectHistoryMarkup,verifiedProjectKey} from '../../../shared/lrf-3d/commerce/randal-project-history.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -117,7 +117,7 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  .lrf-project-dialog[data-randal-adviser] .lrf-project-visual{background:#eee9df}
  .lrf-project-dialog[data-randal-adviser] .lrf-project-status,.lrf-project-dialog[data-randal-adviser] .lrf-project-status.is-validated{background:#eee5d5;color:#5a472d}
  .lrf-adviser-project-origin{display:inline-block;width:fit-content;margin-top:8px;padding:3px 7px;border-radius:4px;border:1px solid #d9cdb7;color:#62513a;background:#fffdfa;font:650 11px/1.2 Arial,sans-serif}
- .lrf-adviser-project-summary{grid-template-columns:minmax(0,1fr) auto}
+ .lrf-adviser-project-summary .lrf-project-visual>span{padding:8px;text-align:center;color:#554b40;font-size:.75rem}
  .lrf-adviser-project-sync{margin:12px 0;padding:7px 10px;background:#f8f4ec;border:1px solid #e6dece;border-radius:6px}
  .lrf-project-dialog[data-randal-adviser] .lrf-adviser-project-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
  @media(max-width:620px){.lrf-project-dialog[data-randal-adviser] .lrf-adviser-project-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.lrf-adviser-directory-head,.lrf-adviser-directory-head .lrf-adviser-create{width:100%}.lrf-adviser-directory-head .lrf-adviser-create .primary{width:auto;flex:1}.lrf-adviser-project-summary .lrf-project-actions{grid-column:1/-1}}
@@ -142,8 +142,10 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
  function renderBadge(){let badge=document.querySelector('#lrf-project-badge');if(!badge){const anchor=document.querySelector('.studio-commerce')||document.querySelector('#quote-private')||document.querySelector('#house-toolbar');if(!anchor)return;badge=document.createElement('div');badge.id='lrf-project-badge';badge.className='lrf-project-badge';anchor.after(badge);}const r=active();badge.hidden=!r&&!readonly();badge.classList.toggle('validated',readonly()||r?.status==='validated');badge.innerHTML=readonly()?'Composition Le Roy FACTORY · lecture seule':r?(r.number?'<span translate="no">'+esc(r.number)+'</span>':'Projet local')+' · '+(r.status==='validated'?'Validé · lecture seule':r.status==='sending'?'Commande en cours de transmission':(r.remote&&!r.dirty?'Enregistré sur votre compte LRF':r.conflict?'Deux versions · ouvrez Mes projets':r.dirty?'Synchronisation en attente':'Enregistré sur cet appareil'))+(r.customer?.name?' · <span translate="no">'+esc(r.customer.name)+'</span>':''):'';}
  function fingerprint(data){return JSON.stringify(data);}
  function checkpoint({create=true,capture=false}={}){
-  if(readonly())return null;if(suspended)return null;if(starting||disposed||locked())return active();const data=getProject();if(!data)return active();const fp=fingerprint(data),old=active();if(old&&!sameKind(old))return null;if(old&&fp===lastFingerprint)return old;if(!old&&!create)return null;
-  const now=new Date().toISOString(),record={...(old||{}),ownerKey:old?.ownerKey||owner(),id:old?.id||uid(),number:old?.number||'LOCAL-'+new Date().toISOString().slice(0,10).replaceAll('-','')+'-'+crypto.randomUUID().slice(0,8).toUpperCase(),kind,title:data.title||data.name||'Mon projet RANDAL',customer:old?.customer||{name:'',email:'',telephone:'',site:data.siteReference||''},...(!old&&kind==='bathroom'?{projectDetails:{referenceAsTitle:true}}:{}),date:now,updatedAt:now,createdAt:old?.createdAt||now,status:'draft',revision:old?.revision||0,dirty:!!owner(),remote:old?.remote===true,data:checked(data,kind),thumbnail:(()=>{try{return validThumbnail(getThumbnail());}catch{return null;}})()||old?.thumbnail||null};
+  if(readonly())return null;if(suspended)return null;if(starting||disposed||locked())return active();const data=getProject();if(!data)return active();const fp=fingerprint(data),old=active();if(old&&!sameKind(old))return null;if(old&&fp===lastFingerprint&&(!capture||validThumbnail(old.thumbnail)))return old;if(!old&&!create)return null;
+  const nextThumbnail=(()=>{try{return validThumbnail(getThumbnail());}catch{return null;}})();
+  if(old&&fp===lastFingerprint&&!nextThumbnail)return old;
+  const now=new Date().toISOString(),record={...(old||{}),ownerKey:old?.ownerKey||owner(),id:old?.id||uid(),number:old?.number||'LOCAL-'+new Date().toISOString().slice(0,10).replaceAll('-','')+'-'+crypto.randomUUID().slice(0,8).toUpperCase(),kind,title:data.title||data.name||'Mon projet RANDAL',customer:old?.customer||{name:'',email:'',telephone:'',site:data.siteReference||''},...(!old&&kind==='bathroom'?{projectDetails:{referenceAsTitle:true}}:{}),date:now,updatedAt:now,createdAt:old?.createdAt||now,status:'draft',revision:old?.revision||0,dirty:!!owner(),remote:old?.remote===true,data:checked(data,kind),thumbnail:nextThumbnail||old?.thumbnail||null};
   writeProject(record);localStorage.setItem(ACTIVE_ID,record.id);if(kind==='bathroom')localStorage.setItem(CURRENT_KEY,JSON.stringify(data));lastFingerprint=fp;renderBadge();return record;
  }
  async function save({prompt=true}={}){const epoch=scope;let r=checkpoint({capture:true});if(!r){status('Choisissez d’abord votre meuble ou un plan.');return null;}if(locked()){status('Projet validé : dupliquez-le pour le modifier.');return r;}if(prompt){const edited=await editDetails(r);if(!edited||scope!==epoch||epoch.adviser&&!ready())return null;r={...edited,dirty:!!owner(),ownerKey:owner()};if(kind==='bathroom'){r.data.title=r.title;r.data.siteReference=r.customer.site;}else{r.data.name=r.title;r.data.client=r.customer.name;}writeProject(r);localStorage.setItem(ACTIVE_ID,r.id);lastFingerprint='';starting=true;try{await (onUpdate||onOpen)(r.data,r.id,r);}finally{starting=false;}}else if(account?.client&&!r.ownerKey){r.ownerKey=owner();writeProject(r);}
@@ -228,7 +230,14 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
     }else{
      card.classList.add('lrf-adviser-project-summary');
      const ref=row.siteReference||row.title, status=group==='Validés'?'Projet validé':'Projet en cours';
+     const refLabel=ref||'Projet RANDAL';
+     const saved=validThumbnail(row.thumbnail), outline=row.previewRoomOutline;
+     const plan=Array.isArray(outline)&&outline.length>=3&&outline.length<=12?projectPlan({data:{room:{points:outline}}}):'';
+     const visual=document.createElement('div');visual.className='lrf-project-visual';
+     const missing=()=>{const label=document.createElement('span');label.textContent='Aperçu non enregistré';visual.replaceChildren(label);};
+     if(saved||plan){const img=document.createElement('img');img.alt=(saved?'Aperçu du projet ':'Plan schématique de ')+refLabel;img.loading='lazy';img.decoding='async';img.addEventListener('error',missing,{once:true});img.src=saved||plan;visual.append(img);}else missing();
      card.innerHTML='<div class="lrf-project-information"><span class="lrf-project-status">'+esc(status)+'</span><strong translate="no">'+esc(ref)+'</strong><small>'+esc(row.number||'Projet existant')+(row.title&&row.title!==ref?' · '+esc(row.title):'')+'</small>'+(row.followedBy?'<small>Suivi par : '+esc(row.followedBy)+'</small>':'')+(row.finalCustomerName?'<small>Client final : '+esc(row.finalCustomerName)+'</small>':'')+'<span class="lrf-adviser-project-origin">'+esc(labels[row.variant])+'</span></div><div class="lrf-project-actions"></div>';
+     card.prepend(visual);
     }
     const actions=card.querySelector('.lrf-project-actions'), action=document.createElement('button');
     action.type='button';action.className='primary';
@@ -269,7 +278,7 @@ export function createWorkspace({getProject,onOpen=()=>{},onUpdate=null,onLock=(
    refreshBtn.disabled=true;busy=true;more.disabled=true;
    sync.textContent=reset?'Synchronisation de STUDIO ONE et Catalogue général…':'Chargement de la suite…';
    const [local,remote]=await Promise.allSettled([own?cloud.refresh():Promise.resolve(true),
-    projectCall('list-shared',{...liveFilter,limit:40,...(pageCursor?{cursor:pageCursor}:{})},epoch)]);
+    projectCall('list-shared',{...liveFilter,limit:8,includePreviews:true,...(pageCursor?{cursor:pageCursor}:{})},epoch)]);
    if(!current()||turn!==requestId)return;
    loaded=true;refreshBtn.disabled=false;busy=false;
    const available=remote.status==='fulfilled'&&Array.isArray(remote.value?.projects);

@@ -1,6 +1,6 @@
 'use strict';
 const crypto = require('node:crypto');
-const VERSION = '20261219-randal-project-details-shared';
+const VERSION = '20261219-randal-project-previews';
 const RANDAL_VARIANTS = Object.freeze({
   'studio-one': {title: 'Studio One', filename: 'Studio-One'},
   'randal-general': {title: 'Catalogue Général', filename: 'Catalogue-General'},
@@ -84,7 +84,7 @@ function mergeProjectDetails(old, patch) {
   if (!next.followedBy) delete next.followedBy;
   return Object.keys(next).length ? next : null;
 }
-function sharedProjectSummary(record) {
+function sharedProjectSummary(record, {previews = false} = {}) {
   const {finalCustomer, followedBy} = record.projectDetails || {};
   const name = finalCustomer && [text(finalCustomer.firstName, 100), text(finalCustomer.lastName, 120)].filter(Boolean).join(' ');
   return {
@@ -92,7 +92,20 @@ function sharedProjectSummary(record) {
     title: record.title || '', status: record.status || 'draft', revision: record.revision || 0,
     updatedAt: record.updatedAt || record.date || '', siteReference: text(record.customer?.site, 200),
     followedBy: text(followedBy, 120), finalCustomerName: name || text(finalCustomer?.company, 160),
+    ...(previews ? sharedProjectPreview(record) : {}),
   };
+}
+function sharedProjectPreview(record) {
+  if ((record.kind || 'bathroom') !== 'bathroom') return {};
+  try {
+    const saved = thumbnail(record.thumbnail);
+    if (saved && /^data:image\/png;base64,iVBORw0KGgo|^data:image\/jpeg;base64,\/9j\/|^data:image\/webp;base64,UklGR/.test(saved)) return {thumbnail: saved};
+  } catch { /* Older records may contain an unsupported or oversized preview. */ }
+  const points = record.data?.room?.points;
+  if (!Array.isArray(points) || points.length < 3 || points.length > 12 ||
+      points.some(p => !Array.isArray(p) || p.length !== 2 || p.some(n => !Number.isFinite(n) || Math.abs(n) > 10000))) return {};
+  const twiceArea = points.reduce((sum, [x, y], i) => {const [nx, ny] = points[(i + 1) % points.length]; return sum + x * ny - nx * y;}, 0);
+  return Math.abs(twiceArea) > 0 ? {previewRoomOutline: points} : {};
 }
 const sharedSearchValue = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g,' ').trim();
 function sharedProjectMatches(summary, query, filters = {}) {
@@ -106,8 +119,9 @@ function sharedProjectMatches(summary, query, filters = {}) {
 }
 function encodeSharedCursor(id) { return Buffer.from('lrf1:'+id).toString('base64url'); }
 function checkedSharedList(input) {
-  const limit = input.limit ?? 30;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw failure('Taille de page invalide.', 422);
+  const previews = input.includePreviews === true;
+  const requestedLimit = input.limit ?? 30;
+  if (!Number.isInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 50) throw failure('Taille de page invalide.', 422);
   const query = input.query === undefined || input.query === null ? '' : sharedSearchValue(checkedDetailText(input.query, 120));
   const rawFilters = input.filters ?? {};
   if (typeof rawFilters !== 'object' || Array.isArray(rawFilters)) throw failure('Filtres de projets invalides.', 422);
@@ -127,7 +141,7 @@ function checkedSharedList(input) {
     if (!/^lrf1:[a-f0-9]{64}$/.test(decoded) || encodeSharedCursor(decoded.slice(5)) !== token) throw failure('Curseur de projets invalide.', 422);
     after=decoded.slice(5);
   }
-  return {limit,query,after,filters};
+  return {limit: previews ? Math.min(requestedLimit, 8) : requestedLimit,query,after,filters,previews};
 }
 function portableRecord(record) {
   const {projectDetails, ...portable} = publicRecord(record);

@@ -188,14 +188,14 @@ exports.randalProjects = onRequest({region: 'us-central1', timeoutSeconds: 90, m
       return res.json({success: true, projects: snap.docs.map(d => d.data()).filter(p => p.variant === variant).sort((x, y) => y.updatedAt.localeCompare(x.updatedAt)).map(record => recordForClient(record, includeDetails)), deletedIds: deleted.docs.map(d => d.data()).filter(p => p.variant === variant).map(p => p.id)});
     }
     if (b.action === 'list-shared') {
-      const {limit, query, after, filters} = checkedSharedList(b);
+      const {limit, query, after, filters, previews} = checkedSharedList(b);
       // The authenticated owner scope remains a server-side equality constraint.
       // Document keys only carry the stable walk position across the two workshops.
       let page = db.collection(COLLECTION).where('owner', '==', a.owner).orderBy(admin.firestore.FieldPath.documentId());
       if (after) page = page.startAfter(after);
       const snap = await page.limit(limit + 1).get(), docs = snap.docs.slice(0, limit);
       const projects = docs.map(d => d.data()).filter(r => Object.hasOwn(RANDAL_VARIANTS, r.variant))
-        .map(sharedProjectSummary).filter(r => sharedProjectMatches(r, query, filters));
+        .map(record => sharedProjectSummary(record, {previews})).filter(r => sharedProjectMatches(r, query, filters));
       return res.json({success: true, projects, nextCursor: snap.docs.length > limit ? encodeSharedCursor(docs[docs.length - 1].id) : null});
     }
     if (b.action === 'save') return res.json({success: true, record: await savedProject(a, variant, b.record, includeDetails)});

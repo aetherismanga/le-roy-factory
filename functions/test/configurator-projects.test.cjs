@@ -401,3 +401,24 @@ test('shared pagination reaches beyond 100 existing projects and deletion remove
  assert.equal(all.length,110);assert.equal(new Set(all.map(r=>r.id)).size,110);
  assert.ok(!all.some(r=>r.id===removed));
 });
+test('shared previews are opt-in, bounded, and owner-scoped in both workshop directions',async()=>{
+ const h=harness(), thumb='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
+ const primary=record();
+ assert.equal((await h.call({action:'save',record:{...primary,thumbnail:thumb}})).status,200);
+ const legacy={...primary,id:'project-legacy-preview-01'};
+ assert.equal((await h.call({action:'save',variant:'randal-general',record:legacy})).status,200);
+ assert.equal((await h.call({action:'save',variant:'randal-general',record:{...legacy,id:'project-other-preview-01',thumbnail:thumb}},'valid-b')).status,200);
+ for(const variant of ['studio-one','randal-general']){
+   const base=await h.call({action:'list-shared',variant});
+   assert.equal(base.status,200);assert.equal(base.projects.length,2);
+   assert.ok(base.projects.every(p=>!p.thumbnail&&!p.previewRoomOutline));
+   const page=await h.call({action:'list-shared',variant,limit:40,includePreviews:true});
+   const byId=new Map(page.projects.map(p=>[p.id,p]));
+   assert.equal(byId.size,2);assert.equal(byId.get(primary.id).thumbnail,thumb);
+   assert.deepEqual(byId.get(legacy.id).previewRoomOutline,legacy.data.room.points);
+   assert.ok(page.projects.every(p=>!p.data&&!p.customer&&!p.projectDetails));
+ }
+ assert.equal(core.checkedSharedList({limit:40,includePreviews:true}).limit,8);
+ assert.equal(core.checkedSharedList({limit:40}).limit,40);
+ assert.ok(!core.sharedProjectSummary({...primary,thumbnail:'https://example.com/image.jpg',data:{}},{previews:true}).thumbnail);
+});
