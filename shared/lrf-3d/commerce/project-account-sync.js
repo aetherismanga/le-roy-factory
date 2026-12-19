@@ -42,8 +42,8 @@ export function createProjectAccountSync({request,scope,ready,read,write,list,er
    try{
     const before=await signature(record);
     if(!own(epoch))return null;
-    const {id,kind,title,customer,data,thumbnail,revision}=record;
-    const response=await request('save',{record:{id,kind,title,customer,data,thumbnail,revision}},epoch);
+    const {id,kind,title,customer,projectDetails,data,thumbnail,revision}=record;
+    const response=await request('save',{record:{id,kind,title,customer,projectDetails,data,thumbnail,revision}},epoch);
     const remote=response?.record;
     if(!own(epoch)||!remote||remote.id!==id)return null;
     const current=read(id);
