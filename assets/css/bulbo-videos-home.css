@@ -58,7 +58,7 @@ body.lrf-videos-open{overflow:hidden}
 .lrf-video-tile{appearance:none;min-width:0;box-sizing:border-box;display:grid;grid-template-rows:auto 1fr;
   padding:0;overflow:hidden;border:1px solid var(--gallery-stroke);border-radius:16px;
   background:#fdf0dd0c;color:var(--gallery-ink);text-align:left;font:inherit;cursor:pointer}
-.lrf-video-tile:hover,.lrf-reel-grid a:hover,.lrf-video-back:hover{background:#fffaf020;border-color:var(--gallery-gold)}
+.lrf-video-tile:hover,.lrf-video-back:hover{background:#fffaf020;border-color:var(--gallery-gold)}
 .lrf-video-tile-copy{display:grid;gap:5px;padding:12px;align-content:start}
 .lrf-video-tile-copy>strong{font:700 clamp(.95rem,2.4vw,1.2rem)/1.15 system-ui,sans-serif;overflow-wrap:anywhere}
 .lrf-video-tile-copy>span{font:400 .8rem/1.2 system-ui,sans-serif;color:var(--gallery-muted)}
@@ -72,10 +72,14 @@ body.lrf-videos-open{overflow:hidden}
 .lrf-video-art--instagram>svg{width:37%;max-width:62px;height:auto}
 .lrf-video-play{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid #f5deb9;background:#152218c9;color:#fff4d8}
 .lrf-video-play svg{width:24px;height:24px;fill:currentColor}
-.lrf-reel-grid{list-style:none}
-.lrf-reel-grid a{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:46px;padding:8px 12px;
-  border:1px solid var(--gallery-stroke);border-radius:12px;background:#fff9f40f;color:var(--gallery-ink);text-decoration:none;font:680 .92rem/1.2 system-ui,sans-serif}
-.lrf-video-external{color:var(--gallery-gold);font-size:.79rem}
+.lrf-reel-grid{list-style:none;grid-template-columns:repeat(4,minmax(0,1fr))}
+.lrf-reel-grid>li{min-width:0}
+.lrf-video-tile--reel{height:100%;text-decoration:none}
+.lrf-video-tile--reel .lrf-video-art{aspect-ratio:4/3;background:#15241c}
+.lrf-video-tile--reel .lrf-video-art img{object-fit:contain}
+.lrf-video-tile--reel .lrf-video-play{width:37px;height:37px}
+.lrf-video-tile--reel .lrf-video-tile-copy>span{color:var(--gallery-gold)}
+@media(max-width:680px){.lrf-reel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .lrf-video-player{display:grid;place-items:center;background:#101512;border-radius:15px;overflow:hidden}
 .lrf-video-player video{display:block;max-height:min(65vh,680px);max-height:min(65dvh,680px);max-width:100%;width:100%;object-fit:contain}
 #lrf-videos-dialog .lrf-video-error{padding:0 12px;color:var(--gallery-muted)}

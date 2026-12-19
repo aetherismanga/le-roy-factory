@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="480" viewBox="0 0 360 480">
+<defs><radialGradient id="forest"><stop stop-color="#285b44"/><stop offset="1" stop-color="#102c23"/></radialGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#f8dfab"/><stop offset="1" stop-color="#b58a54"/></linearGradient><path id="star" d="M0-12 3-3 12 0 3 3 0 12-3 3-12 0-3-3Z"/></defs>
+<path fill="url(#forest)" d="M0 0h360v480H0z"/><rect x="17" y="17" width="326" height="446" rx="8" fill="none" stroke="#c7a674" stroke-opacity=".7"/>
+<g fill="#e1be89"><use href="#star" x="270" y="139"/><use href="#star" x="88" y="208"/><use href="#star" x="291" y="266"/><circle cx="76" cy="142" r="2"/><circle cx="258" cy="102" r="2"/><circle cx="125" cy="92" r="2"/><circle cx="83" cy="298" r="2"/><circle cx="294" cy="186" r="2"/></g>
+<path fill="url(#gold)" d="M180 110c23 45 45 74 75 97l-36-5c18 31 39 55 65 75l-43-6c17 24 33 37 63 55l-117-13v19h-14v-19L56 326c30-18 46-31 63-55l-43 6c26-20 47-44 65-75l-36 5c30-23 52-52 75-97Z"/>
+<use href="#star" x="180" y="88" fill="#ffdfac"/>
+<text x="180" y="383" fill="#fff3dc" text-anchor="middle" font-family="Georgia,serif" font-size="31">Bonnes fêtes</text>
+<text x="180" y="420" fill="#e6c496" text-anchor="middle" font-family="sans-serif" font-size="12" letter-spacing="3">LE ROY FACTORY</text></svg>

@@ -12,7 +12,16 @@
     bilt: [{title:'Le Noël de BILT', desc:'Le film de Noël · BILT', src:local+'lrf-video-bilt-noel.mp4', poster:local+'lrf-video-bilt-noel.webp'}],
     elios: [{title:'Slate, du carrelage à la piscine', desc:'Réalisation piscine · Elios Ceramica', src:local+'lrf-video-elios-slate.mp4', poster:local+'lrf-video-elios-slate.webp'}]
   };
-  const reels = ['Dg9mroiAhp1','Dg8MusgheWL','Dg7LVGFMVya','Dg0k2XrBSVa','Dg0k31WMy2M','Dg0kQJrib81','Dg0kDRXhOCT','Dg0e6NjOYNf'];
+  const reels = [
+    {id:"Dg9mroiAhp1", title:"Le site pro dans votre poche", poster:local+'lrf-reel-Dg9mroiAhp1.webp'},
+    {id:"Dg8MusgheWL", title:"Bonnes fêtes de fin d’année", poster:local+'lrf-reel-Dg8MusgheWL.svg', editorial:true},
+    {id:"Dg7LVGFMVya", title:"Le site pro en 3 minutes", poster:local+'lrf-reel-Dg7LVGFMVya.webp'},
+    {id:"Dg0k2XrBSVa", title:"Configurateur 3D : composez votre décor mural", poster:local+'lrf-reel-Dg0k2XrBSVa.webp'},
+    {id:"Dg0k31WMy2M", title:"Elios : le caméléon prend son bain", poster:local+'lrf-reel-Dg0k31WMy2M.webp'},
+    {id:"Dg0kQJrib81", title:"SAXSO : un échiquier en pierre naturelle", poster:local+'lrf-reel-Dg0kQJrib81.webp'},
+    {id:"Dg0kDRXhOCT", title:"BULBO : le caméléon dans une salle de bains minérale", poster:local+'lrf-reel-Dg0kDRXhOCT.webp'},
+    {id:"Dg0e6NjOYNf", title:"BULBO : une salle de bains aux reflets cuivrés", poster:local+'lrf-reel-Dg0e6NjOYNf.webp'}
+  ];
   const sections = [
     {key:'bulbo', title:'BULBO', subtitle:'Créations céramiques', meta:'2 vidéos', poster:local+'lrf-video-cameleon-badge.webp'},
     {key:'bilt', title:'BILT', subtitle:'Outillage et pose', meta:'1 vidéo', poster:films.bilt[0].poster},
@@ -36,6 +45,7 @@
   const content = overlay.querySelector('.lrf-video-content');
   let activeLauncher = null, activeSection = null, activeFilm = -1, view = 'sections';
   const img = (src) => src ? '<img src="'+src+'" alt="" loading="lazy" decoding="async" width="420" height="420">' : '';
+  const escapeHTML = value => String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
   const play = '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
   const reelGlyph = '<svg aria-hidden="true" focusable="false" viewBox="0 0 48 48" fill="none" stroke="currentColor"><rect x="7" y="7" width="34" height="34" rx="10" stroke-width="2"/><circle cx="24" cy="24" r="8" stroke-width="2"/><circle cx="34" cy="14" r="2" fill="currentColor" stroke="none"/></svg>';
   const stopVideo = () => {
@@ -68,8 +78,11 @@
     back.hidden = false;
     back.textContent = '← Retour aux fabricants';
     if (section === 'instagram') {
-      content.innerHTML = '<ol class="lrf-reel-grid">' + reels.map((id,i)=>
-        '<li><a href="https://www.instagram.com/leroyfactory/reel/'+id+'/" target="_blank" rel="noopener noreferrer"><span>Reel '+String(i+1).padStart(2,'0')+'</span><span class="lrf-video-external">Instagram ↗</span></a></li>'
+      content.innerHTML = '<ol class="lrf-video-grid lrf-reel-grid">' + reels.map(reel =>
+        '<li><a class="lrf-video-tile lrf-video-tile--reel" href="https://www.instagram.com/leroyfactory/reel/'+reel.id+'/" target="_blank" rel="noopener noreferrer">' +
+          '<span class="lrf-video-art">'+img(reel.poster)+'<span class="lrf-video-play">'+play+'</span></span>' +
+          '<span class="lrf-video-tile-copy"><strong>'+escapeHTML(reel.title)+'</strong><span>Instagram ↗</span>'+(reel.editorial?'<span>Visuel éditorial</span>':'')+'</span>' +
+        '</a></li>'
       ).join('') + '</ol>';
     } else {
       content.innerHTML = '<div class="lrf-video-grid lrf-video-grid--films">' + films[section].map((film,i) =>
