@@ -75,3 +75,38 @@ test('direct client mail preserves its PDF and records partial recipient accepta
   assert.equal(result.deliveryStatus,'partial');assert.deepEqual(result.rejected,['refused@example.test']);
   assert.equal(result.sentCopy.status,'saved');
 });
+
+const {copyToAgency,mirrorInvitation}=require('../account-invitation-mail.cjs');
+const {findOriginal}=require('../scripts/recover-account-update.cjs');
+test('archive once in Gmail Sent with the original date and bytes',async()=>{
+  const date=new Date(), raw=Buffer.from('Message-ID: <test@example.test>\r\n\r\nBonjour');
+  let count=0;
+  class Fake {
+    constructor(opts){assert.equal(opts.host,'imap.gmail.com');assert.equal(opts.secure,true);}
+    on(){} async connect(){} async logout(){}
+    async list(){return [{path:'[Gmail]/Messages envoyés',specialUse:'\\Sent'}];}
+    async mailboxOpen(path,opts){assert.equal(opts.readOnly,true);}
+    async search(q){assert.equal(q.header['Message-ID'],'<test@example.test>');return count?[10]:[];}
+    async append(path,msg,flags,when){assert.equal(when,date);assert.equal(msg,raw);count++;return true;}
+  }
+  for(let n=0;n<2;n++)assert.equal((await copyToAgency(raw,date,'test',Fake)).status,'saved');
+  assert.equal(count,1);
+  Fake.prototype.search=async()=>false;
+  await assert.rejects(copyToAgency(raw,date,'test',Fake));
+  assert.equal(count,1);
+});
+test('Gmail failure cannot repeat SMTP or erase OVH success',async()=>{
+  let sends=0;
+  const r=await sendAccountInvitation(payload,config,{sendMail:async()=>{sends++;return {accepted:payload.bccRecipients};}},
+    (raw,c)=>mirrorInvitation(raw,c,async()=>({status:'saved'}),async()=>{throw Error();}));
+  assert.equal(sends,1);assert.equal(r.sentCopy.status,'saved');assert.equal(r.sentCopy.gmail.status,'unconfirmed');
+});
+test('recovery requires exactly one original with matching subject, sender, recipient and timestamp',async()=>{
+  const original={internalDate:new Date('2026-12-15T12:26:00Z'),envelope:{from:[{address:'jerome@leroyfactory.fr'}],to:[{address:'client@example.test'}],subject:'Mise à jour de votre compte LE ROY FACTORY'},source:Buffer.from('mime')};
+  const imap={search:async()=>[1],fetchOne:async()=>original};
+  const lookup=client=>findOriginal(client,'client@example.test','2026-12-15T12:26:00Z');
+  assert.equal(await lookup(imap),original);
+  await assert.rejects(lookup({...imap,search:async()=>[1,2]}));
+  original.internalDate=new Date('2026-12-14T12:26:00Z');
+  await assert.rejects(lookup(imap));
+});
