@@ -9,9 +9,9 @@ const path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../tariff-access.js'),'utf8');
 const readSite=file=>fs.readFileSync(path.join(__dirname,'../..',file),'utf8');
 
-function handler({client=null,agent=null,propamsaData=null,glueData=null,now='2026-12-17T13:45:00Z',promoData={version:1,eliosR11:10,view:{fixture:12}}}={}){
+function handler({client=null,agent=null,propamsaData=null,documentPdf=null,glueData=null,now='2026-12-17T13:45:00Z',promoData={version:1,eliosR11:10,view:{fixture:12}}}={}){
   const module={exports:{}};
-  const bytes=Buffer.from(JSON.stringify(propamsaData||promoData));
+  const bytes=documentPdf||Buffer.from(JSON.stringify(propamsaData||promoData));
   const glue=require('../propamsa-glue-release.cjs');
   const glueBytes=glueData?Buffer.from(JSON.stringify(glueData)):null;
   const file={exists:async()=>[true],download:async()=>[bytes]};
@@ -34,7 +34,7 @@ function handler({client=null,agent=null,propamsaData=null,glueData=null,now='20
   };
   // Replace only the stored source hash for the synthetic tariff fixture.
   const hash=createHash('sha256').update(bytes).digest('hex');
-  const source=propamsaData?src.replace(/("propamsa-net-2026":.*?"pdfSha256": ")[0-9a-f]{64}(")/,(_,a,b)=>a+hash+b):src.replace(/(const PROMO_SOURCE=[\s\S]*?pdfSha256:')[0-9a-f]{64}(')/,(_,a,b)=>a+hash+b);
+  const source=documentPdf?src.replace(/("propamsa-(?:public-202[67]|depart-usine-2026)":.*?"pdfSha256": ")[0-9a-f]{64}(")/g,(_,a,b)=>a+hash+b):propamsaData?src.replace(/("propamsa-net-2026":.*?"pdfSha256": ")[0-9a-f]{64}(")/,(_,a,b)=>a+hash+b):src.replace(/(const PROMO_SOURCE=[\s\S]*?pdfSha256:')[0-9a-f]{64}(')/,(_,a,b)=>a+hash+b);
   vm.runInNewContext(source,{module,Buffer,console,Date:clock,require(name){return Object.hasOwn(mock,name)?mock[name]:require(name);}});
   return async (tariffId,sessionToken='test-session',extra={})=>{
     const state={status:200,headers:{}};
@@ -101,4 +101,16 @@ test('Molins keeps live prices until the French cutoff, then updates glue before
   const preview=await handler({agent:{uid:'agent'},propamsaData,glueData})(id,null,{previewGlue2027:true});
   assert.equal(preview.data.glueCount,1);
   assert.equal(preview.data.rows,undefined);
+});
+
+
+test('Molins official PDFs use the verified session and private agent conditions never go to clients',async()=>{
+ const documentPdf=Buffer.from('%PDF-1.7\nSynthetic fixture');
+ const client={partenaires:['Propamsa'],purchasePriceMultiplier:1.8};
+ for(const id of ['propamsa-public-2026','propamsa-public-2027']){
+  const result=await handler({client,documentPdf})(id);assert.equal(result.status,200);assert.equal(result.data,documentPdf);assert.equal(result.headers['Content-Type'],'application/pdf');assert.match(result.headers['Cache-Control'],/private, no-store/);
+  assert.equal((await handler({client,documentPdf})(id,'incorrect')).status,401);assert.equal((await handler({client:{partenaires:[]},documentPdf})(id)).status,403);
+ }
+ const condition='propamsa-depart-usine-2026';assert.equal((await handler({client,documentPdf})(condition)).status,403);assert.equal((await handler({agent:{uid:'agent'},documentPdf})(condition)).data,documentPdf);
+ assert.equal((await handler({agent:{uid:'agent'},documentPdf})('propamsa-franco-camion-2026')).status,404);
 });
