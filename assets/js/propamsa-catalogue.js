@@ -13,7 +13,41 @@ const sctx=()=>window.LRF_PRO_SESSION?.read?.()||window.LRF_PRO_CONTEXT||null;
 const loadJSON=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Indisponible');return r.json();});
 let pub;
 const load=()=>pub??=Promise.all([loadJSON(DATA).then(checkCatalogue),loadJSON(META).catch(()=>({})),loadJSON(USE).catch(()=>({}))]).catch(e=>{pub=null;throw e;});
-const titleGrade=x=>x.grade?`<b class="prop-grade" data-grade="${esc(x.grade)}" title="${esc(x.gradeFull||x.grade)}">${esc(x.grade)}</b>`:x.fallback?`<small class="prop-full-grade">${esc(x.fallback)}</small>`:'';
+const rapidFR=x=>x.ref==='P1180'||x.ref==='P1183';
+const titleGrade=x=>x.ref==='P0104'?'<b class="prop-grade" data-grade="C2">C2 · suffixes à confirmer</b>':x.grade?`<b class="prop-grade" data-grade="${esc(x.grade)}" title="${esc(x.gradeFull||x.grade)}">${esc(x.gradeFull||x.grade)}${rapidFR(x)?' · ES':''}</b>`:x.fallback?`<small class="prop-full-grade">${esc(x.fallback)}</small>`:'';
+// Les URL documentaires sont exclusivement celles vérifiées dans les métadonnées fabricant.
+function officialUrl(value, kind) {
+ try {
+  const u=new URL(value);
+  if(u.protocol!=='https:'||u.username||u.password||u.port)return '';
+  if(kind==='tech'&&u.hostname==='d7rh5s3nxmpy4.cloudfront.net'&&u.pathname.startsWith('/CMP5489/files/')&&u.pathname.toLowerCase().endsWith('.pdf'))return u.href;
+  if(kind==='tech'&&((u.hostname==='print.saleslayer.com'&&u.pathname.startsWith('/WkxIU3VFYS81eTg9/'))||(u.hostname==='slyr.s3.eu-west-1.amazonaws.com'&&u.pathname.startsWith('/PDF/CMP5489/PDF/')&&u.pathname.toLowerCase().endsWith('.pdf'))))return u.href;
+  if(kind==='product'&&u.hostname==='www.molins.es'&&u.pathname.startsWith('/construction-solutions/'))return u.href;
+ }catch{}
+ return '';
+}
+const archivedFrench={
+ P1573:'0252_FT-PAM_ECOGEL_PORCEL_FR.pdf',P1579:'0252_FT-PAM_ECOGEL_PORCEL_FR.pdf',
+ P1574:'0253_FT-PAM_ECOGEL_FLEX_FR.pdf',P1576:'0253_FT-PAM_ECOGEL_FLEX_FR.pdf',
+ P1575:'0254_FT-PAM_ECOGEL_SUPERFLEX_FR.pdf'
+};
+function classificationNote(x){
+ if(rapidFR(x))return '<small class="prop-full-grade">Classe C2FTES1 sur fiche ES 07/2024 ; ancienne fiche FR C2FTS1. Classe France à confirmer.</small>';
+ if(x.ref==='P0104')return '<small class="prop-full-grade">Famille C2 du tarif 2027 ; suffixes de la référence à confirmer.</small>';
+ return '';
+}
+function documents(x, meta) {
+ const tech=officialUrl(meta.directTech,'tech')||officialUrl(meta.tech,'tech');
+ const page=officialUrl(meta.productPage,'product')||officialUrl(x.link,'product');
+ const lang=meta.techLanguage==='es'?' (ES)':meta.techLanguage==='en'?' (EN)':'';
+ const a=(href,label)=>`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+ const archive=archivedFrench[x.ref]?officialUrl('https://d7rh5s3nxmpy4.cloudfront.net/CMP5489/files/'+archivedFrench[x.ref],'tech'):'';
+ const latestRapid=rapidFR(x)?officialUrl('https://d7rh5s3nxmpy4.cloudfront.net/CMP5489/files/2/0231_FT-VAT_FLEX_RAPID.pdf','tech'):'';
+ const oldRapid=rapidFR(x)?officialUrl('https://d7rh5s3nxmpy4.cloudfront.net/CMP5489/files/1/0231_FT-VAT_FLEX_RAPID_FR.pdf','tech'):'';
+ const links=[archive?a(archive,'Fiche technique usine · PDF FR (version archivée)'):'',latestRapid?a(latestRapid,'Fiche technique usine · PDF ES (07/2024)'):'',tech?a(tech,rapidFR(x)?'Fiche FR usine · version en ligne (classe à vérifier)':archive?'Fiche FR usine · version en ligne':'Fiche technique usine · PDF'+lang):'',oldRapid?a(oldRapid,'Ancienne fiche FR · C2FTS1'):'',page?a(page,'Page officielle du produit'):'',x.sheet?a(x.sheet,'Catalogue fabricant · PDF'):''].filter(Boolean);
+ if(!links.length&&x.fam!=='colles')return '';
+ return `<section class="prop-links" aria-label="Documentation fabricant">${links.join('')}${!tech&&x.fam==='colles'?'<small>Fiche technique de cette référence à confirmer.</small>':''}</section>`;
+}
 const pic=(x,detail=false)=>`<img src="${esc(x.photo)}" alt="Visuel fabricant : ${esc(x.title)}" width="${detail?440:225}" height="${detail?290:160}" loading="${detail?'eager':'lazy'}" decoding="async">`;
 const clickDownload=(url,name)=>{const a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';document.body.append(a);a.click();a.remove();};
 const makeup={colles:'Format maximal de carreau','joints-ciment':'Largeur de joint','joints-epoxy':'Largeur de joint',ragreages:'Épaisseur de pose'};
@@ -107,7 +141,7 @@ export async function renderPropamsa(host){
   const old=preserve?$('[data-prop-detail-qty]')?.value:null;
   const row=spec(x);
   const photo=x.photo?`<figure class="prop-detail-photo">${pic(x,true)}<figcaption>${esc(x.photoNote||'Photo fabricant, conditionnement ou coloris selon référence.')}</figcaption></figure>`:'';
-  $('[data-prop-detail]').innerHTML=`<div class="prop-detail-grid prop-product-info"><div class="prop-detail-intro"><p class="prop-eyebrow">${esc(titles[x.fam]||pack.families[x.fam])} · Réf. ${esc(x.ref)}</p><h3 id="prop-detail-title">${esc(x.title)}</h3>${titleGrade(x)}${detailColor(x)}${x.gradeFull?`<small class="prop-full-grade">Classe fabricant : ${esc(x.gradeFull)}</small>`:''}</div>${application(x,usage[x.ref])}${photo}<div class="prop-detail-order">${x.photo?'':'<p class="prop-unconfirmed-photo">Visuel fabricant non confirmé pour cette référence.</p>'}${x.descript?`<p>${esc(x.descript)}</p>`:''}${summary(row)}
+  $('[data-prop-detail]').innerHTML=`<div class="prop-detail-grid prop-product-info"><div class="prop-detail-intro"><p class="prop-eyebrow">${esc(titles[x.fam]||pack.families[x.fam])} · Réf. ${esc(x.ref)}</p><h3 id="prop-detail-title">${esc(x.title)}</h3>${titleGrade(x)}${detailColor(x)}${classificationNote(x)|| (x.gradeFull?`<small class="prop-full-grade">Classe fabricant : ${esc(x.gradeFull)}</small>`:'')}</div>${application(x,usage[x.ref])}${photo}<div class="prop-detail-order">${x.photo?'':'<p class="prop-unconfirmed-photo">Visuel fabricant non confirmé pour cette référence.</p>'}${x.descript?`<p>${esc(x.descript)}</p>`:''}${documents(x,data(x.ref))}${summary(row)}
   <div class="prop-actions"><label>Quantité en ${esc(plural(row.mode,2))}<input type="number" min="1" max="9999" step="1" value="${isCount(Number(old))?Number(old):1}" data-prop-detail-qty aria-label="Quantité à ajouter"></label><button type="button" class="prop-primary" data-prop-add="${esc(x.ref)}">Ajouter au panier</button></div><p data-prop-detail-status role="status"></p></div></div>`;
   openRef=x.ref;if(!detail.open){detail.showModal();detail.scrollTop=0;}
  }
