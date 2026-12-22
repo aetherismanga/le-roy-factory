@@ -4,11 +4,11 @@ import {lineFor,logisticsFor,modeFor,plural,recipients,kg,euro,exportText,isCoun
 import {isJoint,jointColor,colorChoices,colorSwatch} from './propamsa-joint-colors.mjs?v=1';
 import {glueUse,glueUseLabels} from './propamsa-glue-use.mjs?v=1';
 const STORE='lrf-propamsa-selection-order-v2';
-const DATA=new URL('../data/propamsa-catalogue-2026.json?v=4',import.meta.url);
-const META=new URL('../data/propamsa-logistique.json?v=2',import.meta.url);
+const DATA=new URL('../data/propamsa-catalogue-2026.json?v=5',import.meta.url);
+const META=new URL('../data/propamsa-logistique.json?v=3',import.meta.url);
 const titles={'colles':'Colles','joints-ciment':'Joints','joints-epoxy':'Joints époxy','primaires':'Primaires','nattes':'Nattes et armatures','ragreages':'Ragréages','ciments':'Ciments'};
 const esc=s=>String(s??'').replace(/[<>"'&]/g,x=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[x]));
-const USE=new URL('../data/propamsa-usage-2026.json?v=1',import.meta.url);
+const USE=new URL('../data/propamsa-usage-2026.json?v=2',import.meta.url);
 const sctx=()=>window.LRF_PRO_SESSION?.read?.()||window.LRF_PRO_CONTEXT||null;
 const loadJSON=u=>fetch(u,{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Indisponible');return r.json();});
 let pub;
@@ -45,8 +45,17 @@ function documents(x, meta) {
  const latestRapid=rapidFR(x)?officialUrl('https://d7rh5s3nxmpy4.cloudfront.net/CMP5489/files/2/0231_FT-VAT_FLEX_RAPID.pdf','tech'):'';
  const oldRapid=rapidFR(x)?officialUrl('https://d7rh5s3nxmpy4.cloudfront.net/CMP5489/files/1/0231_FT-VAT_FLEX_RAPID_FR.pdf','tech'):'';
  const links=[archive?a(archive,'Fiche technique usine · PDF FR (version archivée)'):'',latestRapid?a(latestRapid,'Fiche technique usine · PDF ES (07/2024)'):'',tech?a(tech,rapidFR(x)?'Fiche FR usine · version en ligne (classe à vérifier)':archive?'Fiche FR usine · version en ligne':'Fiche technique usine · PDF'+lang):'',oldRapid?a(oldRapid,'Ancienne fiche FR · C2FTS1'):'',page?a(page,'Page officielle du produit'):'',x.sheet?a(x.sheet,'Catalogue fabricant · PDF'):''].filter(Boolean);
- if(!links.length&&x.fam!=='colles')return '';
- return `<section class="prop-links" aria-label="Documentation fabricant">${links.join('')}${!tech&&x.fam==='colles'?'<small>Fiche technique de cette référence à confirmer.</small>':''}</section>`;
+ if(!links.length&&!['colles','facade-enduits','facade-accessoires','facade-ite'].includes(x.fam))return '';
+ return `<section class="prop-links" aria-label="Documentation fabricant">${links.join('')}${!tech&&['colles','facade-enduits','facade-accessoires','facade-ite'].includes(x.fam)?'<small>Fiche technique de cette référence à confirmer.</small>':''}</section>`;
+}
+const certificateUrl=value=>{try{const u=new URL(value);return u.protocol==='https:'&&u.hostname==='www.cstb.fr'&&!u.username&&!u.password&&!u.port&&/^\/pdf\/(colles-a-carrelage|enduit-de-sol)\/certificats\/.+\.pdf$/i.test(u.pathname)?u.href:'';}catch{return '';}};
+const certBadge=(x,meta)=>{const c=meta?.certification;return c&&certificateUrl(c.url)?`<small class="prop-glue-chip prop-qb-badge" title="Certificat QB vérifié au registre CSTB">QB CSTB · ${esc(c.grade)}</small>`:'';};
+function certDetails(x,meta){
+ const c=meta?.certification;
+ if(c&&certificateUrl(c.url))return `<section class="prop-application" aria-label="Certification"><h4>Certification QB · CSTB</h4><p><strong>${esc(c.id)} · ${esc(c.grade)}</strong></p><p>${esc(c.scope)}</p><a href="${esc(certificateUrl(c.url))}" target="_blank" rel="noopener noreferrer">Certificat officiel CSTB · PDF</a>${x.fam==='colles'?'<small>La classe EN 12004 du fabricant et la classe QB sont distinctes ; le glissement T n’entre pas dans le périmètre QB11.</small>':''}</section>`;
+ if(x.ref==='P1574')return '<p class="prop-full-grade">Certification QB connue pour ECOGEL FLEX gris uniquement. Variante blanche non couverte par le certificat retrouvé.</p>';
+ if(x.fam==='colles')return '<p class="prop-full-grade">Certificat QB de cette référence non retrouvé dans le registre CSTB. La classe fabricant reste indépendante.</p>';
+ return '';
 }
 const pic=(x,detail=false)=>`<img src="${esc(x.photo)}" alt="Visuel fabricant : ${esc(x.title)}" width="${detail?440:225}" height="${detail?290:160}" loading="${detail?'eager':'lazy'}" decoding="async">`;
 const clickDownload=(url,name)=>{const a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';document.body.append(a);a.click();a.remove();};
@@ -68,7 +77,7 @@ export async function renderPropamsa(host){
  let basket={};try{basket=restoreBasket(pack.items,JSON.parse(localStorage.getItem(STORE)||'{}'));}catch{}
  let prices=new Map(),unpricedGlue=new Set(),seq=0,controller,limit=LIMIT,openRef='',priceState='inconnu',color='',paletteOpen=false;
  host.innerHTML=`
- <div class="prop-top"><h2>Choisir mes produits</h2></div>
+ <div class="prop-top"><h2>Choisir mes produits</h2><a href="propamsa-certificats.html" class="prop-glue-chip">Certificats CSTB / QB et documents PDF</a></div>
  <div class="prop-toolbar prop-order-toolbar"><label>Rechercher un produit<input type="search" data-prop-q placeholder="Nom, référence, classe, couleur…" autocomplete="off"></label>
  <label>Gamme<select data-prop-f><option value="">Toutes les gammes</option></select></label>
  <label data-prop-glue-wrap hidden>Usage de la colle<select data-prop-glue><option value="">Tous les usages</option><option value="inside">Intérieur</option><option value="both">Intérieur et extérieur</option></select></label>
@@ -79,7 +88,7 @@ export async function renderPropamsa(host){
  <section class="prop-basket" hidden><h3>Ma demande de commande</h3><div data-prop-lines></div><p data-prop-total></p><label>Note facultative<input data-prop-note maxlength="600" placeholder="Référence chantier, informations utiles…"></label>
  <div class="prop-links"><button type="button" data-prop-print>Imprimer</button><button type="button" data-prop-export>Enregistrer</button><button type="button" data-prop-email>Préparer l’e-mail</button></div><p data-prop-cart-status role="status"></p></section>
  <p data-prop-status role="status" aria-live="polite"></p><div data-prop-grid class="prop-grid"></div><button type="button" data-prop-more class="prop-more">Afficher plus</button>
- <p class="prop-short-links"><a href="catalogues.html#propamsa">Voir le catalogue général PDF</a></p>
+ <p class="prop-short-links"><a href="catalogues.html#propamsa">Voir le catalogue général PDF</a> · <a href="propamsa-certificats.html">Documents CSTB / QB à télécharger</a></p>
  <dialog class="prop-detail" aria-labelledby="prop-detail-title"><form method="dialog"><button class="prop-close" aria-label="Fermer la fiche" autofocus>Fermer ×</button></form><div data-prop-detail></div></dialog>`;
  const $=s=>host.querySelector(s), sel=$('[data-prop-f]'),q=$('[data-prop-q]'),list=$('[data-prop-grid]'),sort=$('[data-prop-sort]'),basketNode=$('.prop-basket'),cart=$('[data-prop-cart]'),detail=$('.prop-detail'),more=$('[data-prop-more]'),glue=$('[data-prop-glue]'),glueWrap=$('[data-prop-glue-wrap]');
  sel.append(...Object.keys(pack.families).map(k=>new Option(titles[k]||pack.families[k],k)));
@@ -91,7 +100,7 @@ export async function renderPropamsa(host){
   const packLine=`<small>Commande : ${esc(mode)}${unitsPerOrder&&mode!=='rouleau'&&mode!=='conditionnement'?' de '+unitsPerOrder+' '+esc(mode==='palette'&&palette?.unitLabel||'unité(s)'):''}${orderNetKg?' · '+esc(kg(orderNetKg))+' net':compact?'':' · Poids à confirmer'}</small>`;
   return `<div class="prop-conditions">${unitLine}${specs.unitKg&&!compact?`<small>Poids net unitaire : ${esc(kg(specs.unitKg))}</small>`:''}${packLine}${mode==='palette'&&!Number.isInteger(palette?.salesUnits)?'<small>Nombre d’unités par palette à confirmer.</small>':''}</div>`;
  }
- function rows(){return searchCatalogue(pack.items,q.value,sel.value).filter(x=>(!color||jointColor(x)===color)&&(!glue.value||glueUse(x,usage[x.ref])===glue.value)).sort((a,b)=>{
+ function rows(){return searchCatalogue(pack.items,q.value,sel.value==='facade-accessoires'?'':sel.value).filter(x=>(sel.value!=='facade-accessoires'||x.fam==='facade-accessoires'||x.ref==='C0513')).filter(x=>(!color||jointColor(x)===color)&&(!glue.value||glueUse(x,usage[x.ref])===glue.value)).sort((a,b)=>{
    if(prices.size&&sort.value!=='default'){
     const av=spec(a).price?.unitCents,bv=spec(b).price?.unitCents;
     if(av==null||bv==null)return av==null?(bv==null?0:1):-1;
@@ -122,7 +131,7 @@ export async function renderPropamsa(host){
  function render(reset){
   if(reset)limit=LIMIT;
   const matches=rows();
-  list.innerHTML=matches.slice(0,limit).map(x=>`<article class="prop-card${x.photo?'':' prop-card-no-photo'}">${x.photo?`<button type="button" class="prop-media" data-prop-open="${esc(x.ref)}" aria-label="Voir la fiche ${esc(x.ref)}">${pic(x)}</button>`:''}<div class="prop-card-copy"><small>${esc(x.ref)} · ${esc(titles[x.fam]||pack.families[x.fam])}</small><h3>${esc(x.title)}</h3>${titleGrade(x)}${glueBadge(x)}${summary(spec(x),true)}<div class="prop-actions"><button type="button" data-prop-open="${esc(x.ref)}" aria-label="Ouvrir la fiche ${esc(x.ref)}">Voir la fiche</button></div></div></article>`).join('');
+  list.innerHTML=matches.slice(0,limit).map(x=>`<article class="prop-card${x.photo?'':' prop-card-no-photo'}">${x.photo?`<button type="button" class="prop-media" data-prop-open="${esc(x.ref)}" aria-label="Voir la fiche ${esc(x.ref)}">${pic(x)}</button>`:''}<div class="prop-card-copy"><small>${esc(x.ref)} · ${esc(titles[x.fam]||pack.families[x.fam])}</small><h3>${esc(x.title)}</h3>${titleGrade(x)}${glueBadge(x)}${certBadge(x,data(x.ref))}${summary(spec(x),true)}<div class="prop-actions"><button type="button" data-prop-open="${esc(x.ref)}" aria-label="Ouvrir la fiche ${esc(x.ref)}">Voir la fiche</button></div></div></article>`).join('');
   const n=String(q.value||'').trim().toLowerCase();
   const drain=(sel.value==='nattes'&&!n)||(/drain|natte/.test(n)&&(!sel.value||sel.value==='nattes'));
   if(drain)list.insertAdjacentHTML('beforeend','<article class="prop-card prop-card-no-photo"><div class="prop-card-copy"><small>Documentation fabricant</small><h3>DRAIN TEC PLUS</h3><p>Natte drainante avec géotextile, pour protection et drainage des parties enterrées. Référence et prix France sur demande.</p><div class="prop-actions"><details><summary>Voir les informations de pose</summary><p>Drainage et protection des parties enterrées. Natte avec géotextile. Pas de prix ni de référence France confirmés.</p></details></div></div></article>');
@@ -141,7 +150,7 @@ export async function renderPropamsa(host){
   const old=preserve?$('[data-prop-detail-qty]')?.value:null;
   const row=spec(x);
   const photo=x.photo?`<figure class="prop-detail-photo">${pic(x,true)}<figcaption>${esc(x.photoNote||'Photo fabricant, conditionnement ou coloris selon référence.')}</figcaption></figure>`:'';
-  $('[data-prop-detail]').innerHTML=`<div class="prop-detail-grid prop-product-info"><div class="prop-detail-intro"><p class="prop-eyebrow">${esc(titles[x.fam]||pack.families[x.fam])} · Réf. ${esc(x.ref)}</p><h3 id="prop-detail-title">${esc(x.title)}</h3>${titleGrade(x)}${detailColor(x)}${classificationNote(x)|| (x.gradeFull?`<small class="prop-full-grade">Classe fabricant : ${esc(x.gradeFull)}</small>`:'')}</div>${application(x,usage[x.ref])}${photo}<div class="prop-detail-order">${x.photo?'':'<p class="prop-unconfirmed-photo">Visuel fabricant non confirmé pour cette référence.</p>'}${x.descript?`<p>${esc(x.descript)}</p>`:''}${documents(x,data(x.ref))}${summary(row)}
+  $('[data-prop-detail]').innerHTML=`<div class="prop-detail-grid prop-product-info"><div class="prop-detail-intro"><p class="prop-eyebrow">${esc(titles[x.fam]||pack.families[x.fam])} · Réf. ${esc(x.ref)}</p><h3 id="prop-detail-title">${esc(x.title)}</h3>${titleGrade(x)}${certBadge(x,data(x.ref))}${detailColor(x)}${classificationNote(x)|| (x.gradeFull?`<small class="prop-full-grade">Classe fabricant : ${esc(x.gradeFull)}</small>`:'')}</div>${application(x,usage[x.ref])}${photo}<div class="prop-detail-order">${x.photo?'':'<p class="prop-unconfirmed-photo">Visuel fabricant non confirmé pour cette référence.</p>'}${x.descript?`<p>${esc(x.descript)}</p>`:''}${documents(x,data(x.ref))}${certDetails(x,data(x.ref))}${summary(row)}
   <div class="prop-actions"><label>Quantité en ${esc(plural(row.mode,2))}<input type="number" min="1" max="9999" step="1" value="${isCount(Number(old))?Number(old):1}" data-prop-detail-qty aria-label="Quantité à ajouter"></label><button type="button" class="prop-primary" data-prop-add="${esc(x.ref)}">Ajouter au panier</button></div><p data-prop-detail-status role="status"></p></div></div>`;
   openRef=x.ref;if(!detail.open){detail.showModal();detail.scrollTop=0;}
  }
