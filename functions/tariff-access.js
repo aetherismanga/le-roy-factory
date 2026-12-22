@@ -67,6 +67,7 @@ const TARIFFS = {
   'neobath-dna-pdf': { partner:'neobath', source:'assets/pdf/neobathDNA.pdf', storagePath:'private-tariffs/neobath/neobathDNA.pdf', filename:'NEOBATH-DNA-Tarifs.pdf' },
   'aquahome': { partner:'aquahome', source:'assets/pdf/AQUAHOME.pdf', storagePath:'private-tariffs/aquahome/AQUAHOME.pdf', filename:'AQUAHOME-Tarifs.pdf' },
   "propamsa-public-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/tarif-juillet-2026.pdf", "filename": "Molins-Propamsa-tarif-juillet-2026.pdf", "pdfSha256": "89746ffad03e110347415ec2a5be76e1eed6628463f1393d7d1f2a719f37b68a", "agentOnly": false, "driveExactName": "Molins Propamsa - Tarif juillet 2026 FR.pdf"},
+  "propamsa-public-2027": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/tarif-fevrier-2027.pdf", "filename": "Molins-Propamsa-tarif-fevrier-2027.pdf", "pdfSha256": "b7ec3cec3f8a3a81eb8620d0be994f0ba00f570b25f871083ef05d8046409d9c", "agentOnly": false, "driveId":"1TDNzY7XZVV9Kw_awa8nXuBheQq_4WdZL"},
   "propamsa-franco-camion-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/remises-franco-camion-complet.pdf", "filename": "Molins-Propamsa-remises-franco-camion-complet.pdf", "pdfSha256": "f953cbdd30ce87bae4a8aff551457ee1c8f3f9b90c5b4852c97a4d2dc3237497", "agentOnly": true, "driveExactName": "Molins Propamsa - Remises franco camion complet.pdf"},
   "propamsa-depart-usine-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/remises-depart-usine.pdf", "filename": "Molins-Propamsa-remises-depart-usine.pdf", "pdfSha256": "6425693343142327734810ee5f6af5f118e4a72941b6c84e509d030b220c1cb0", "agentOnly": true, "driveExactName": "Molins Propamsa - Remises départ usine.pdf"},
   "propamsa-net-2026": {"partner": "propamsa", "storagePath": "private-tariffs/propamsa/net-depart-2026-07-7c9cfba88a99.json", "filename": "Molins-Propamsa-Prix-nets.json", "pdfSha256": "7c9cfba88a996c6d909efc32b1892136171a46620f4d83a8bcfc96a4f3415c50", "contentType": "application/json", "driveExactName": "Leroy Factory - Barème net Propamsa - 7c9cfba88a99.json"},
@@ -226,7 +227,8 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
     if(def.partner==='propamsa'){
       res.set('Cache-Control','private, no-store, max-age=0');
       res.set('X-Content-Type-Options','nosniff');
-      if(tariffId!=='propamsa-net-2026')return res.status(404).json({success:false,error:'Ouvrez les prix nets dans Tarifs Pro.'});
+      const pdfOnly=['propamsa-public-2026','propamsa-public-2027','propamsa-depart-usine-2026'].includes(tariffId);
+      if(tariffId!=='propamsa-net-2026'&&!pdfOnly)return res.status(404).json({success:false,error:'Ouvrez les prix nets dans Tarifs Pro.'});
       if(!agent){
         const session=await clientFromSessionToken(sessionToken,{renew:false});
         client=session?.client||null;
@@ -237,7 +239,13 @@ const getTariffPdf=onRequest({timeoutSeconds:120,memory:'512MiB',secrets:[STONE_
       }
       await ensureDrivePdf(def);
       const [bytes]=await bucket.file(def.storagePath).download({validation:'crc32c'});
-      if(createHash('sha256').update(bytes).digest('hex')!==def.pdfSha256)throw new Error('Tarif net privé non conforme.');
+      if(createHash('sha256').update(bytes).digest('hex')!==def.pdfSha256)throw new Error('Document Molins privé non conforme.');
+      if(pdfOnly){
+        if(bytes.subarray(0,5).toString('ascii')!=='%PDF-')throw Error('Document PDF invalide.');
+        res.set('Content-Type','application/pdf');
+        res.set('Content-Disposition',`inline; filename="${def.filename}"`);
+        return res.send(bytes);
+      }
       const list=JSON.parse(bytes.toString('utf8'));
       const groups=new Set(['colle','joint','epoxy','facade','ciment','primaires']);
       if(list.version!==1||list.effectiveDate!=='2026-07-01'||list.currency!=='EUR'||!Array.isArray(list.rows)||!list.rows.length||list.rows.length>600)throw new Error('Tarif net privé invalide.');
